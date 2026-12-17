@@ -11,6 +11,18 @@ issues, not public GitHub issues.
 
 ## Unreleased
 
+## v0.20.0 - 2026-12-17
+
+### Security
+
+- Update Next.js to 16.4.6, which resolves the denial-of-service, response
+  injection, and cache and cookie exposure advisories fixed in 16.4.5 and
+  earlier releases.
+- Update cross-spawn to 7.1.2 and DOMPurify to 3.5.1 through the existing
+  dependency overrides. They resolve the Windows command and argument
+  injection advisories in the MCP client dependency and the DOMPurify
+  `SAFE_FOR_TEMPLATES` bypass advisories reached through Mermaid.
+
 ### Added
 
 - Connect a self-hosted Reef SSO deployment to Codex through the Reef plugin.
@@ -25,9 +37,6 @@ issues, not public GitHub issues.
 
 ### Fixed
 
-- Update Next.js to 16.4.6, which resolves the denial-of-service, response
-  injection, and cache and cookie exposure advisories fixed in 16.4.5 and
-  earlier releases.
 - Start the selected Kanban Board's issue query while its code loads, so its
   first cards or empty state can appear sooner. (REEF-713)
 - Distinguish initial Board loading, background refresh, failed queries, and
@@ -48,6 +57,15 @@ issues, not public GitHub issues.
 
 - Allow production web builds to fetch fonts through configured proxies and
   use custom CA bundles while Turbo runs in strict mode.
+
+### Migration
+
+- AKB schema v4 and vault skill version 24 are unchanged, and the browser query
+  cache stays at `reef-cache-v9`. The manifest accepts the deployed v0.19.2
+  installation state. Keep the same operator migration state and acknowledged
+  checkpoints, and confirm no required or failed data migration remains.
+- Replace both runtime images together using their new immutable digests and
+  matching release identity.
 
 ## v0.19.2 - 2026-11-04
 

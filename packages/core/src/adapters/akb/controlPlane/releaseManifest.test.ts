@@ -102,7 +102,7 @@ describe("Reef App Release Blueprint and Manifest v2", () => {
       },
     });
 
-    expect(blueprint.transition_plans).toHaveLength(16);
+    expect(blueprint.transition_plans).toHaveLength(17);
     const freshPlan = blueprint.transition_plans[0];
     if (!freshPlan || freshPlan.source !== "fresh") {
       throw new Error("expected the fresh install plan first");
@@ -158,6 +158,7 @@ describe("Reef App Release Blueprint and Manifest v2", () => {
       "0.19.0",
       "0.19.1",
       "0.19.2",
+      "0.20.0",
     ].map((releaseVersion) => ({
       source: {
         release_version: releaseVersion,
@@ -318,7 +319,7 @@ describe("Reef App Release Blueprint and Manifest v2", () => {
       image_digest: IMAGE_DIGEST,
       schema_version: REEF_SCHEMA_VERSION,
     });
-    expect(first.manifest.transition_plans).toHaveLength(16);
+    expect(first.manifest.transition_plans).toHaveLength(17);
     expect(
       first.manifest.transition_plans[0]?.steps.every((step) =>
         /^[0-9a-f]{64}$/u.test(step.checksum),
