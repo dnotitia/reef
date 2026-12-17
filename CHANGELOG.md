@@ -25,6 +25,9 @@ issues, not public GitHub issues.
 
 ### Fixed
 
+- Update Next.js to 16.4.6, which resolves the denial-of-service, response
+  injection, and cache and cookie exposure advisories fixed in 16.4.5 and
+  earlier releases.
 - Start the selected Kanban Board's issue query while its code loads, so its
   first cards or empty state can appear sooner. (REEF-713)
 - Distinguish initial Board loading, background refresh, failed queries, and
