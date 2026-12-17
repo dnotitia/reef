@@ -443,6 +443,7 @@ export async function buildReleaseBlueprint(): Promise<ReleaseBlueprint> {
         "0.19.0",
         "0.19.1",
         "0.19.2",
+        "0.20.0",
       ].map((releaseVersion) => ({
         source: {
           release_version: releaseVersion,
