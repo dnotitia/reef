@@ -18,6 +18,10 @@ issues, not public GitHub issues.
 - Update Next.js to 16.4.6, which resolves the denial-of-service, response
   injection, and cache and cookie exposure advisories fixed in 16.4.5 and
   earlier releases.
+- Update cross-spawn to 7.1.2 and DOMPurify to 3.5.1 through the existing
+  dependency overrides. They resolve the Windows command and argument
+  injection advisories in the MCP client dependency and the DOMPurify
+  `SAFE_FOR_TEMPLATES` bypass advisories reached through Mermaid.
 
 ### Added
 
