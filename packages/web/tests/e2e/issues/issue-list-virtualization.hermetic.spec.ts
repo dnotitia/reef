@@ -1,8 +1,9 @@
 import { test as workspaceTest } from "../harness/workspace-fixture";
 import {
   advanceQueryRetries,
-  waitForPaint,
   cumulativeLayoutShift,
+  installClock,
+  waitForPaint,
 } from "../harness/browser-observations";
 import {
   type Page,
@@ -1234,7 +1235,7 @@ test.describe("large Board column virtualization", () => {
     page,
     request,
   }) => {
-    await page.clock.install();
+    await installClock(page);
     await setIssueListFailure(request, true);
     const boardRequests: string[] = [];
     const isBoardProjection = (url: URL) => {

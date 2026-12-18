@@ -2,6 +2,7 @@ import { test } from "../harness/workspace-fixture";
 import {
   advanceQueryRetries,
   cumulativeLayoutShift,
+  installClock,
 } from "../harness/browser-observations";
 import { expect, type Locator, type Page } from "@playwright/test";
 import {
@@ -629,7 +630,7 @@ test.describe("Hermetic planning workflow", () => {
     page,
     request,
   }) => {
-    await page.clock.install();
+    await installClock(page);
     await setPlanningCatalogFailure(request, true);
     await clearPersistedQueryCacheOnLoad(page);
     await openExistingWorkspace(page);
@@ -1022,7 +1023,7 @@ test.describe("Hermetic planning workflow", () => {
     page,
     request,
   }) => {
-    await page.clock.install();
+    await installClock(page);
     await clearPersistedQueryCacheOnLoad(page);
     await setPlanningCatalogFailure(request, true);
     await openExistingWorkspace(page);
@@ -1107,7 +1108,7 @@ test.describe("Hermetic planning workflow", () => {
     page,
     request,
   }) => {
-    await page.clock.install();
+    await installClock(page);
     await clearPersistedQueryCacheOnLoad(page);
     await setIssueListFailure(request, true);
     await openExistingWorkspace(page);
@@ -1325,7 +1326,7 @@ test.describe("Hermetic planning workflow", () => {
     page,
     request,
   }) => {
-    await page.clock.install();
+    await installClock(page);
     await clearPersistedQueryCacheOnLoad(page);
     await setPlanningCatalogFailure(request, true);
     await openExistingWorkspace(page);
@@ -1353,7 +1354,7 @@ test.describe("Hermetic planning workflow", () => {
     page,
     request,
   }) => {
-    await page.clock.install();
+    await installClock(page);
     await clearPersistedQueryCacheOnLoad(page);
     await setIssueListFailure(request, true);
     await openExistingWorkspace(page);

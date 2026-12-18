@@ -1,5 +1,8 @@
 import { test as workspaceTest } from "../harness/workspace-fixture";
-import { advanceQueryRetries } from "../harness/browser-observations";
+import {
+  advanceQueryRetries,
+  installClock,
+} from "../harness/browser-observations";
 import { expect, type Page } from "@playwright/test";
 import {
   REEF_E2E_VAULT,
@@ -372,7 +375,7 @@ test.describe("Hermetic sprint rollover workflow", () => {
       const initialBounds = await nudge.boundingBox();
       if (!initialBounds) throw new Error("rollover notice has no layout box");
 
-      await page.clock.install({ time: new Date() });
+      await installClock(page, { time: new Date() });
       await page.clock.fastForward(60_001);
       await setIssueListFailure(request, true, 0, false, failureMode);
       // Switching views remounts the stale issue-list observer while preserving

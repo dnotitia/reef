@@ -1,5 +1,8 @@
 import { test as workspaceTest } from "../harness/workspace-fixture";
-import { advanceQueryRetries } from "../harness/browser-observations";
+import {
+  advanceQueryRetries,
+  installClock,
+} from "../harness/browser-observations";
 import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import { expect } from "@playwright/test";
 import {
@@ -1167,7 +1170,7 @@ test.describe("Direct detail first relationship move", () => {
     page,
     request,
   }) => {
-    await page.clock.install();
+    await installClock(page);
     await openDirectRoot(page);
     await setIssueReadControl(request, {
       issueId: SHORT_CHILD,

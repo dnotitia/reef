@@ -1,6 +1,7 @@
 import {
   advanceQueryRetries,
   framesAtFirstContentfulPaint,
+  installClock,
   waitForPaint,
 } from "../harness/browser-observations";
 import {
@@ -551,7 +552,7 @@ test.describe("Hermetic issue detail hard-entry continuity", () => {
     page,
     request,
   }) => {
-    await page.clock.install();
+    await installClock(page);
     test.setTimeout(60_000);
     await resetFixture(request, "demo_board");
     await openExistingWorkspace(page);
@@ -617,7 +618,7 @@ test.describe("Hermetic issue detail hard-entry continuity", () => {
     page,
     request,
   }) => {
-    await page.clock.install();
+    await installClock(page);
     await resetFixture(request, "demo_board");
     await openExistingWorkspace(page);
 
