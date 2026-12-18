@@ -209,9 +209,11 @@ export {
   createAkbAppInstallationReader,
   type AkbAppInstallationReader,
   type AkbAppInstallationReaderConfig,
-  type ControlPlaneRequestPolicy,
-  type ControlPlaneTokenSource,
 } from "./controlPlane/installationReader";
+export type {
+  ControlPlaneRequestPolicy,
+  ControlPlaneTokenSource,
+} from "./controlPlane/http";
 export {
   createAkbAppInstallationInventoryReader,
   listAdminActiveInstallations,
