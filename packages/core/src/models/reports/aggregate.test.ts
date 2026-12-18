@@ -1,6 +1,7 @@
 // @vitest-environment node
 
-import type { ActivityEvent, IssueMetadata, Status } from "@reef/core";
+import type { ActivityEvent } from "../../schemas/issues/activity";
+import type { IssueMetadata, Status } from "../../schemas/issues/metadata";
 import { describe, expect, it } from "vitest";
 import { MAX_REPORT_AS_OF_MS } from "../../schemas/reports";
 import {
