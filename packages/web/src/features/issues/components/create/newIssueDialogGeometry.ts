@@ -219,6 +219,11 @@ export function useNewIssueDialogGeometry(
     syncViewport,
   ]);
 
+  // A maximize does not always resize the dialog box, so measure here too.
+  useLayoutEffect(() => {
+    if (open && isMaximized) measureMaximizedDescriptionHeight();
+  }, [isMaximized, measureMaximizedDescriptionHeight, open]);
+
   const canMaximize = useMemo(
     () =>
       open &&

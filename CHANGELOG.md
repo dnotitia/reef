@@ -18,6 +18,12 @@ issues, not public GitHub issues.
   `ReleaseBlueprintStepSchema` and `ReleaseBlueprintStep`; import those
   instead.
 
+### Fixed
+
+- The maximized New Issue dialog now sizes the Description to the space left
+  in the form as soon as it maximizes. Before, a quick Restore and Maximize
+  could leave the Description at its normal height.
+
 ## v0.20.0 - 2026-12-17
 
 ### Security
