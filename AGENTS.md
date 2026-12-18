@@ -172,12 +172,12 @@ metadata.
   (`pnpm run check`), which runs lint before typecheck, tests, and the release
   policy check. Package-specific details live in the package `AGENTS.md`.
 - The web E2E suite is a required CI check (`Playwright E2E`); run the canonical
-  isolated full suite (`pnpm --filter @reef/web run test:e2e:sharded`) after the
+  isolated full suite (`pnpm --filter @reef/web run test:e2e`) after the
   non-E2E gate and before opening or updating a PR, not just the focused spec
   for the path you changed.
-  Use `pnpm --filter @reef/web run test:e2e` with Playwright filters for
-  focused, single-shard runs. Changes to shared fixtures or the vault-skill
-  version can break specs outside the focused run.
+  Add Playwright filters to the same command for focused runs. Changes to
+  shared fixtures or the vault-skill version can break specs outside the
+  focused run.
 - Reef's automated validation uses the mock AKB harness; Reef scripts and CI do
   not checkout, provision, or start AKB. Verify a real AKB integration only
   through an externally prepared endpoint.

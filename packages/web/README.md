@@ -156,7 +156,6 @@ Run from the repository root:
 pnpm --filter @reef/web run typecheck
 pnpm --filter @reef/web run test
 pnpm --filter @reef/web run test:e2e
-pnpm --filter @reef/web run test:e2e:sharded
 pnpm --filter @reef/web run dev:e2e
 pnpm --filter @reef/web run build
 ```
@@ -175,7 +174,7 @@ pnpm test
 ## E2E Harness
 
 The full suite, focused tests, and `dev:e2e` use the production Reef standalone
-build and the same fixture server. The first shard and `dev:e2e` use
+build and the same fixture server. The first Playwright worker and `dev:e2e` use
 `localhost:7353` for Reef and `127.0.0.1:7354` for the fixture server by default.
 The fixture server provides these external dependencies.
 
@@ -200,15 +199,16 @@ browser and HTTP surfaces. Reef does not package a portable execution runner or
 canonical behavior artifact. Canonical behavior and assertions remain in the
 hermetic Playwright specs.
 
-To run the full suite locally, use the sharded runner.
+To run the full suite locally, use the E2E runner.
 
 ```bash
-pnpm --filter @reef/web run test:e2e:sharded
+pnpm --filter @reef/web run test:e2e
 ```
 
-The runner builds Reef once and starts a server pair for each shard and project
-phase. Each shard offsets both ports by 10. The default shard count is three.
-Use `--shards N` to set a different count, or use `test:e2e` to run one shard.
+The runner builds Reef once and runs one Playwright process for each auth mode.
+Playwright's global setup starts one Reef and fixture server pair for each
+worker, so workers never share fixture state. Worker `n` offsets both ports by
+`10 × n`. CI splits the suite across machines with `--shard=i/n`.
 Pass Playwright filters after `--`.
 
 ```bash

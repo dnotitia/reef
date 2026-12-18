@@ -4,6 +4,7 @@ import {
   releaseResponseHold,
   setAkbAccountDenial,
   setContentSearchMode,
+  E2E_WEB_URL,
 } from "../harness/fixture";
 
 const inputSelector = '[data-testid="global-search-input"]';
@@ -59,7 +60,7 @@ test.describe("Global body and comment search (REEF-347)", () => {
   }) => {
     await openWorkspace();
     await context.addCookies([
-      { name: "NEXT_LOCALE", value: "ko", url: "http://localhost:7353" },
+      { name: "NEXT_LOCALE", value: "ko", url: E2E_WEB_URL },
     ]);
     await page.reload();
     await expect(

@@ -36,7 +36,7 @@ existing production archive.
 
 ```sh
 pnpm run build
-REEF_E2E_SHARDS=1 REEF_E2E_SKIP_BUILD=1 pnpm --filter @reef/web run test:e2e:sharded -- tests/e2e/issues/issue-children-loading.hermetic.spec.ts --repeat-each=3
+REEF_E2E_SKIP_BUILD=1 pnpm --filter @reef/web run test:e2e -- tests/e2e/issues/issue-children-loading.hermetic.spec.ts --repeat-each=3
 ```
 
 The runner checks provenance before copying standalone assets or starting
@@ -46,7 +46,7 @@ canonical build. Direct `next build` does not produce a reusable artifact.
 CI also retains its archive SHA-256 and exact commit checks before unpacking.
 Do not bypass an input mismatch to diagnose product behavior.
 
-For a focused run, use the single-shard command with a file or test name filter.
+For a focused run, add a file or test name filter to the same command.
 It starts the same standalone server and fixture as the full suite:
 
 ```sh
@@ -57,13 +57,8 @@ The full gate is always:
 
 ```sh
 pnpm run check
-pnpm --filter @reef/web run test:e2e:sharded
+pnpm --filter @reef/web run test:e2e
 ```
-
-The local shard runner gives each Playwright process a separate compilation
-cache under `packages/web/test-results/transform-cache-{shard}`. This prevents
-parallel cold collection from reading another shard's partially written cache
-files while retaining cache reuse within each shard.
 
 ## Reuse existing fixture behavior
 

@@ -149,15 +149,11 @@ async function fixture() {
 }
 
 function run(web: string, env: Record<string, string> = {}) {
-  return spawnSync(
-    process.execPath,
-    [join(web, "scripts/e2e-shards.mjs"), "--shards=1"],
-    {
-      cwd: web,
-      encoding: "utf8",
-      env: { ...process.env, REEF_E2E_SKIP_BUILD: "1", ...env },
-    },
-  );
+  return spawnSync(process.execPath, [join(web, "scripts/e2e-shards.mjs")], {
+    cwd: web,
+    encoding: "utf8",
+    env: { ...process.env, REEF_E2E_SKIP_BUILD: "1", ...env },
+  });
 }
 
 it("rejects a stale production build before starting Playwright", async () => {
@@ -277,7 +273,7 @@ it("rejects reuse on a different Node runtime", async () => {
   expect(result.stdout).not.toContain("BROWSER_STARTED");
 });
 
-it("runs scheduled native test lists with isolated project output directories", async () => {
+it("runs one Playwright process per auth mode over the scheduled test lists", async () => {
   const { web } = await fixture();
   await writeFile(
     join(web, "node_modules/.bin/playwright"),
@@ -294,22 +290,16 @@ it("runs scheduled native test lists with isolated project output directories", 
     [
       "test",
       "--project=chromium",
-      "--test-list=test-results/shard-1/chromium-tests.txt",
-      "--output=test-results/shard-1/chromium",
-      `--reporter=${process.env.CI ? "github" : "list"},json`,
-    ],
-    [
-      "test",
       "--project=visual-matrix",
-      "--test-list=test-results/shard-1/visual-matrix-tests.txt",
-      "--output=test-results/shard-1/visual-matrix",
+      "--test-list=test-results/local-tests.txt",
+      "--output=test-results/local",
       `--reporter=${process.env.CI ? "github" : "list"},json`,
     ],
     [
       "test",
       "--project=sso",
-      "--test-list=test-results/shard-1/sso-tests.txt",
-      "--output=test-results/shard-1/sso",
+      "--test-list=test-results/sso-tests.txt",
+      "--output=test-results/sso",
       `--reporter=${process.env.CI ? "github" : "list"},json`,
     ],
   ]);
@@ -318,54 +308,65 @@ it("runs scheduled native test lists with isolated project output directories", 
       .split("\n")
       .filter((line) => line.includes("AUTH_MODE "))
       .map((line) => line.split("AUTH_MODE ")[1]),
-  ).toEqual(["local", "local", "sso"]);
+  ).toEqual(["local", "sso"]);
+  expect(
+    await readFile(join(web, "test-results/local-tests.txt"), "utf8"),
+  ).toBe(
+    "[chromium] › fixture.spec.ts › chromium\n[visual-matrix] › fixture.spec.ts › visual-matrix\n",
+  );
   const timings = JSON.parse(
     await readFile(join(web, "test-results/e2e-timings.json"), "utf8"),
   );
-  expect(timings.version).toBe(1);
+  expect(timings).toMatchObject({
+    version: 2,
+    shard: 1,
+    total: 1,
+    code: 0,
+    testCount: 3,
+  });
   expect(timings.buildAndPreparationMs).toBeGreaterThanOrEqual(0);
   expect(timings.durationMs).toBeGreaterThan(0);
-  expect(timings.shards).toHaveLength(1);
-  expect(timings.shards[0]).toMatchObject({ shard: 1, total: 1, code: 0 });
-  expect(timings.shards[0].durationMs).toBeGreaterThan(0);
-  expect(
-    timings.shards[0].projects.map(
-      (project: { project: string }) => project.project,
-    ),
-  ).toEqual(["chromium", "visual-matrix", "sso"]);
-  for (const project of timings.shards[0].projects) {
-    expect(project.code).toBe(0);
-    expect(project.durationMs).toBeGreaterThan(0);
+  expect(timings.phases.map((phase: { phase: string }) => phase.phase)).toEqual(
+    ["local", "sso"],
+  );
+  for (const phase of timings.phases) {
+    expect(phase.code).toBe(0);
+    expect(phase.durationMs).toBeGreaterThan(0);
   }
 });
 
-it.each(["chromium", "visual-matrix", "sso"])(
-  "reports a failure in %s without omitting the other project",
+it.each(["chromium", "sso"])(
+  "reports a failure in the %s phase without omitting the other phase",
   async (failedProject) => {
     const { web } = await fixture();
     await writeFile(
       join(web, "node_modules/.bin/playwright"),
       `#!${process.execPath}
 ${collectStub}
-const project = process.argv.find((arg) => arg.startsWith('--project='));
-console.log('PROJECT_STARTED ' + project);
-process.exitCode = project === '--project=${failedProject}' ? 7 : 0;
+const projects = process.argv.filter((arg) => arg.startsWith('--project='));
+console.log('PHASE_STARTED ' + projects.join(' '));
+process.exitCode = projects.includes('--project=${failedProject}') ? 7 : 0;
 `,
       { mode: 0o755 },
     );
     const result = run(web);
     expect(result.status, result.stderr).toBe(1);
-    expect(result.stdout).toContain("PROJECT_STARTED --project=chromium");
-    expect(result.stdout).toContain("PROJECT_STARTED --project=visual-matrix");
-    expect(result.stdout).toContain("PROJECT_STARTED --project=sso");
+    expect(result.stdout).toContain(
+      "PHASE_STARTED --project=chromium --project=visual-matrix",
+    );
+    expect(result.stdout).toContain("PHASE_STARTED --project=sso");
+    const timings = JSON.parse(
+      await readFile(join(web, "test-results/e2e-timings.json"), "utf8"),
+    );
+    expect(timings.code).toBe(7);
   },
 );
 
-it("a selected CI shard uses the same global plan and omits empty project phases", async () => {
+it("a selected CI shard uses the same global plan and omits empty phases", async () => {
   const { web } = await fixture();
   const result = spawnSync(
     process.execPath,
-    [join(web, "scripts/e2e-shards.mjs"), "--shard=2/3"],
+    [join(web, "scripts/e2e-shards.mjs"), "--", "--shard=2/3"],
     {
       cwd: web,
       encoding: "utf8",
@@ -373,23 +374,17 @@ it("a selected CI shard uses the same global plan and omits empty project phases
     },
   );
   expect(result.status, result.stderr).toBe(0);
-  expect(
-    await readFile(join(web, "test-results/shard-2/sso-tests.txt"), "utf8"),
-  ).toBe("[sso] › fixture.spec.ts › sso\n");
-  expect(
-    await readFile(
-      join(web, "test-results/shard-2/chromium-tests.txt"),
-      "utf8",
-    ),
-  ).toBe("\n");
+  expect(await readFile(join(web, "test-results/sso-tests.txt"), "utf8")).toBe(
+    "[sso] › fixture.spec.ts › sso\n",
+  );
+  await expect(
+    readFile(join(web, "test-results/local-tests.txt")),
+  ).rejects.toMatchObject({ code: "ENOENT" });
   const timings = JSON.parse(
     await readFile(join(web, "test-results/e2e-timings.json"), "utf8"),
   );
-  expect(timings.shards).toHaveLength(1);
-  expect(timings.shards[0]).toMatchObject({ shard: 2, total: 3, testCount: 1 });
-  expect(
-    timings.shards[0].projects.map(
-      (project: { project: string }) => project.project,
-    ),
-  ).toEqual(["sso"]);
+  expect(timings).toMatchObject({ shard: 2, total: 3, testCount: 1 });
+  expect(timings.phases.map((phase: { phase: string }) => phase.phase)).toEqual(
+    ["sso"],
+  );
 });

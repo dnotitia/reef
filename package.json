@@ -63,7 +63,7 @@
     "typecheck": "turbo run typecheck --filter='./packages/**'",
     "test": "turbo run test test:behavior --filter='./packages/**' && node --test plugins/reef/scripts/connect.test.mjs && pnpm run maintenance:test",
     "test:release-deploy": "node --test scripts/release-deploy.test.mjs scripts/release-relations.test.mjs",
-    "test:e2e:sharded": "turbo run build test:e2e:sharded --filter=@reef/web",
+    "test:e2e": "turbo run build test:e2e --filter=@reef/web",
     "check:affected": "turbo run lint typecheck test --affected",
     "format": "turbo run '//#format:root'",
     "format:root": "biome format --write .",

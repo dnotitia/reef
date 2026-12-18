@@ -1,9 +1,10 @@
 import { type APIRequestContext, type Page, expect } from "@playwright/test";
-import { DEFAULT_FIXTURE_ORIGIN } from "../../../scripts/e2e-environment.mjs";
+import { readE2eEnvironment } from "../../../scripts/e2e-environment.mjs";
 import fixtureLogin from "./fixture-login.json";
 
-export const E2E_MOCK_URL =
-  process.env.REEF_E2E_MOCK_URL ?? DEFAULT_FIXTURE_ORIGIN;
+const e2eEnvironment = readE2eEnvironment();
+export const E2E_WEB_URL = e2eEnvironment.webOrigin;
+export const E2E_MOCK_URL = e2eEnvironment.fixtureOrigin;
 export const REPORTS_FIXTURE_NOW = "2026-06-30T00:00:00.000Z";
 
 export const fixtureReaderLogin = {

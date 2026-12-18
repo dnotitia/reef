@@ -63,9 +63,9 @@ iterating on task configuration, run:
 pnpm run check:turbo-contract
 ```
 The full hermetic Playwright suite remains a separate required CI gate; run
-`pnpm --filter @reef/web run test:e2e:sharded` when the required browser
-environment is available. The local sharded command builds the standalone web
-artifact once and reuses it for the shard processes. Fixing formatting is
+`pnpm --filter @reef/web run test:e2e` when the required browser
+environment is available. The command builds the standalone web artifact once
+and starts one server pair for each Playwright worker. Fixing formatting is
 `pnpm format`.
 
 ## Continuous integration
