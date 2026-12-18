@@ -382,6 +382,7 @@ test.describe("Comment mentions (REEF-452)", () => {
     await expect(
       rootThread.getByText("cascade nested", { exact: true }),
     ).toBeVisible();
+    await expect(nestedComposer).toHaveCount(0);
 
     const rootCommentId = (
       await rootThread.getByTestId("comment-card").first().getAttribute("id")

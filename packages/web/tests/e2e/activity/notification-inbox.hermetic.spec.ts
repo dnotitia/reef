@@ -1,5 +1,5 @@
 import { test as workspaceTest } from "../harness/workspace-fixture";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type Request } from "@playwright/test";
 import {
   REEF_E2E_VAULT,
   addLateUnreadNotification,
@@ -611,17 +611,25 @@ test.describe("Hermetic notification Inbox", () => {
   }) => {
     const feedRequests: string[] = [];
     let notificationListReads = 0;
+    let notificationListReadsInFlight = 0;
+    const isNotificationListRead = (browserRequest: Request) =>
+      new URL(browserRequest.url()).pathname === "/api/notifications" &&
+      browserRequest.method() === "GET";
     page.on("request", (browserRequest) => {
       const url = new URL(browserRequest.url());
       if (url.pathname === "/api/notifications/events")
         feedRequests.push(browserRequest.url());
-      if (
-        url.pathname === "/api/notifications" &&
-        browserRequest.method() === "GET"
-      ) {
+      if (isNotificationListRead(browserRequest)) {
         notificationListReads += 1;
+        notificationListReadsInFlight += 1;
       }
     });
+    const settleListRead = (browserRequest: Request) => {
+      if (isNotificationListRead(browserRequest))
+        notificationListReadsInFlight -= 1;
+    };
+    page.on("requestfinished", settleListRead);
+    page.on("requestfailed", settleListRead);
     await openNotificationWorkspace(page);
     await page.getByRole("link", { name: /Inbox/ }).click();
     await expect(page.getByTestId("notification-inbox-list")).toBeVisible();
@@ -641,17 +649,17 @@ test.describe("Hermetic notification Inbox", () => {
       0,
     );
 
+    // Only the read that the touch triggers may reach the hold, so its
+    // workspace scope is fixed before the generation changes.
+    await expect.poll(() => notificationListReadsInFlight).toBe(0);
     await setResponseHold(request, "notification-read", true);
-    const delayedReadPromise = page.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === "/api/notifications" &&
-        response.request().method() === "GET",
-    );
+    const delayedReadRequest = page.waitForRequest(isNotificationListRead);
     await touchNotification(
       page,
       REEF_E2E_VAULT,
       primaryNotification(await readFixtureState(request)).notification_key,
     );
+    await delayedReadRequest;
     await waitForResponseHoldPending(request, "notification-read");
 
     await setNotificationControl(request, {
@@ -671,7 +679,8 @@ test.describe("Hermetic notification Inbox", () => {
     expect(feedRequests).toHaveLength(1);
 
     await setResponseHold(request, "notification-read", false);
-    const delayedRead = await delayedReadPromise;
+    const delayedRead = await (await delayedReadRequest).response();
+    if (!delayedRead) throw new Error("The delayed read has no response");
     expect(delayedRead.status()).toBe(200);
     const delayedBody = (await delayedRead.json()) as {
       notifications: Array<{
