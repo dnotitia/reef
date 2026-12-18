@@ -287,7 +287,7 @@ jobs:
         run: pnpm --filter @reef/web exec playwright install-deps chromium
 
       - name: Run Playwright E2E tests
-        run: REEF_E2E_SKIP_BUILD=1 pnpm --filter @reef/web run test:e2e:sharded -- --shard=${{ matrix.shard }}/3
+        run: REEF_E2E_SKIP_BUILD=1 pnpm --filter @reef/web run test:e2e -- --shard=${{ matrix.shard }}/3
 
       - name: Upload E2E timings
         uses: actions/upload-artifact@v5
@@ -296,7 +296,7 @@ jobs:
           name: e2e-timings-shard-${{ matrix.shard }}
           path: |
             packages/web/test-results/e2e-timings.json
-            packages/web/test-results/shard-*/**/report.json
+            packages/web/test-results/*/report.json
           if-no-files-found: error
           retention-days: 7
 

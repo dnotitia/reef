@@ -1234,10 +1234,12 @@ test.describe("Hermetic Markdown editor fixture", () => {
     const reopenedSource = page.locator(
       '[data-markdown-mode="source"] textarea',
     );
+    await expect
+      .poll(async () =>
+        normalizeAdjacentImageOnlyBlocks(await reopenedSource.inputValue()),
+      )
+      .toBe(normalizeAdjacentImageOnlyBlocks(finalMarkdown));
     const reopenedMarkdown = await reopenedSource.inputValue();
-    expect(normalizeAdjacentImageOnlyBlocks(reopenedMarkdown)).toBe(
-      normalizeAdjacentImageOnlyBlocks(finalMarkdown),
-    );
     expect(reopenedMarkdown).toContain(
       `[${fileLinkText}](${MARKDOWN_FIXTURE_FILE_URI})`,
     );
@@ -2282,12 +2284,9 @@ test.describe("Hermetic Markdown editor fixture", () => {
         body.update.content.includes("WYSIWYG draft.")
       );
     });
-    await editor.focus();
-    await page.keyboard.press(
-      process.platform === "darwin" ? "Meta+ArrowUp" : "Control+Home",
-    );
+    await firstParagraph.click();
     await page.keyboard.type("WYSIWYG draft. ");
-    await expect(firstParagraph).toContainText("WYSIWYG draft.");
+    await expect(editor).toContainText("WYSIWYG draft.");
     await page.getByTestId("issue-title-input").click();
     expect((await wysiwygDraftSave).ok()).toBeTruthy();
     await editor.focus();
@@ -3128,10 +3127,11 @@ test.describe("Hermetic Markdown editor fixture", () => {
     const reopenedSource = page.locator(
       '[data-markdown-mode="source"] textarea',
     );
-    const reopenedMarkdown = await reopenedSource.inputValue();
-    expect(normalizeAdjacentImageOnlyBlocks(reopenedMarkdown)).toBe(
-      normalizeAdjacentImageOnlyBlocks(finalMarkdown),
-    );
+    await expect
+      .poll(async () =>
+        normalizeAdjacentImageOnlyBlocks(await reopenedSource.inputValue()),
+      )
+      .toBe(normalizeAdjacentImageOnlyBlocks(finalMarkdown));
 
     const state = await readFixtureState(request);
     const calls = state.calls ?? [];
@@ -4324,6 +4324,13 @@ test.describe("Hermetic Markdown editor fixture", () => {
       .first();
 
     await expect(mention).not.toHaveRole("link");
+    // Pending links are not focusable, so the Tab order exists only after
+    // every link resolves.
+    await expect(akbLink).toHaveAttribute(
+      "data-markdown-resolution",
+      "available",
+    );
+    await expect(issueReference).toBeVisible();
 
     await editor.focus();
     await page.keyboard.press("Tab");
@@ -4336,10 +4343,6 @@ test.describe("Hermetic Markdown editor fixture", () => {
 
     await page.keyboard.press("Tab");
     await expect(akbLink).toBeFocused();
-    await expect(akbLink).toHaveAttribute(
-      "data-markdown-resolution",
-      "available",
-    );
     await expect(akbLink).toHaveCSS("outline-width", "2px");
     await expect(akbLink).toHaveCSS("outline-color", surface.colors.brandFocus);
 

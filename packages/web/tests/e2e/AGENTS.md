@@ -4,6 +4,9 @@
   real, while external services are replaced by the local fixture server under
   `harness/`. Playwright and `dev:e2e` start the production standalone server
   and fixture server through `scripts/e2e-servers.mjs`.
+- Playwright's global setup starts one server pair for each worker slot, so
+  tests run in parallel without sharing fixture state. Reach the servers only
+  through `baseURL` and `E2E_MOCK_URL`; never hardcode an E2E port.
 - Do not mock reef's own `/api/*` routes with `page.route` in default E2E unless
   the spec explicitly documents itself as UI-only.
 - When adding or changing a routed page, parallel/intercepting route, modal,

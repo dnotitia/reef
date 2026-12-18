@@ -11,6 +11,7 @@ import {
   setAuthControl,
   signInAsAlice,
   writeIndexedDbConfig,
+  E2E_WEB_URL,
 } from "../harness/fixture";
 
 const WORKSPACE = "/workspace/reef-e2e";
@@ -1092,7 +1093,7 @@ test.describe("auth soft navigation", () => {
         {
           name: "NEXT_LOCALE",
           value: mode.locale,
-          url: "http://localhost:7353",
+          url: E2E_WEB_URL,
         },
       ]);
       await writeIndexedDbConfig(page, "theme", mode.dark ? "dark" : "light");
@@ -1329,7 +1330,7 @@ test.describe("auth soft navigation", () => {
         {
           name: "NEXT_LOCALE",
           value: mode.locale,
-          url: "http://localhost:7353",
+          url: E2E_WEB_URL,
         },
       ]);
       await writeIndexedDbConfig(page, "theme", mode.dark ? "dark" : "light");

@@ -10,11 +10,14 @@ export default defineConfig({
   testMatch: /.*\.hermetic\.spec\.ts/,
   timeout: 30_000,
   expect: { timeout: 15_000 },
-  // Test-level sharding; workers=1 serializes access to each shard's mock server.
+  // Each worker drives its own server pair; see scripts/e2e-global-setup.mjs.
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: 1,
+  // A worker keeps about 1.5 cores busy, so 3 workers fill a 4-vCPU CI runner.
+  // Local runs keep Playwright's default of half the cores.
+  workers: process.env.CI ? 3 : undefined,
+  globalSetup: "./scripts/e2e-global-setup.mjs",
   reporter: process.env.CI ? "github" : "list",
   use: {
     baseURL: webOrigin,
@@ -41,11 +44,4 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: "node scripts/e2e-servers.mjs",
-    url: `${webOrigin}/api/healthz`,
-    reuseExistingServer: false,
-    timeout: 120_000,
-    gracefulShutdown: { signal: "SIGTERM", timeout: 2_000 },
-  },
 });

@@ -1,4 +1,5 @@
 import { test } from "../harness/workspace-fixture";
+import { E2E_WEB_URL } from "../harness/fixture";
 import { expect } from "@playwright/test";
 
 test.describe("Branded error surfaces", () => {
@@ -43,7 +44,7 @@ test.describe("Branded error surfaces", () => {
     page,
   }) => {
     await context.addCookies([
-      { name: "NEXT_LOCALE", value: "ko", url: "http://localhost:7353" },
+      { name: "NEXT_LOCALE", value: "ko", url: E2E_WEB_URL },
     ]);
 
     const response = await page.goto(`/없는-경로-${Date.now()}`);

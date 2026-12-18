@@ -1,28 +1,29 @@
 #!/usr/bin/env node
 
 import { spawn } from "node:child_process";
-import { mkdir, rm, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { collectTests, scheduleTests } from "./e2e-scheduling.mts";
-import {
-  e2eEnvironmentVariables,
-  readE2eEnvironment,
-} from "./e2e-environment.mjs";
 import { prepareE2eBuild } from "./production-build.mjs";
 
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const PORT_STRIDE = 10;
+// Projects that share an auth mode share one Playwright run, so its workers
+// and their server pairs stay busy across project boundaries.
+const PHASES = [
+  { name: "local", authMode: "local", projects: ["chromium", "visual-matrix"] },
+  { name: "sso", authMode: "sso", projects: ["sso"] },
+];
 
-const { shardCount, selectedShard, passthroughArgs } = parseArgs(
-  process.argv.slice(2),
-);
+const { shard, passthroughArgs } = parseArgs(process.argv.slice(2));
 const playwrightBin = resolve(
   PACKAGE_ROOT,
   "node_modules",
   ".bin",
   process.platform === "win32" ? "playwright.cmd" : "playwright",
 );
+const resultsRoot = resolve(PACKAGE_ROOT, "test-results");
+const prefix = `[e2e:${shard.index}/${shard.total}]`;
 
 const start = performance.now();
 let interrupted = false;
@@ -31,42 +32,17 @@ const children = new Map();
 process.on("SIGINT", () => shutdown(130));
 process.on("SIGTERM", () => shutdown(143));
 
-if (!Number.isInteger(shardCount) || shardCount < 1) {
-  process.stderr.write("[e2e:shards] --shards must be a positive integer.\n");
-  process.exit(1);
-}
-
 try {
-  const shards = selectedShard
-    ? [selectedShard]
-    : Array.from({ length: shardCount }, (_, index) => ({
-        index: index + 1,
-        total: shardCount,
-      }));
-
-  await mkdir(resolve(PACKAGE_ROOT, "test-results"), { recursive: true });
+  await mkdir(resultsRoot, { recursive: true });
   await Promise.all(
-    shards.map(({ index }) =>
-      rm(resolve(PACKAGE_ROOT, "test-results", `shard-${index}`), {
-        force: true,
-        recursive: true,
-      }),
+    PHASES.map(({ name }) =>
+      rm(resolve(resultsRoot, name), { force: true, recursive: true }),
     ),
   );
 
   await prepareE2eBuild(runOneShot);
 
-  process.stdout.write(
-    selectedShard
-      ? `[e2e:shards] running Playwright shard ${selectedShard.index}/${selectedShard.total}\n`
-      : `[e2e:shards] running ${shardCount} Playwright shards in parallel\n`,
-  );
-
-  const collectionPath = resolve(
-    PACKAGE_ROOT,
-    "test-results",
-    "collection.json",
-  );
+  const collectionPath = resolve(resultsRoot, "collection.json");
   await runOneShot(
     "collect",
     playwrightBin,
@@ -82,127 +58,89 @@ try {
       "utf8",
     ),
   );
-  const plans = scheduleTests(inventory, profile, shards[0].total);
-  for (const { index } of shards) {
-    const plan = plans[index - 1];
-    await mkdir(resolve(PACKAGE_ROOT, "test-results", `shard-${index}`), {
-      recursive: true,
-    });
-    for (const project of ["chromium", "visual-matrix", "sso"]) {
-      const selectors = plan.tests
-        .filter((test) => test.project === project)
-        .map((test) => test.selector);
-      await writeFile(
-        resolve(
-          PACKAGE_ROOT,
-          "test-results",
-          `shard-${index}`,
-          `${project}-tests.txt`,
-        ),
-        `${selectors.join("\n")}\n`,
-      );
-    }
-    process.stdout.write(
-      `[e2e:${index}/${shards[0].total}] planned ${plan.tests.length} tests / ${(plan.estimatedDurationMs / 1000).toFixed(1)}s\n`,
-    );
-  }
-  const executionStart = performance.now();
-  const buildAndPreparationMs = executionStart - start;
-  const results = await Promise.all(
-    shards.map(({ index, total }) => runShard(index, total, plans[index - 1])),
+  const plan = scheduleTests(inventory, profile, shard.total)[shard.index - 1];
+  process.stdout.write(
+    `${prefix} planned ${plan.tests.length} tests / ${(plan.estimatedDurationMs / 1000).toFixed(1)}s\n`,
   );
+
+  const buildAndPreparationMs = performance.now() - start;
+  const phases = [];
+  let code = 0;
+  for (const phase of PHASES) {
+    if (interrupted) break;
+    const selectors = plan.tests
+      .filter((test) => phase.projects.includes(test.project))
+      .map((test) => test.selector);
+    if (selectors.length === 0) continue;
+    const testList = `test-results/${phase.name}-tests.txt`;
+    await writeFile(
+      resolve(PACKAGE_ROOT, testList),
+      `${selectors.join("\n")}\n`,
+    );
+    const result = await runPhase(phase, testList);
+    phases.push(result);
+    code ||= result.code;
+  }
 
   if (interrupted) process.exit();
 
   const durationMs = performance.now() - start;
   await writeFile(
-    resolve(PACKAGE_ROOT, "test-results", "e2e-timings.json"),
-    `${JSON.stringify({ version: 1, buildAndPreparationMs, durationMs, shards: results }, null, 2)}\n`,
+    resolve(resultsRoot, "e2e-timings.json"),
+    `${JSON.stringify(
+      {
+        version: 2,
+        shard: shard.index,
+        total: shard.total,
+        code,
+        buildAndPreparationMs,
+        durationMs,
+        estimatedDurationMs: plan.estimatedDurationMs,
+        testCount: plan.tests.length,
+        phases,
+      },
+      null,
+      2,
+    )}\n`,
   );
-  const elapsed = (durationMs / 1000).toFixed(1);
-  const failed = results.filter((result) => result.code !== 0);
-  process.stdout.write(`[e2e:shards] finished in ${elapsed}s\n`);
-
-  if (failed.length > 0) {
-    for (const result of failed) {
-      process.stderr.write(
-        `[e2e:shards] shard ${result.shard}/${result.total} failed with exit code ${result.code}\n`,
-      );
-    }
+  process.stdout.write(
+    `${prefix} finished in ${(durationMs / 1000).toFixed(1)}s\n`,
+  );
+  if (code !== 0) {
+    process.stderr.write(`${prefix} failed with exit code ${code}\n`);
     process.exit(1);
   }
 } catch (err) {
   const message = err instanceof Error ? err.message : String(err);
-  process.stderr.write(`[e2e:shards] ${message}\n`);
+  process.stderr.write(`${prefix} ${message}\n`);
   shutdown(1);
 }
 
-function parseArgs(args, env = process.env) {
-  let shardCount = Number(env.REEF_E2E_SHARDS ?? 3);
-  let shardCountExplicit = env.REEF_E2E_SHARDS !== undefined;
-  let selectedShard = null;
+function parseArgs(args) {
+  let shard = { index: 1, total: 1 };
+  let shardSelected = false;
   const passthroughArgs = [];
-  let parsingScriptOptions = true;
 
-  for (let index = 0; index < args.length; index += 1) {
-    const arg = args[index];
-    if (parsingScriptOptions && arg === "--") {
-      const forwardedShard = args[index + 1];
-      if (forwardedShard?.startsWith("--shard=")) {
-        if (selectedShard) {
-          throw new Error("--shard may be specified only once");
-        }
-        selectedShard = parseShardSelector(
-          forwardedShard.slice("--shard=".length),
-        );
-        index += 1;
-      }
-      parsingScriptOptions = false;
-      continue;
-    }
-
-    if (parsingScriptOptions && arg === "--shards") {
-      shardCount = Number(args[index + 1]);
-      shardCountExplicit = true;
-      index += 1;
-      continue;
-    }
-
-    if (parsingScriptOptions && arg.startsWith("--shards=")) {
-      shardCount = Number(arg.slice("--shards=".length));
-      shardCountExplicit = true;
-      continue;
-    }
-
-    if (parsingScriptOptions && arg.startsWith("--shard=")) {
-      if (selectedShard) {
+  for (const arg of args) {
+    if (arg === "--") continue;
+    if (arg.startsWith("--shard=")) {
+      if (shardSelected) {
         throw new Error("--shard may be specified only once");
       }
-      selectedShard = parseShardSelector(arg.slice("--shard=".length));
+      shard = parseShardSelector(arg.slice("--shard=".length));
+      shardSelected = true;
       continue;
     }
-
+    if (arg === "--shard") {
+      throw new Error("--shard must use the form --shard=i/n");
+    }
     if (/^--ui(?:-host|-port)?(?:=|$)/u.test(arg)) {
       throw new Error("Use dev:e2e for an interactive browser session.");
     }
     passthroughArgs.push(arg);
   }
 
-  if (selectedShard && shardCountExplicit) {
-    throw new Error(
-      "--shard cannot be combined with --shards or REEF_E2E_SHARDS",
-    );
-  }
-  if (
-    selectedShard &&
-    passthroughArgs.some(
-      (arg) => arg === "--shard" || arg.startsWith("--shard="),
-    )
-  ) {
-    throw new Error("--shard must be supplied only as an e2e-shards option");
-  }
-
-  return { shardCount, selectedShard, passthroughArgs };
+  return { shard, passthroughArgs };
 }
 
 function parseShardSelector(value) {
@@ -221,93 +159,50 @@ function parseShardSelector(value) {
   return { index, total };
 }
 
-async function runShard(shard, total, plan) {
-  const shardStart = performance.now();
-  const projects = [];
-  let code = 0;
-  // One fixture server per shard: run project phases sequentially.
-  for (const project of ["chromium", "visual-matrix", "sso"]) {
-    if (interrupted) break;
-    if (!plan.tests.some((test) => test.project === project)) continue;
-    const result = await runProjectShard(shard, total, project);
-    projects.push(result);
-    code ||= result.code;
-  }
-  const durationMs = performance.now() - shardStart;
-  process.stdout.write(
-    `[e2e:${shard}/${total}] shard finished in ${(durationMs / 1000).toFixed(1)}s\n`,
-  );
-  return {
-    shard,
-    total,
-    code: interrupted ? 1 : code,
-    durationMs,
-    estimatedDurationMs: plan.estimatedDurationMs,
-    testCount: plan.tests.length,
-    projects,
-  };
-}
-
-function runProjectShard(shard, total, project) {
-  const environment = readE2eEnvironment(process.env, {
-    authMode: project === "sso" ? "sso" : "local",
-    portOffset: (shard - 1) * PORT_STRIDE,
-  });
-  const projectStart = performance.now();
-  const prefix = `[e2e:${shard}/${total}]`;
+function runPhase(phase, testList) {
+  const phaseStart = performance.now();
   const args = [
     "test",
-    `--project=${project}`,
-    `--test-list=test-results/shard-${shard}/${project}-tests.txt`,
-    `--output=test-results/shard-${shard}/${project}`,
+    ...phase.projects.map((project) => `--project=${project}`),
+    `--test-list=${testList}`,
+    `--output=test-results/${phase.name}`,
     `--reporter=${process.env.CI ? "github" : "list"},json`,
     ...passthroughArgs,
   ];
-
-  process.stdout.write(
-    `${prefix} REEF_WEB_URL=${environment.webOrigin} REEF_E2E_MOCK_URL=${environment.fixtureOrigin}\n`,
-  );
 
   const child = spawn(playwrightBin, args, {
     cwd: PACKAGE_ROOT,
     env: {
       ...process.env,
-      PWTEST_CACHE_DIR: resolve(
-        PACKAGE_ROOT,
-        "test-results",
-        `transform-cache-${shard}`,
-      ),
       PLAYWRIGHT_JSON_OUTPUT_FILE: resolve(
-        PACKAGE_ROOT,
-        "test-results",
-        `shard-${shard}`,
-        project,
+        resultsRoot,
+        phase.name,
         "report.json",
       ),
-      ...e2eEnvironmentVariables(environment),
+      REEF_E2E_AUTH_MODE: phase.authMode,
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
   children.set(child, "SIGINT");
 
-  pipeWithPrefix(child.stdout, process.stdout, prefix);
-  pipeWithPrefix(child.stderr, process.stderr, prefix);
+  pipeWithPrefix(child.stdout, process.stdout);
+  pipeWithPrefix(child.stderr, process.stderr);
 
   return new Promise((resolve) => {
     child.on("exit", (code, signal) => {
       children.delete(child);
-      const durationMs = performance.now() - projectStart;
+      const durationMs = performance.now() - phaseStart;
       const exitCode = signal && interrupted ? 1 : (code ?? (signal ? 1 : 0));
       process.stdout.write(
-        `${prefix} ${project} finished in ${(durationMs / 1000).toFixed(1)}s (exit ${exitCode})\n`,
+        `${prefix} ${phase.name} finished in ${(durationMs / 1000).toFixed(1)}s (exit ${exitCode})\n`,
       );
-      resolve({ project, code: exitCode, durationMs });
+      resolve({ phase: phase.name, code: exitCode, durationMs });
     });
   });
 }
 
 function runOneShot(name, command, args, env = process.env) {
-  process.stdout.write(`[e2e:shards] ${name}: ${command} ${args.join(" ")}\n`);
+  process.stdout.write(`${prefix} ${name}: ${command} ${args.join(" ")}\n`);
   const child = spawn(command, args, {
     cwd: PACKAGE_ROOT,
     env,
@@ -331,7 +226,7 @@ function runOneShot(name, command, args, env = process.env) {
   });
 }
 
-function pipeWithPrefix(readable, writable, prefix) {
+function pipeWithPrefix(readable, writable) {
   let pending = "";
   readable.on("data", (chunk) => {
     pending += chunk.toString();

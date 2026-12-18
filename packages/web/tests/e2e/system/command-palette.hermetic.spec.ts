@@ -1,4 +1,5 @@
 import { test } from "../harness/workspace-fixture";
+import { E2E_WEB_URL } from "../harness/fixture";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 const searchInput = '[data-testid="global-search-input"]';
@@ -197,7 +198,7 @@ test.describe("Hermetic command palette", () => {
     page,
   }) => {
     await context.addCookies([
-      { name: "NEXT_LOCALE", value: "ko", url: "http://localhost:7353" },
+      { name: "NEXT_LOCALE", value: "ko", url: E2E_WEB_URL },
     ]);
     await openWorkspace();
     await expect(page.locator("html")).toHaveAttribute("lang", "ko");
@@ -229,7 +230,7 @@ test.describe("Hermetic command palette", () => {
       .click();
     await expect(page.locator(commandInput)).toBeHidden();
     await context.addCookies([
-      { name: "NEXT_LOCALE", value: "en", url: "http://localhost:7353" },
+      { name: "NEXT_LOCALE", value: "en", url: E2E_WEB_URL },
     ]);
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -396,7 +397,7 @@ test.describe("Hermetic command palette", () => {
     await expect(page.getByRole("main")).toBeFocused();
 
     await context.addCookies([
-      { name: "NEXT_LOCALE", value: "ko", url: "http://localhost:7353" },
+      { name: "NEXT_LOCALE", value: "ko", url: E2E_WEB_URL },
     ]);
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", "ko");
@@ -417,7 +418,7 @@ test.describe("Hermetic command palette", () => {
     page,
   }) => {
     await context.addCookies([
-      { name: "NEXT_LOCALE", value: "ko", url: "http://localhost:7353" },
+      { name: "NEXT_LOCALE", value: "ko", url: E2E_WEB_URL },
     ]);
     await openWorkspace();
     await expect(page.locator("html")).toHaveAttribute("lang", "ko");
@@ -473,7 +474,7 @@ test.describe("Hermetic command palette", () => {
     page,
   }) => {
     await context.addCookies([
-      { name: "NEXT_LOCALE", value: "ko", url: "http://localhost:7353" },
+      { name: "NEXT_LOCALE", value: "ko", url: E2E_WEB_URL },
     ]);
     await openWorkspace();
     await expect(page.locator("html")).toHaveAttribute("lang", "ko");

@@ -35,7 +35,7 @@ pnpm --filter @reef/web exec vitest run \
 
 echo "== Reef hermetic account lifecycle =="
 REEF_E2E_LLM_DISABLED=1 \
-  pnpm --filter @reef/web run test:e2e:sharded --shards=1 \
+  pnpm --filter @reef/web run test:e2e \
   tests/e2e/auth/auth-sso-first.hermetic.spec.ts \
   tests/e2e/auth/auth-account-denial.hermetic.spec.ts \
   tests/e2e/workspace/workspace-vaults-hydration.hermetic.spec.ts

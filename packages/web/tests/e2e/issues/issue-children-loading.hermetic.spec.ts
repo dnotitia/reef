@@ -1,5 +1,8 @@
 import { test as workspaceTest } from "../harness/workspace-fixture";
-import { advanceQueryRetries } from "../harness/browser-observations";
+import {
+  advanceQueryRetries,
+  installClock,
+} from "../harness/browser-observations";
 import { expect, type Page } from "@playwright/test";
 import {
   releaseResponseHold,
@@ -307,7 +310,7 @@ test.describe("Hermetic issue sub-issue loading", () => {
     page,
     request,
   }) => {
-    await page.clock.install();
+    await installClock(page);
     await openExistingWorkspace(page);
     await clearPersistedQueryCacheOnLoad(page);
     await setIssueListFailure(request, true);

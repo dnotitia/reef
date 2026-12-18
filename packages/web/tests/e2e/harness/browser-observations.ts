@@ -1,4 +1,9 @@
-import { type Locator, type Page, expect } from "@playwright/test";
+import {
+  type Locator,
+  type Page,
+  type Request,
+  expect,
+} from "@playwright/test";
 
 /** Wait for a rendered frame and the following layout/observer delivery. */
 export async function waitForPaint(page: Page): Promise<void> {
@@ -37,17 +42,50 @@ export async function cumulativeLayoutShift(page: Page): Promise<number> {
   });
 }
 
+const requestsInFlight = new WeakMap<Page, Set<Request>>();
+
+/** Install the fake clock and track Route Handler calls still waiting for a
+ * response, which app timeouts such as `AbortSignal.timeout` could abort on
+ * the fake clock. Call it before the first navigation. A response settles a
+ * call even if the app never reads the body.
+ */
+export async function installClock(
+  page: Page,
+  options?: Parameters<Page["clock"]["install"]>[0],
+): Promise<void> {
+  const inFlight = new Set<Request>();
+  const settle = (request: Request) => inFlight.delete(request);
+  page.on("request", (request) => {
+    if (
+      request.resourceType() === "fetch" &&
+      new URL(request.url()).pathname.startsWith("/api/")
+    ) {
+      inFlight.add(request);
+    }
+  });
+  page.on("response", (response) => settle(response.request()));
+  page.on("requestfinished", settle);
+  page.on("requestfailed", settle);
+  requestsInFlight.set(page, inFlight);
+  await page.clock.install(options);
+}
+
 /** Advance real query retry callbacks while awaiting the observable error UI.
- * Install page.clock before the request so backoff timers are virtualized.
+ * Time moves only while no request is in flight, so a fake timeout never
+ * aborts a slow but healthy request.
  */
 export async function advanceQueryRetries(
   page: Page,
   error: Locator,
 ): Promise<void> {
+  const inFlight = requestsInFlight.get(page);
+  if (!inFlight) {
+    throw new Error("Call installClock before advancing query retries");
+  }
   await expect
     .poll(
       async () => {
-        await page.clock.fastForward(1_000);
+        if (inFlight.size === 0) await page.clock.fastForward(1_000);
         return error.isVisible();
       },
       { message: "query retries reach the error surface", intervals: [0] },

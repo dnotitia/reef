@@ -1,5 +1,8 @@
 import { test } from "../harness/workspace-fixture";
-import { advanceQueryRetries } from "../harness/browser-observations";
+import {
+  advanceQueryRetries,
+  installClock,
+} from "../harness/browser-observations";
 import { expect } from "@playwright/test";
 import {
   REEF_E2E_VAULT,
@@ -262,7 +265,7 @@ test.describe("Hermetic i18n locale switch + persistence", () => {
     page,
     request,
   }) => {
-    await page.clock.install();
+    await installClock(page);
     type ErrorBody = { error: string };
 
     // (A) A web-boundary validation error (invalid issue id) is resolved before

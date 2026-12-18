@@ -68,11 +68,6 @@
       "dependsOn": ["build"],
       "inputs": ["$TURBO_DEFAULT$"]
     },
-    "test:e2e:sharded": {
-      "cache": false,
-      "dependsOn": ["build"],
-      "inputs": ["$TURBO_DEFAULT$"]
-    },
     "//#toolchain:check:root": {
       "cache": false,
       "inputs": ["$TURBO_DEFAULT$"]
