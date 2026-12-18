@@ -2397,10 +2397,35 @@ test.describe("Hermetic issue route surfaces", () => {
     await expect(
       dialog.getByTestId("new-issue-maximize-toggle"),
     ).toHaveAttribute("aria-label", "Restore window");
+    // The dialog animates its width, and the Description re-measures after
+    // each resize. Read its height once the animation ends and the
+    // Description fills the rest of the form body.
+    await dialog.evaluate((element) =>
+      Promise.all(
+        element.getAnimations().map((animation) => animation.finished),
+      ),
+    );
     await expect
-      .poll(async () => Number(await handle.getAttribute("aria-valuenow")))
-      .toBeGreaterThanOrEqual(normalDescriptionHeight);
+      .poll(() =>
+        dialog.evaluate((element) => {
+          const body = element.querySelector<HTMLElement>(
+            '[data-testid="new-issue-dialog-body"]',
+          );
+          const frame = element.querySelector(
+            '[data-testid="markdown-editor-body-frame"]',
+          );
+          if (!body || !frame) return Number.NaN;
+          return Math.round(
+            body.getBoundingClientRect().top +
+              body.clientHeight -
+              body.scrollTop -
+              frame.getBoundingClientRect().bottom,
+          );
+        }),
+      )
+      .toBe(0);
     const maximizedHeight = Number(await handle.getAttribute("aria-valuenow"));
+    expect(maximizedHeight).toBeGreaterThanOrEqual(normalDescriptionHeight);
     await handle.focus();
     await page.keyboard.press("ArrowDown");
     const userHeight = maximizedHeight + 32;
