@@ -11,7 +11,7 @@ export type AuthV2ReadinessErrorCode =
   | "auth_v2_keyset_invalid";
 
 /** A bounded readiness error; upstream URLs and response bodies never escape. */
-export class AuthV2ReadinessError extends Error {
+class AuthV2ReadinessError extends Error {
   constructor(readonly code: AuthV2ReadinessErrorCode) {
     super(code);
     this.name = "AuthV2ReadinessError";

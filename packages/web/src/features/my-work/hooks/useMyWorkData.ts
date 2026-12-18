@@ -10,8 +10,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
 
-export const myWorkQueryKey = (login: string) =>
-  ["issues", "my-work", login] as const;
+const myWorkQueryKey = (login: string) => ["issues", "my-work", login] as const;
 
 /** Shared, account-scoped in-memory query used by My Work and its sidebar badge. */
 export function useMyWorkResponse() {

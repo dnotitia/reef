@@ -4,7 +4,7 @@ const AES_KEY_BYTES = 32;
 const IV_BYTES = 12;
 const AUTH_TAG_BYTES = 16;
 
-export class AuthV2SessionCipherError extends Error {
+class AuthV2SessionCipherError extends Error {
   constructor() {
     super("auth_v2_session_cipher_invalid");
     this.name = "AuthV2SessionCipherError";

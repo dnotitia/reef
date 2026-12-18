@@ -21,7 +21,7 @@ export function clearAuthenticatedBrowserState(): void {
 }
 
 /** Clear preferences that must not cross an account boundary. */
-export async function clearAccountPreferenceState(): Promise<void> {
+async function clearAccountPreferenceState(): Promise<void> {
   useIssueStore.getState().resetFilterScope();
   // Clear EVERY account-scoped key in the Dexie `config` store. The canonical
   // inventory lives in db.ts: active `vault`, `filter:*`, `my_view:*`,

@@ -12,7 +12,7 @@ import { stripTrailingSlashes } from "../../url";
 import { observe, type ObserveFields } from "../../../observability";
 import { withSpan } from "../core/tracing";
 
-export const DEFAULT_CONTROL_PLANE_REQUEST_POLICY: ControlPlaneRequestPolicy = {
+const DEFAULT_CONTROL_PLANE_REQUEST_POLICY: ControlPlaneRequestPolicy = {
   timeoutMs: 10_000,
   maxJsonResponseBytes: 2_000_000,
 };
@@ -91,7 +91,7 @@ export function controlPlaneError(
   return new ControlPlaneError({ ...context, operation });
 }
 
-export function classifyControlPlaneStatus(status: number): {
+function classifyControlPlaneStatus(status: number): {
   category: ControlPlaneErrorCategory;
   httpStatus: number;
   retryable: boolean;
@@ -201,7 +201,7 @@ function nestedErrorCode(value: unknown): unknown {
   return undefined;
 }
 
-export async function readSafeControlPlaneErrorCode(
+async function readSafeControlPlaneErrorCode(
   response: Response,
   policy: ControlPlaneRequestPolicy,
   signal: AbortSignal,

@@ -11,6 +11,13 @@ issues, not public GitHub issues.
 
 ## Unreleased
 
+### Changed
+
+- **Breaking:** `@reef/core` no longer exports `ReleaseManifestStepSchema` or
+  the `ReleaseManifestStep` type. Both were aliases of
+  `ReleaseBlueprintStepSchema` and `ReleaseBlueprintStep`; import those
+  instead.
+
 ## v0.20.0 - 2026-12-17
 
 ### Security

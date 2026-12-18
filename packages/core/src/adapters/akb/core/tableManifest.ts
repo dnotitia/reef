@@ -193,14 +193,6 @@ export interface ReefTableManifest extends AkbCreateTableRequest {
 
 export const REEF_SCHEMA_VERSION = 4;
 
-/** Columns injected and owned by AKB for every dynamic table. */
-export const AKB_MANAGED_TABLE_COLUMNS = [
-  "id",
-  "created_at",
-  "updated_at",
-  "created_by",
-] as const;
-
 /**
  * Declarative desired schema for every AKB dynamic table Reef owns. Keep this
  * additive/create-time complete: Reef's runtime HTTP path can create tables but

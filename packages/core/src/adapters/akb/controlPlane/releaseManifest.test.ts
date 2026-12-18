@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   AppReleaseManifestSchema,
   ReleaseBlueprintSchema,
-  ReleaseManifestStepSchema,
+  ReleaseBlueprintStepSchema,
 } from "../../../schemas/controlPlane";
 import {
   REEF_DESIRED_TABLES,
@@ -236,7 +236,7 @@ describe("Reef App Release Blueprint and Manifest v2", () => {
         ["reef_issues", ["status"]],
       ]);
       for (const step of plan.steps) {
-        expect(ReleaseManifestStepSchema.parse(step)).toEqual(step);
+        expect(ReleaseBlueprintStepSchema.parse(step)).toEqual(step);
         const { checksum, ...checksumInput } = step;
         expect(checksum).toBe(await sha256Hex(canonicalJson(checksumInput)));
       }
@@ -567,19 +567,19 @@ describe("Reef App Release Blueprint and Manifest v2", () => {
       throw new Error("expected a schema add_index step");
     }
     expect(
-      ReleaseManifestStepSchema.safeParse({
+      ReleaseBlueprintStepSchema.safeParse({
         ...addIndexStep,
         phase: "backfill",
       }).success,
     ).toBe(false);
     expect(
-      ReleaseManifestStepSchema.safeParse({
+      ReleaseBlueprintStepSchema.safeParse({
         ...addIndexStep,
         payload: { ...addIndexStep.payload, columns: [] },
       }).success,
     ).toBe(false);
     expect(
-      ReleaseManifestStepSchema.safeParse({
+      ReleaseBlueprintStepSchema.safeParse({
         ...addIndexStep,
         payload: {
           ...addIndexStep.payload,

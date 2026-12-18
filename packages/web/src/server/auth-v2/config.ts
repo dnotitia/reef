@@ -40,7 +40,7 @@ export type AuthV2ConfigurationErrorCode =
   | "auth_v2_session_namespace_required"
   | "auth_v2_session_namespace_invalid";
 
-export class AuthV2ConfigurationError extends Error {
+class AuthV2ConfigurationError extends Error {
   constructor(readonly code: AuthV2ConfigurationErrorCode) {
     super(code);
     this.name = "AuthV2ConfigurationError";
