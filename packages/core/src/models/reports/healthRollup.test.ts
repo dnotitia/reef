@@ -1,12 +1,12 @@
 // @vitest-environment node
 
+import type { IssueMetadata } from "../../schemas/issues/metadata";
 import type {
-  IssueMetadata,
   Milestone,
   PlanningCatalog,
   Release,
   Sprint,
-} from "@reef/core";
+} from "../../schemas/planning/catalog";
 import { describe, expect, it } from "vitest";
 import { classifyHealth, computeHealthRollup } from "./healthRollup";
 
