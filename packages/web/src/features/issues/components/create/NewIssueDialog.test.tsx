@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IntlTestProvider } from "@/i18n/i18n.testSupport";
 import { markdownResourceSearchAdapter } from "@/lib/akb/markdownResourceSearch";
@@ -57,6 +57,7 @@ vi.mock("@/components/MarkdownEditor", () => ({
     adapters,
     resolverContext,
     sourceContextKey,
+    bodyFrameRef,
   }: {
     value: string;
     onChange: (value: string) => void;
@@ -68,6 +69,7 @@ vi.mock("@/components/MarkdownEditor", () => ({
     adapters?: unknown;
     resolverContext?: unknown;
     sourceContextKey?: string;
+    bodyFrameRef?: Ref<HTMLDivElement>;
   }) => {
     mockMarkdownMentionConfig.current = mentionConfig;
     mockMarkdownEditorResize.enabled = enableHeightResize ?? false;
@@ -79,13 +81,15 @@ vi.mock("@/components/MarkdownEditor", () => ({
       <>
         <span data-testid="markdown-wysiwyg-placeholder">{placeholder}</span>
         <button type="button">Source</button>
-        <div data-markdown-mode="source">
-          <textarea
-            aria-label="Markdown source"
-            value={value}
-            placeholder={sourcePlaceholder ?? placeholder}
-            onChange={(event) => onChange(event.target.value)}
-          />
+        <div ref={bodyFrameRef} data-testid="markdown-editor-body-frame">
+          <div data-markdown-mode="source">
+            <textarea
+              aria-label="Markdown source"
+              value={value}
+              placeholder={sourcePlaceholder ?? placeholder}
+              onChange={(event) => onChange(event.target.value)}
+            />
+          </div>
         </div>
       </>
     );
@@ -477,6 +481,41 @@ describe("NewIssueDialog", () => {
     expect(body).toHaveValue("Keep this body");
     expect(body.scrollTop).toBe(42);
     expect(geometry).toHaveBeenCalled();
+  });
+
+  it("sizes the maximized Description from the measured form space", async () => {
+    const user = userEvent.setup();
+    setViewport(1920, 1080);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function getBoundingClientRect(this: HTMLElement) {
+        const testId = this.getAttribute("data-testid");
+        const height = testId === "new-issue-dialog" ? 720 : 0;
+        const top = testId === "markdown-editor-body-frame" ? 100 : 0;
+        return {
+          bottom: top + height,
+          height,
+          left: 0,
+          right: 1200,
+          top,
+          width: 1200,
+          x: 0,
+          y: top,
+          toJSON: () => ({}),
+        } as DOMRect;
+      },
+    );
+    mockViewStore.state.newIssueDialogOpen = true;
+
+    render(wrap(<NewIssueDialog />));
+    await screen.findByText("New Issue");
+    Object.defineProperty(
+      screen.getByTestId("new-issue-dialog-body"),
+      "clientHeight",
+      { configurable: true, value: 700 },
+    );
+    await user.click(screen.getByRole("button", { name: /^Maximize window$/ }));
+
+    expect(mockMarkdownEditorResize.preferredHeight).toBe(600);
   });
 
   it("keeps the maximize control out when both axes gain less than 32px", async () => {
