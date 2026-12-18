@@ -21,9 +21,7 @@ export function buildSessionCookie(
   });
 }
 
-export function buildClearedSessionCookie(
-  options: { secure?: boolean } = {},
-): string {
+function buildClearedSessionCookie(options: { secure?: boolean } = {}): string {
   return buildHttpOnlyCookie(SESSION_COOKIE, "", {
     maxAgeSeconds: 0,
     secure: options.secure,

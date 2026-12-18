@@ -20,16 +20,9 @@ import {
 } from "./heightResizePolicy";
 
 export {
-  clampEditorHeight,
-  EDITOR_BODY_DEFAULT_HEIGHT,
-  EDITOR_BODY_FINE_POINTER_MEDIA_QUERY,
-  EDITOR_BODY_KEYBOARD_STEP,
   EDITOR_BODY_MANUAL_FRAME_MARGIN_PX,
   EDITOR_BODY_MIN_HEIGHT,
-  EDITOR_BODY_RESIZE_MIN_WIDTH,
-  EDITOR_BODY_SESSION_STORAGE_KEY,
   EDITOR_RESIZE_DESCRIPTION_ID,
-  getEditorMaxHeight,
 } from "./heightResizePolicy";
 
 /**
@@ -62,13 +55,6 @@ export const EDITOR_RESIZABLE_BODY_ID = "markdown-editor-body-frame";
 const EDITOR_BODY_SESSION_STORAGE_EVENT =
   "reef:issue-description-height-change";
 
-/**
- * Manual height uses one scroll viewport around the public editing surface.
- * The image menu and editor content move together while the resize handle
- * remains pinned as a sibling in the non-scrolling frame.
- */
-export const EDITOR_MANUAL_BODY_CLASS =
-  "h-full min-h-0 max-h-none overflow-visible [scrollbar-gutter:stable]";
 export const EDITOR_MANUAL_SCROLL_SURFACE_CLASS =
   "h-full min-h-0 overflow-auto [scrollbar-gutter:stable]";
 export const EDITOR_MANUAL_SOURCE_CLASS =

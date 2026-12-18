@@ -24,22 +24,59 @@ function atHash(accessToken: string): string {
     .toString("base64url");
 }
 
+const RUNTIME: AuthV2EnabledRuntimeConfig = {
+  enabled: true,
+  mode: "sso",
+  issuer: ISSUER,
+  transportUrl: ISSUER,
+  clientId: "reef-web",
+  audience: "https://akb.test/api",
+  publicOrigin: "https://reef.test",
+  redisUrl: "redis://localhost:6379",
+  encryptionKey: new Uint8Array(32),
+  sessionNamespace: "test",
+};
+
+const WORKFORCE_CONTRACT: Extract<AkbAuthConfig, { auth_mode: "sso" }> = {
+  schema_version: 2,
+  auth_mode: "sso",
+  local_auth: { enabled: false },
+  keycloak: { enabled: true, browser_session_ready: true },
+  providers: [
+    {
+      provider_type: "keycloak-oidc",
+      alias: "workforce",
+      display_name: "Company SSO",
+      login_url: "/api/v1/auth/sso/workforce/login",
+    },
+  ],
+  mcp_oauth: { enabled: false },
+};
+
+function signRotatedAccessToken(
+  privateKey: Awaited<ReturnType<typeof generateKeyPair>>["privateKey"],
+): Promise<string> {
+  return new SignJWT({
+    aud: RUNTIME.audience,
+    sub: "subject-1",
+    azp: RUNTIME.clientId,
+    typ: "Bearer",
+    jti: "jti-2",
+    sid: "sid-1",
+    identity_provider: "workforce",
+    scope: "openid profile",
+  })
+    .setProtectedHeader({ alg: "RS256", typ: "JWT", kid: "key-1" })
+    .setIssuer(ISSUER)
+    .setIssuedAt(NOW)
+    .setExpirationTime(NOW + 300)
+    .sign(privateKey);
+}
+
 describe("companion OIDC protocol", () => {
   it("uses the alias hint for generic brokered OIDC providers", async () => {
-    const runtime: AuthV2EnabledRuntimeConfig = {
-      enabled: true,
-      mode: "sso",
-      issuer: ISSUER,
-      transportUrl: ISSUER,
-      clientId: "reef-web",
-      audience: "https://akb.test/api",
-      publicOrigin: "https://reef.test",
-      redisUrl: "redis://localhost:6379",
-      encryptionKey: new Uint8Array(32),
-      sessionNamespace: "test",
-    };
     const protocol = createAuthV2OidcProtocol({
-      runtime,
+      runtime: RUNTIME,
       contract: {
         schema_version: 2,
         auth_mode: "sso",
@@ -82,33 +119,6 @@ describe("companion OIDC protocol", () => {
     const jwks = createLocalJWKSet({
       keys: [{ ...(await exportJWK(publicKey)), kid: "key-1" }],
     });
-    const runtime: AuthV2EnabledRuntimeConfig = {
-      enabled: true,
-      mode: "sso",
-      issuer: ISSUER,
-      transportUrl: ISSUER,
-      clientId: "reef-web",
-      audience: "https://akb.test/api",
-      publicOrigin: "https://reef.test",
-      redisUrl: "redis://localhost:6379",
-      encryptionKey: new Uint8Array(32),
-      sessionNamespace: "test",
-    };
-    const contract: Extract<AkbAuthConfig, { auth_mode: "sso" }> = {
-      schema_version: 2,
-      auth_mode: "sso",
-      local_auth: { enabled: false },
-      keycloak: { enabled: true, browser_session_ready: true },
-      providers: [
-        {
-          provider_type: "keycloak-oidc",
-          alias: "workforce",
-          display_name: "Company SSO",
-          login_url: "/api/v1/auth/sso/workforce/login",
-        },
-      ],
-      mcp_oauth: { enabled: false },
-    };
     let exchangedVerifier: string | null = null;
     let transaction:
       | {
@@ -143,8 +153,8 @@ describe("companion OIDC protocol", () => {
       },
     };
     const protocol = createAuthV2OidcProtocol({
-      runtime,
-      contract,
+      runtime: RUNTIME,
+      contract: WORKFORCE_CONTRACT,
       providerAlias: "workforce",
       jwks,
       now: () => NOW,
@@ -153,9 +163,9 @@ describe("companion OIDC protocol", () => {
         expect(params.get("grant_type")).toBe("authorization_code");
         exchangedVerifier = params.get("code_verifier");
         const accessToken = await new SignJWT({
-          aud: runtime.audience,
+          aud: RUNTIME.audience,
           sub: "subject-1",
-          azp: runtime.clientId,
+          azp: RUNTIME.clientId,
           typ: "Bearer",
           jti: "jti-1",
           sid: "sid-1",
@@ -168,8 +178,8 @@ describe("companion OIDC protocol", () => {
           .setExpirationTime(NOW + 300)
           .sign(privateKey);
         const idToken = await new SignJWT({
-          aud: runtime.clientId,
-          azp: runtime.clientId,
+          aud: RUNTIME.clientId,
+          azp: RUNTIME.clientId,
           sub: "subject-1",
           sid: "sid-1",
           identity_provider: "workforce",
@@ -235,54 +245,14 @@ describe("companion OIDC protocol", () => {
     const jwks = createLocalJWKSet({
       keys: [{ ...(await exportJWK(publicKey)), kid: "key-1" }],
     });
-    const runtime: AuthV2EnabledRuntimeConfig = {
-      enabled: true,
-      mode: "sso",
-      issuer: ISSUER,
-      transportUrl: ISSUER,
-      clientId: "reef-web",
-      audience: "https://akb.test/api",
-      publicOrigin: "https://reef.test",
-      redisUrl: "redis://localhost:6379",
-      encryptionKey: new Uint8Array(32),
-      sessionNamespace: "test",
-    };
     const protocol = createAuthV2OidcProtocol({
-      runtime,
-      contract: {
-        schema_version: 2,
-        auth_mode: "sso",
-        local_auth: { enabled: false },
-        keycloak: { enabled: true, browser_session_ready: true },
-        providers: [
-          {
-            provider_type: "keycloak-oidc",
-            alias: "workforce",
-            display_name: "Company SSO",
-            login_url: "/api/v1/auth/sso/workforce/login",
-          },
-        ],
-        mcp_oauth: { enabled: false },
-      },
+      runtime: RUNTIME,
+      contract: WORKFORCE_CONTRACT,
       providerAlias: "workforce",
       jwks,
       now: () => NOW,
       fetch: async () => {
-        const accessToken = await new SignJWT({
-          aud: runtime.audience,
-          sub: "subject-1",
-          azp: runtime.clientId,
-          typ: "Bearer",
-          jti: "jti-2",
-          sid: "sid-1",
-          identity_provider: "workforce",
-          scope: "openid profile",
-        })
-          .setProtectedHeader({ alg: "RS256", typ: "JWT", kid: "key-1" })
-          .setIssuer(ISSUER)
-          .setIssuedAt(NOW)
-          .setExpirationTime(NOW + 300)
-          .sign(privateKey);
+        const accessToken = await signRotatedAccessToken(privateKey);
         return new Response(
           JSON.stringify({
             access_token: accessToken,
@@ -321,57 +291,17 @@ describe("companion OIDC protocol", () => {
       if (jwksCalls === 2) throw new joseErrors.JWKSTimeout();
       return localJwks(protectedHeader, token);
     };
-    const runtime: AuthV2EnabledRuntimeConfig = {
-      enabled: true,
-      mode: "sso",
-      issuer: ISSUER,
-      transportUrl: ISSUER,
-      clientId: "reef-web",
-      audience: "https://akb.test/api",
-      publicOrigin: "https://reef.test",
-      redisUrl: "redis://localhost:6379",
-      encryptionKey: new Uint8Array(32),
-      sessionNamespace: "test",
-    };
     const protocol = createAuthV2OidcProtocol({
-      runtime,
-      contract: {
-        schema_version: 2,
-        auth_mode: "sso",
-        local_auth: { enabled: false },
-        keycloak: { enabled: true, browser_session_ready: true },
-        providers: [
-          {
-            provider_type: "keycloak-oidc",
-            alias: "workforce",
-            display_name: "Company SSO",
-            login_url: "/api/v1/auth/sso/workforce/login",
-          },
-        ],
-        mcp_oauth: { enabled: false },
-      },
+      runtime: RUNTIME,
+      contract: WORKFORCE_CONTRACT,
       providerAlias: "workforce",
       jwks,
       now: () => NOW,
       fetch: async () => {
-        const accessToken = await new SignJWT({
-          aud: runtime.audience,
-          sub: "subject-1",
-          azp: runtime.clientId,
-          typ: "Bearer",
-          jti: "jti-2",
-          sid: "sid-1",
-          identity_provider: "workforce",
-          scope: "openid profile",
-        })
-          .setProtectedHeader({ alg: "RS256", typ: "JWT", kid: "key-1" })
-          .setIssuer(ISSUER)
-          .setIssuedAt(NOW)
-          .setExpirationTime(NOW + 300)
-          .sign(privateKey);
+        const accessToken = await signRotatedAccessToken(privateKey);
         const idToken = await new SignJWT({
-          aud: runtime.clientId,
-          azp: runtime.clientId,
+          aud: RUNTIME.clientId,
+          azp: RUNTIME.clientId,
           sub: "subject-1",
           sid: "sid-1",
           identity_provider: "workforce",

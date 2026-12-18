@@ -13,11 +13,7 @@ import type {
 } from "../../schemas/reports";
 import { DEFAULT_REPORT_FILTERS, matchesFilters } from "./aggregateModel";
 
-export type {
-  PivotAxis,
-  PivotFieldKey,
-  PivotResult,
-} from "../../schemas/reports";
+export type { PivotFieldKey, PivotResult } from "../../schemas/reports";
 
 export const PIVOT_FIELD_KEYS: readonly PivotFieldKey[] = [
   "status",

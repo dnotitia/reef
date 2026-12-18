@@ -72,10 +72,7 @@ import { readRelationUris } from "./relationUris";
 export { buildIssueMetadataFromCreateInput } from "./createMetadata";
 export { allocateNextIssueId, listIssueRelations } from "./issueRelations";
 export { listIssues } from "./listIssues";
-export {
-  listMyWorkIssues,
-  type ListMyWorkIssuesParams,
-} from "./listMyWorkIssues";
+export { listMyWorkIssues } from "./listMyWorkIssues";
 export {
   searchSimilarIssues,
   type SearchSimilarIssuesParams,

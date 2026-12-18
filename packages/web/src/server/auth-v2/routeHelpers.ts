@@ -23,7 +23,7 @@ export type AuthV2RouteFailureCode =
   | "account_suspended"
   | "identity_conflict";
 
-export class AuthV2RouteSessionError extends Error {
+class AuthV2RouteSessionError extends Error {
   constructor(
     readonly code: AuthV2RouteFailureCode,
     readonly status: 401 | 409 | 503 = 401,
@@ -89,7 +89,7 @@ export async function resolveAuthV2Credential(
   }
 }
 
-export async function resolveSession(
+async function resolveSession(
   runtime: AuthV2RouteRuntime,
   handle: string | null,
 ): Promise<AuthV2SessionRecord> {
@@ -99,7 +99,7 @@ export async function resolveSession(
   return record;
 }
 
-export async function refreshIfNeeded(
+async function refreshIfNeeded(
   runtime: AuthV2RouteRuntime,
   handle: string,
   record: AuthV2SessionRecord,

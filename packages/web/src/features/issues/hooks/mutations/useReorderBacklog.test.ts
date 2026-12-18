@@ -178,7 +178,7 @@ describe("useReorderBacklog", () => {
     });
   });
 
-  it("stamps the pending rank and replaces it with the canonical server rank", async () => {
+  async function startHeldMoveOfC() {
     let resolveResponse: (response: Response) => void = () => {};
     mockApiFetch.mockReturnValueOnce(
       new Promise<Response>((resolve) => {
@@ -195,6 +195,10 @@ describe("useReorderBacklog", () => {
     const rows = ordered(["A", 1000], ["B", 2000], ["C", 3000]);
     queryClient.setQueryData(key, rows);
     const { result } = renderHook(() => useReorderBacklog(), { wrapper });
+    const rankOfC = () =>
+      queryClient
+        .getQueryData<IssueListItem[]>(key)
+        ?.find((item) => item.id === "C")?.rank;
     let pending: Promise<unknown> | undefined;
     act(() => {
       pending = result.current.mutateAsync({
@@ -205,67 +209,29 @@ describe("useReorderBacklog", () => {
     });
     await waitFor(() => {
       expect(result.current.isPending).toBe(true);
-      expect(
-        queryClient
-          .getQueryData<IssueListItem[]>(key)
-          ?.find((item) => item.id === "C")?.rank,
-      ).toBe(1500);
+      expect(rankOfC()).toBe(1500);
     });
+    return { pending, rankOfC, resolveResponse };
+  }
+
+  it("stamps the pending rank and replaces it with the canonical server rank", async () => {
+    const move = await startHeldMoveOfC();
     await act(async () => {
-      resolveResponse(
+      move.resolveResponse(
         Response.json({ ok: true, assignments: [{ id: "C", rank: 1750 }] }),
       );
-      await pending;
+      await move.pending;
     });
-    expect(
-      queryClient
-        .getQueryData<IssueListItem[]>(key)
-        ?.find((item) => item.id === "C")?.rank,
-    ).toBe(1750);
+    expect(move.rankOfC()).toBe(1750);
   });
 
   it("restores the original rank after a pending write fails", async () => {
-    let resolveResponse: (response: Response) => void = () => {};
-    mockApiFetch.mockReturnValueOnce(
-      new Promise<Response>((resolve) => {
-        resolveResponse = resolve;
-      }),
-    );
-    const { queryClient, wrapper } = wrap();
-    const key = [
-      "issues",
-      "list",
-      "reef-acme",
-      { status: ["backlog"] },
-    ] as const;
-    const rows = ordered(["A", 1000], ["B", 2000], ["C", 3000]);
-    queryClient.setQueryData(key, rows);
-    const { result } = renderHook(() => useReorderBacklog(), { wrapper });
-    let pending: Promise<unknown> | undefined;
-    act(() => {
-      pending = result.current.mutateAsync({
-        vault: "reef-acme",
-        scope: "backlog",
-        ...targetFor(rows, "C", "B"),
-      });
-    });
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(true);
-      expect(
-        queryClient
-          .getQueryData<IssueListItem[]>(key)
-          ?.find((item) => item.id === "C")?.rank,
-      ).toBe(1500);
-    });
+    const move = await startHeldMoveOfC();
     await act(async () => {
-      resolveResponse(Response.json({ error: "boom" }, { status: 500 }));
-      await expect(pending).rejects.toThrow("boom");
+      move.resolveResponse(Response.json({ error: "boom" }, { status: 500 }));
+      await expect(move.pending).rejects.toThrow("boom");
     });
-    expect(
-      queryClient
-        .getQueryData<IssueListItem[]>(key)
-        ?.find((item) => item.id === "C")?.rank,
-    ).toBe(3000);
+    expect(move.rankOfC()).toBe(3000);
   });
 
   it("exposes the moved issue identity while pending and flashes after canonical success", async () => {

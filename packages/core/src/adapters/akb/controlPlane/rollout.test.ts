@@ -1,40 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { spans } from "./spanRecorder.testSupport";
 
-const spans: Array<{
-  name: string;
-  attributes: Record<string, unknown>;
-  setAttribute: ReturnType<typeof vi.fn>;
-  recordException: ReturnType<typeof vi.fn>;
-  setStatus: ReturnType<typeof vi.fn>;
-  end: ReturnType<typeof vi.fn>;
-}> = [];
-
-vi.mock("@opentelemetry/api", () => ({
-  SpanStatusCode: { ERROR: 2, OK: 1, UNSET: 0 },
-  trace: {
-    getTracer: () => ({
-      startActiveSpan: vi.fn(
-        async (
-          name: string,
-          callback: (span: (typeof spans)[number]) => Promise<unknown>,
-        ) => {
-          const span = {
-            name,
-            attributes: {} as Record<string, unknown>,
-            setAttribute: vi.fn((key: string, value: unknown) => {
-              span.attributes[key] = value;
-            }),
-            recordException: vi.fn(),
-            setStatus: vi.fn(),
-            end: vi.fn(),
-          };
-          spans.push(span);
-          return callback(span);
-        },
-      ),
-    }),
-  },
-}));
+vi.mock("@opentelemetry/api", async () =>
+  (await import("./spanRecorder.testSupport")).recordingOpenTelemetryApi(),
+);
 
 import { createAkbAppRollout } from "./rollout";
 import { ControlPlaneError } from "../../../errors";

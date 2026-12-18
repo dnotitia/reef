@@ -4,7 +4,7 @@ import {
 } from "@reef/core";
 import { listActiveWorkspaces } from "@/server/application/workspaces/listActiveWorkspaces";
 
-export const PERSONAL_NOTIFICATION_POLL_INTERVAL_MS = 3_000;
+const PERSONAL_NOTIFICATION_POLL_INTERVAL_MS = 3_000;
 const REQUEST_TIMEOUT_MS = 10_000;
 
 export interface PersonalNotificationChangeFeed {

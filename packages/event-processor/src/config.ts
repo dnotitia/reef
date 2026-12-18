@@ -1,7 +1,7 @@
 import { isIP } from "node:net";
 import { DEFAULT_RECONCILIATION_INTERVAL_MS } from "./processor.js";
 
-export const EVENT_PROCESSOR_CONFIG_DEFAULTS = Object.freeze({
+const EVENT_PROCESSOR_CONFIG_DEFAULTS = Object.freeze({
   host: "0.0.0.0",
   port: 9_090,
   reconciliationIntervalMs: DEFAULT_RECONCILIATION_INTERVAL_MS,
