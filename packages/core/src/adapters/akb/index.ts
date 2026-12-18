@@ -35,7 +35,6 @@ export {
   REEF_SETTINGS_TABLE,
   MONITORED_REPOS_TABLE,
   REEF_ISSUES_TABLE,
-  REEF_TEMPLATES_TABLE,
   REEF_COMMENTS_TABLE,
   REEF_ATTACHMENTS_TABLE,
   REEF_ACTIVITY_TABLE,
@@ -197,7 +196,6 @@ export {
   getVaultSkillStatus,
   REEF_VAULT_SKILL_VERSION,
   type InstallReefVaultSkillParams,
-  type HasReefVaultSkillDocumentsParams,
   type GetVaultSkillStatusParams,
   type ReefVaultSkillDocument,
 } from "./vaultSkill/vaultSkill";

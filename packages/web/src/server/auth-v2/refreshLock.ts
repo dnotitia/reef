@@ -82,7 +82,7 @@ export function createAuthV2RefreshLock(
   };
 }
 
-export function lockKey(handle: string, namespace = "test"): string {
+function lockKey(handle: string, namespace = "test"): string {
   return `${namespace}:${LOCK_PREFIX}${createHash("sha256").update(handle).digest("base64url")}`;
 }
 

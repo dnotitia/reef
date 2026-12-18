@@ -11,7 +11,6 @@ import {
 import type { IssueFilter } from "../stores/useIssueStore";
 
 export { isActive, matchesSharedFacets };
-export type { SharedIssueFacets } from "@reef/core";
 
 /** True when the issue has not been archived. Shared by Board / Reports /
  *  filterIssues so a future change to the archive predicate stays in one

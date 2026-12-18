@@ -13,7 +13,7 @@ import type { AuthV2SessionBackend } from "./sessionStore";
 
 const REDIS_TIMEOUT_MS = 5_000;
 
-export class AuthV2RedisRuntimeError extends Error {
+class AuthV2RedisRuntimeError extends Error {
   constructor() {
     super("auth_v2_redis_unavailable");
     this.name = "AuthV2RedisRuntimeError";
@@ -95,7 +95,7 @@ export async function connectAuthV2Redis(
   }
 }
 
-export function buildAuthV2RedisClientOptions(redisUrl: string) {
+function buildAuthV2RedisClientOptions(redisUrl: string) {
   return {
     url: redisUrl,
     disableOfflineQueue: true,
@@ -103,7 +103,7 @@ export function buildAuthV2RedisClientOptions(redisUrl: string) {
   } as const;
 }
 
-export async function connectWithDeadline(
+async function connectWithDeadline(
   client: { connect(): Promise<unknown>; destroy(): void },
   timeoutMs: number,
 ): Promise<void> {

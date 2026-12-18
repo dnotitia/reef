@@ -15,8 +15,8 @@ import {
   type ReleaseBlueprint,
   type ReleaseAddUniqueKeyPayload,
   type ReleaseCreateTablePayload,
+  type ReleaseBlueprintStep,
   type ReleaseDesiredSchemaProjection,
-  type ReleaseManifestStep,
   type ReleaseManifestTable,
   type ReleaseTransitionSource,
 } from "../../../schemas/controlPlane";
@@ -236,7 +236,7 @@ function createTablePayload(
 }
 
 function stepWithoutChecksum(
-  step: ReleaseManifestStep | JsonObject,
+  step: ReleaseBlueprintStep | JsonObject,
 ): JsonObject {
   return Object.fromEntries(
     Object.entries(step).filter(([key]) => key !== "checksum"),
@@ -245,7 +245,7 @@ function stepWithoutChecksum(
 
 async function createTableStep(
   table: ReleaseManifestTable,
-): Promise<ReleaseManifestStep> {
+): Promise<ReleaseBlueprintStep> {
   const stepWithoutDigest = {
     id: `create_${table.name}`,
     phase: "expand" as const,
@@ -258,7 +258,7 @@ async function createTableStep(
   };
 }
 
-async function addActivityEventKeyStep(): Promise<ReleaseManifestStep> {
+async function addActivityEventKeyStep(): Promise<ReleaseBlueprintStep> {
   const payload = REEF_SCHEMA_V3_ADDED_ACTIVITY_KEY;
   const stepWithoutDigest = {
     id: "add_reef_activity_event_key_unique_key",
@@ -274,7 +274,7 @@ async function addActivityEventKeyStep(): Promise<ReleaseManifestStep> {
 
 async function addIndexStep(
   payload: ReleaseAddIndexPayload,
-): Promise<ReleaseManifestStep> {
+): Promise<ReleaseBlueprintStep> {
   const stepWithoutDigest = {
     id: `add_index_${payload.table}_${payload.columns
       .map((column) => column.name)

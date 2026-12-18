@@ -16,6 +16,7 @@
     "packages/web/test-results/**",
     "packages/web/playwright-report/**"
   ],
+  "ignoreBinaries": ["codex"],
   "ignoreDependencies": [
     "@tailwindcss/typography",
     "eslint",

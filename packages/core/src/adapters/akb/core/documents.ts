@@ -212,24 +212,6 @@ export async function deleteDocumentQuietly(
   }
 }
 
-/**
- * Delete a document by its akb-relative path via
- * `DELETE /api/v1/documents/{vault}/{path}` (writer role). Unlike
- * `deleteDocumentQuietly`, errors propagate so a teardown caller can react.
- * The `path` is forwarded verbatim — it carries slashes (e.g.
- * `overview/vault-skill.md`) that akb's `{doc_id:path}` route segment preserves.
- */
-export async function deleteDocument(
-  adapter: AkbAdapter,
-  vault: string,
-  path: string,
-): Promise<void> {
-  await adapter.request(
-    `/api/v1/documents/${encodeURIComponent(vault)}/${path}`,
-    { method: "DELETE", resource: `document ${path}` },
-  );
-}
-
 /** An issue's akb document body is plain markdown — reef fields live in the
  * `reef_issues` row, not a fenced head (unlike templates). */
 export function buildPutRequestBody(

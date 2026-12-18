@@ -487,8 +487,6 @@ export const ReleaseBlueprintStepSchema = z.discriminatedUnion("operation", [
   ReleaseAddIndexStepSchema,
 ]);
 
-export const ReleaseManifestStepSchema = ReleaseBlueprintStepSchema;
-
 export const ReleaseBlueprintTransitionPlanSchema = z.strictObject({
   source: ReleaseTransitionPlanSourceSchema,
   steps: z.array(ReleaseBlueprintStepSchema).max(256),
@@ -496,7 +494,7 @@ export const ReleaseBlueprintTransitionPlanSchema = z.strictObject({
 
 export const ReleaseManifestTransitionPlanSchema = z.strictObject({
   source: ReleaseTransitionPlanSourceSchema,
-  steps: z.array(ReleaseManifestStepSchema).max(256),
+  steps: z.array(ReleaseBlueprintStepSchema).max(256),
 });
 
 /** App metadata is intentionally separate from immutable release data. */
@@ -563,7 +561,6 @@ export type ReleaseAddIndexPayload = z.infer<
   typeof ReleaseAddIndexPayloadSchema
 >;
 export type ReleaseBlueprintStep = z.infer<typeof ReleaseBlueprintStepSchema>;
-export type ReleaseManifestStep = z.infer<typeof ReleaseManifestStepSchema>;
 export type ReleaseBlueprintTransitionPlan = z.infer<
   typeof ReleaseBlueprintTransitionPlanSchema
 >;

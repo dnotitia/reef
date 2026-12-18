@@ -37,7 +37,7 @@ export interface AuthV2LoginStateStore {
   ): Promise<Omit<AuthV2LoginTransaction, "browser_binding"> | null>;
 }
 
-export class AuthV2LoginStateError extends Error {
+class AuthV2LoginStateError extends Error {
   constructor() {
     super("auth_v2_login_state_invalid");
     this.name = "AuthV2LoginStateError";
@@ -111,10 +111,7 @@ export function createAuthV2LoginStateStore(params: {
   };
 }
 
-export function loginKey(
-  state: string,
-  prefix = "test:reef:auth-v2:login:",
-): string {
+function loginKey(state: string, prefix = "test:reef:auth-v2:login:"): string {
   return `${prefix}${hashOpaqueValue(state)}`;
 }
 

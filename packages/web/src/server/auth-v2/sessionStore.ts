@@ -265,6 +265,6 @@ function sessionIdKey(sessionId: string, prefix: string): string {
   return `${prefix}${createHash("sha256").update(sessionId, "utf8").digest("base64url")}`;
 }
 
-export function hashHandle(handle: string): string {
+function hashHandle(handle: string): string {
   return createHash("sha256").update(handle, "utf8").digest("base64url");
 }

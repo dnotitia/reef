@@ -97,7 +97,7 @@ export const NotificationRowSchema = z.looseObject({
   meta: z.record(z.string(), z.unknown()).nullable().optional(),
 });
 
-export const PersonalNotificationIssueContextSchema = z.discriminatedUnion(
+const PersonalNotificationIssueContextSchema = z.discriminatedUnion(
   "availability",
   [
     z.strictObject({
@@ -108,8 +108,9 @@ export const PersonalNotificationIssueContextSchema = z.discriminatedUnion(
   ],
 );
 
-export const PersonalNotificationStatusChangeContextSchema =
-  z.discriminatedUnion("availability", [
+const PersonalNotificationStatusChangeContextSchema = z.discriminatedUnion(
+  "availability",
+  [
     z.strictObject({
       availability: z.literal("available"),
       from: StatusEnum,
@@ -120,7 +121,8 @@ export const PersonalNotificationStatusChangeContextSchema =
       from: z.null(),
       to: z.null(),
     }),
-  ]);
+  ],
+);
 
 export const PersonalNotificationSchema = NotificationRowSchema.extend({
   workspace: VaultNameSchema,

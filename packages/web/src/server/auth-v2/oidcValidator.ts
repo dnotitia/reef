@@ -15,8 +15,8 @@ import {
  * The clock skew accepted by the auth-v2 contract.  A deployment may tighten
  * this value, but it must not widen it beyond the bounded maximum below.
  */
-export const DEFAULT_OIDC_CLOCK_TOLERANCE_SECONDS = 5;
-export const MAX_OIDC_CLOCK_TOLERANCE_SECONDS = 60;
+const DEFAULT_OIDC_CLOCK_TOLERANCE_SECONDS = 5;
+const MAX_OIDC_CLOCK_TOLERANCE_SECONDS = 60;
 
 const MAX_TOKEN_BYTES = 512 * 1024;
 const MAX_CLAIM_BYTES = 2_048;
@@ -175,14 +175,6 @@ export function createOidcTokenValidator(
       );
     },
   };
-}
-
-/** Convenience form for one-shot validation. */
-export function validateOidcToken(
-  accessToken: string,
-  config: OidcTokenValidatorConfig,
-): Promise<ValidatedOidcToken> {
-  return createOidcTokenValidator(config).validate(accessToken);
 }
 
 /**

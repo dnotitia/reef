@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 
 const SEARCH_LIMIT = 12;
 
-export async function fetchVaultDocumentSearch(
+async function fetchVaultDocumentSearch(
   query: string,
   vault: string,
   signal?: AbortSignal,

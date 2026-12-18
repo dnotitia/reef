@@ -500,7 +500,7 @@ export function buildKeysetWhere(
  * the SQL floor, the board/timeline columns, and the report metrics all exclude
  * the same set. Each member is added to the supplied parameter builder.
  */
-export function defaultViewStatusFloor(params: SqlParameterBuilder): string {
+function defaultViewStatusFloor(params: SqlParameterBuilder): string {
   const statuses = ACTIVE_STATUSES.map((s) =>
     params.add(s, "active status floor"),
   ).join(", ");
