@@ -23,6 +23,22 @@ issues, not public GitHub issues.
 - The maximized New Issue dialog now sizes the Description to the space left
   in the form as soon as it maximizes. Before, a quick Restore and Maximize
   could leave the Description at its normal height.
+- A reload right after a change, such as closing a sprint, now shows that
+  change. The persisted query cache writes at most once a second, so a reload
+  inside that second could restore the previous snapshot and show it as
+  current for up to a minute. Reef now writes the cache when the page goes
+  away. The cache format and buster are unchanged, so no cache migration is
+  needed.
+- A Board card dropped in the gap between two cards now lands where the drop
+  preview shows. Before, it could move to the end of its column.
+- The sort direction tooltip opens on the next hover after the direction
+  changes. Before, the icon swap under the pointer could keep it closed.
+- A long List view now stays where a single large scroll leaves it, such as
+  End or a scrollbar drag. Before, a list update in the same frame could
+  return it to the top, and the next page of issues did not load.
+- Signing in now opens the workspace from the server's current workspace list.
+  Before, a list saved in the browser up to five minutes earlier could open a
+  workspace whose installation had since been removed.
 
 ## v0.20.0 - 2026-12-17
 

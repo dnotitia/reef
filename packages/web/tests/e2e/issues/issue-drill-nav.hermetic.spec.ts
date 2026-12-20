@@ -202,6 +202,9 @@ test.describe("Hermetic issue drill navigation (REEF-270)", () => {
     page,
   }) => {
     await openRootFromList(page);
+    // The loaded description can wrap taller than its skeleton at the narrow
+    // width and push the child list out from under a resting pointer.
+    await expect(page.getByTestId("markdown-editor-skeleton")).toHaveCount(0);
 
     const longLink = page.locator(
       '[data-testid="issue-children"] a[data-issue-id="REEF-102"]',

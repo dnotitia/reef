@@ -345,7 +345,11 @@ export function IssueListTable({
   const selectionRunning = useIssueSelectionStore((state) => state.running);
   const optionalColumns = useIssueStore((state) => state.listOptionalColumns);
   const scrollElementRef = useRef<HTMLDivElement | null>(null);
-  const anchorRef = useRef<{ id: string; offset: number } | null>(null);
+  const anchorRef = useRef<{
+    id: string;
+    offset: number;
+    scrollOffset: number;
+  } | null>(null);
   const showReorderColumn = manualOrder && groupBy === "none";
   const columns = useMemo(
     () => resolveIssueListColumns(optionalColumns, showReorderColumn),
@@ -660,10 +664,12 @@ export function IssueListTable({
     const firstProjectionItem = firstItem
       ? projectionItems[firstItem.index]
       : undefined;
+    const scrollOffset = virtualizer.scrollOffset ?? 0;
     anchorRef.current = firstProjectionItem
       ? {
           id: firstProjectionItem.key,
-          offset: (virtualizer.scrollOffset ?? 0) - firstItem.start,
+          offset: scrollOffset - firstItem.start,
+          scrollOffset,
         }
       : null;
   }, [projectionItems, virtualizer]);
@@ -742,9 +748,14 @@ export function IssueListTable({
   // Capture the top logical row before a membership/order update and restore its
   // offset after the virtual range is recalculated. This keeps a quick edit from
   // returning a deep list to the top while the focused row is kept addressable.
+  // The virtualizer sees a scroll one event late, so an anchor taken before a
+  // jump that has not reported yet is skipped instead of undoing the jump.
   useLayoutEffect(() => {
     const previousAnchor = anchorRef.current;
-    if (previousAnchor) {
+    if (
+      previousAnchor &&
+      previousAnchor.scrollOffset === scrollElementRef.current?.scrollTop
+    ) {
       const nextIndex = projectionItems.findIndex(
         (item) => item.key === previousAnchor.id,
       );

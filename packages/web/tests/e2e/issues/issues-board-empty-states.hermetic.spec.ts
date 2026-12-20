@@ -226,18 +226,12 @@ test.describe("Hermetic board empty states", () => {
   });
 });
 
-async function agePersistedIssueQueries(page: Page) {
-  await expect
-    .poll(() =>
-      page.evaluate((key) => {
-        const raw = localStorage.getItem(key);
-        return raw?.includes('"issues"') ?? false;
-      }, PERSISTED_QUERY_CACHE_KEY),
-    )
-    .toBe(true);
-  await page.evaluate((key) => {
+// The page writes its Query cache as it unloads, so age the stored issue
+// lists in the next document, before the app restores them.
+async function agePersistedIssueQueriesOnNextLoad(page: Page) {
+  await page.addInitScript((key) => {
     const raw = localStorage.getItem(key);
-    if (!raw) throw new Error("Missing persisted Query cache");
+    if (!raw) return;
     const cache = JSON.parse(raw) as {
       clientState: {
         queries: Array<{
@@ -246,14 +240,11 @@ async function agePersistedIssueQueries(page: Page) {
         }>;
       };
     };
-    let aged = 0;
     for (const query of cache.clientState.queries) {
       if (query.queryKey[0] === "issues" && query.queryKey[1] === "list") {
         query.state.dataUpdatedAt = Date.now() - 120_000;
-        aged += 1;
       }
     }
-    if (!aged) throw new Error("Missing persisted issue list");
     localStorage.setItem(key, JSON.stringify(cache));
   }, PERSISTED_QUERY_CACHE_KEY);
 }
@@ -336,7 +327,7 @@ test.describe("Hermetic board query feedback", () => {
     await resetFixture(request, "configured");
     await openExistingWorkspace(page);
     await expect(page.getByText("Initial issue Alpha")).toBeVisible();
-    await agePersistedIssueQueries(page);
+    await agePersistedIssueQueriesOnNextLoad(page);
     await setResponseHold(request, "issue-list", true);
     try {
       await page.reload();
@@ -426,7 +417,7 @@ test.describe("Hermetic board query feedback", () => {
     await resetFixture(request, "configured_empty");
     await openExistingWorkspace(page);
     await expect(page.getByTestId("kanban-empty-active")).toBeVisible();
-    await agePersistedIssueQueries(page);
+    await agePersistedIssueQueriesOnNextLoad(page);
     await setResponseHold(request, "issue-list", true);
     try {
       await page.reload();

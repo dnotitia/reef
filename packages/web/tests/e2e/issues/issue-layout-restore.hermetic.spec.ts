@@ -113,6 +113,12 @@ test.describe("Hermetic persisted issue layout", () => {
     request,
   }, testInfo) => {
     testInfo.setTimeout(60_000);
+    const scriptUrls = new Set<string>();
+    page.on("response", (response) => {
+      if (response.request().resourceType() === "script") {
+        scriptUrls.add(response.url());
+      }
+    });
     await resetFixture(request, "demo_board");
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ colorScheme: "light" });
@@ -352,17 +358,32 @@ test.describe("Hermetic persisted issue layout", () => {
     const editorReleased = new Promise<void>((resolve) => {
       releaseEditor = resolve;
     });
-    await page.route("**/_next/static/chunks/**", async (route) => {
-      if (route.request().resourceType() !== "script") {
-        await route.continue();
-        return;
-      }
-      const response = await route.fetch();
-      const body = await response.text();
-      if (/"data-testid"\s*:\s*"markdown-editor"/u.test(body))
+    // Hold only the editor's chunks, found among the scripts this page already
+    // loaded, and leave every other request to the browser.
+    const editorChunkUrls = new Set(
+      await page.evaluate(
+        async (urls) => {
+          const matches = await Promise.all(
+            urls.map(async (url) => {
+              const body = await (await fetch(url)).text();
+              return /"data-testid"\s*:\s*"markdown-editor"/u.test(body)
+                ? url
+                : null;
+            }),
+          );
+          return matches.filter((url): url is string => url !== null);
+        },
+        [...scriptUrls],
+      ),
+    );
+    expect(editorChunkUrls.size).toBeGreaterThan(0);
+    await page.route(
+      (url) => editorChunkUrls.has(url.href),
+      async (route) => {
         await editorReleased;
-      await route.fulfill({ response });
-    });
+        await route.continue();
+      },
+    );
 
     const reload = page.reload({ waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("app-shell-skeleton")).toBeVisible();

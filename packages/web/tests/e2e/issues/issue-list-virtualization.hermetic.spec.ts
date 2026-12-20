@@ -6,6 +6,7 @@ import {
   waitForPaint,
 } from "../harness/browser-observations";
 import {
+  type APIRequestContext,
   type Page,
   type Response,
   type TestInfo,
@@ -243,6 +244,22 @@ async function openLargeList(page: Page, query = ""): Promise<void> {
     page.locator('[data-testid="issue-list-row"]').first(),
   ).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('[data-interaction-ready="true"]')).toHaveCount(1);
+}
+
+// The reset ends the old session. A page still open on it then asks for /me,
+// and that 401 clears every auth cookie, including the next sign-in's. Leave
+// every page first so nothing holds the old session.
+async function resetLargeVault(
+  page: Page,
+  request: APIRequestContext,
+): Promise<void> {
+  await Promise.all(
+    page
+      .context()
+      .pages()
+      .map((openPage) => openPage.goto("about:blank")),
+  );
+  await resetFixture(request, "large_vault");
 }
 
 async function scrollToListEnd(page: Page): Promise<void> {
@@ -615,7 +632,7 @@ test.describe("large issue list virtualization", () => {
   }) => {
     test.setTimeout(120_000);
     for (const order of ["asc", "desc"] as const) {
-      if (order !== "asc") await resetFixture(request, "large_vault");
+      if (order !== "asc") await resetLargeVault(page, request);
       const titlePage = await page.context().newPage();
       const initialResponse = waitForSortedIssueListPage(
         titlePage,
@@ -701,7 +718,7 @@ test.describe("large issue list virtualization", () => {
     for (const field of ["created_at", "updated_at"] as const) {
       for (const order of ["asc", "desc"] as const) {
         if (field !== "created_at" || order !== "asc")
-          await resetFixture(request, "large_vault");
+          await resetLargeVault(page, request);
         const initialResponse = waitForSortedIssueListPage(
           page,
           field,
@@ -752,7 +769,7 @@ test.describe("large issue list virtualization", () => {
   }) => {
     test.setTimeout(120_000);
     for (const order of ["asc", "desc"] as const) {
-      if (order !== "asc") await resetFixture(request, "large_vault");
+      if (order !== "asc") await resetLargeVault(page, request);
       const ticketPage = await page.context().newPage();
       const requests = issueListRequests(ticketPage);
       const initialResponse = waitForSortedIssueListPage(
@@ -843,7 +860,7 @@ test.describe("large issue list virtualization", () => {
     for (const field of ["start_date", "due_date"] as const) {
       for (const order of ["asc", "desc"] as const) {
         if (field !== "start_date" || order !== "asc")
-          await resetFixture(request, "large_vault");
+          await resetLargeVault(page, request);
         const initialResponse = waitForSortedIssueListPage(
           page,
           field,
@@ -915,7 +932,7 @@ test.describe("large issue list virtualization", () => {
       )
       .toBe(2);
 
-    await resetFixture(request, "large_vault");
+    await resetLargeVault(page, request);
     const sparsePage = await page.context().newPage();
     await clearPersistedQueryCacheOnLoad(sparsePage);
     const initialSparseResponse = waitForSortedIssueListPage(
@@ -1326,6 +1343,11 @@ test.describe("large Board column virtualization", () => {
       `[data-testid="kanban-card"][data-issue-id="${sourceId}"]`,
     );
     await expect(source).toBeVisible();
+    // The rollover frame above the Board collapses once the overdue sprint
+    // turns out to have no carry-forward issues, which moves every card.
+    await expect(
+      page.getByTestId("sprint-rollover-pending-skeleton"),
+    ).toHaveCount(0);
     const initialMountedIds = await column
       .getByTestId("kanban-card")
       .evaluateAll((cards) =>
@@ -1378,13 +1400,16 @@ test.describe("large Board column virtualization", () => {
         const cards = Array.from(
           root.querySelectorAll<HTMLElement>('[data-testid="kanban-card"]'),
         );
+        // Read each card at its virtual row, where dnd-kit hit-tests it, not
+        // where the sort preview has moved it.
         const visible = cards.flatMap((card) => {
           const issueId = card.dataset.issueId;
-          if (!issueId) return [];
-          const rect = card.getBoundingClientRect();
-          return rect.top >= rootRect.top + 8 &&
-            rect.bottom <= rootRect.bottom - 8
-            ? [{ issueId, top: rect.top, bottom: rect.bottom }]
+          const row = card.closest("[data-index]");
+          if (!issueId || !row) return [];
+          const top = row.getBoundingClientRect().top;
+          const bottom = top + card.getBoundingClientRect().height;
+          return top >= rootRect.top + 8 && bottom <= rootRect.bottom - 8
+            ? [{ issueId, top, bottom }]
             : [];
         });
         return {
@@ -1414,19 +1439,21 @@ test.describe("large Board column virtualization", () => {
         centerY <= snapshot.rootBottom - edgeInset
       );
     };
-    // Let the bottom-edge drag move the virtualized window beyond its initial
-    // mount before moving the pointer out of the auto-scroll band.
+    // Keep the pointer in the bottom band until no initially mounted card is
+    // left besides the dragged one. The drag placeholder follows the pointer
+    // back to the middle and pushes its neighbours down, so only a window that
+    // has fully left its initial mount still offers a safe target there.
     await expect
       .poll(
         async () => {
-          const snapshot = await readVisibleDropCandidates();
-          return snapshot.visible.some((candidate) =>
-            isSafeDropCandidate(candidate, snapshot),
+          const { mountedIds } = await readVisibleDropCandidates();
+          return mountedIds.some(
+            (id) => id !== sourceId && initialMountedIds.includes(id),
           );
         },
         { timeout: 15_000 },
       )
-      .toBe(true);
+      .toBe(false);
 
     const settledScrollBox = await scroll.boundingBox();
     if (!settledScrollBox) {
@@ -1470,82 +1497,48 @@ test.describe("large Board column virtualization", () => {
     const target = column.locator(
       `[data-testid="kanban-card"][data-issue-id="${targetId}"]`,
     );
-    const waitForStableTarget = async () => {
-      let previousScrollTop: number | null = null;
-      let previousTargetBox: {
-        x: number;
-        y: number;
-        width: number;
-        height: number;
-      } | null = null;
-      await expect
-        .poll(
-          async () => {
-            const [currentScrollTop, currentTargetBox] = await Promise.all([
-              scroll.evaluate((element) => (element as HTMLElement).scrollTop),
-              target.boundingBox(),
-            ]);
-            const stable =
-              currentTargetBox !== null &&
-              previousTargetBox !== null &&
-              currentScrollTop === previousScrollTop &&
-              Math.abs(currentTargetBox.x - previousTargetBox.x) < 1 &&
-              Math.abs(currentTargetBox.y - previousTargetBox.y) < 1 &&
-              Math.abs(currentTargetBox.width - previousTargetBox.width) < 1 &&
-              Math.abs(currentTargetBox.height - previousTargetBox.height) < 1;
-            previousScrollTop = currentScrollTop;
-            previousTargetBox = currentTargetBox;
-            return stable;
-          },
-          { timeout: 5_000 },
-        )
-        .toBe(true);
-    };
-    let targetBox = await target.boundingBox();
-    if (!targetBox) throw new Error("missing mounted Board target bounds");
-    await page.mouse.move(
-      targetBox.x + targetBox.width / 2,
-      targetBox.y + targetBox.height / 2,
-      { steps: 8 },
-    );
-    await waitForStableTarget();
-    targetBox = await target.boundingBox();
-    if (!targetBox) throw new Error("missing settled Board target bounds");
-    const releasePoint = {
-      x: targetBox.x + targetBox.width / 2,
-      y: targetBox.y + targetBox.height / 2,
-    };
-    await page.mouse.move(releasePoint.x, releasePoint.y, { steps: 1 });
-    const pointerTargetAtRelease = await page.evaluate(
-      ({ x, y, activeIssueId }) => {
-        const elements = document.elementsFromPoint(x, y);
-        const cards = elements
-          .map((element) =>
-            element.closest<HTMLElement>(
-              '[data-testid="kanban-card"][data-occurrence-key]',
-            ),
-          )
-          .filter((candidate): candidate is HTMLElement => candidate !== null);
-        const card =
-          cards.find(
-            (candidate) => candidate.dataset.issueId !== activeIssueId,
-          ) ?? cards[0];
-        const column = elements
-          .map((element) => element.closest<HTMLElement>("[data-group-by]"))
-          .find((candidate): candidate is HTMLElement => candidate !== null);
-        return {
-          issueId: card?.dataset.issueId ?? null,
-          groupBy: column?.dataset.groupBy ?? null,
-          groupValue: column?.dataset.groupValue ?? null,
-        };
-      },
-      { ...releasePoint, activeIssueId: sourceId },
-    );
-    expect(pointerTargetAtRelease).toMatchObject({
-      issueId: targetId,
-      groupBy: "status",
-      groupValue: "todo",
+    const targetRowCenter = await target.evaluate((card) => {
+      const row = card.closest("[data-index]");
+      if (!row) throw new Error("missing Board target row");
+      const rect = card.getBoundingClientRect();
+      return {
+        x: rect.left + rect.width / 2,
+        y: row.getBoundingClientRect().top + rect.height / 2,
+      };
     });
+    await page.mouse.move(targetRowCenter.x, targetRowCenter.y, { steps: 8 });
+    // Over the target's row, sorting animates the target up a slot and the
+    // dragged card's placeholder into the row under the pointer. Release once
+    // that drop preview has stopped moving, because cards in flight can leave
+    // anything under the pointer.
+    let previousPreview: string | null = null;
+    await expect
+      .poll(async () => {
+        const preview = await scroll.evaluate((root, activeIssueId) => {
+          const cards = Array.from(
+            root.querySelectorAll<HTMLElement>('[data-testid="kanban-card"]'),
+          )
+            .map((card) => ({
+              issueId: card.dataset.issueId,
+              top: Math.round(card.getBoundingClientRect().top),
+            }))
+            .sort((left, right) => left.top - right.top);
+          const activeIndex = cards.findIndex(
+            (card) => card.issueId === activeIssueId,
+          );
+          return JSON.stringify({
+            previousIssueId: cards[activeIndex - 1]?.issueId ?? null,
+            cards,
+          });
+        }, sourceId);
+        const settled = preview === previousPreview;
+        previousPreview = preview;
+        return settled
+          ? (JSON.parse(preview) as { previousIssueId: string | null })
+              .previousIssueId
+          : null;
+      })
+      .toBe(targetId);
     await page.mouse.up();
 
     const [reorderRequest, reorderResponse] = await Promise.all([

@@ -186,7 +186,9 @@ describe("KanbanBoard in-column sorting (REEF-059)", () => {
     expect(body.group).toBeUndefined();
   });
 
-  it("keeps dnd-kit target when pointer hit testing only finds the active card", async () => {
+  async function expectHitTestKeepsDndTarget(
+    hitTest: (activeCard: HTMLElement) => Element[],
+  ) {
     const manualIssues = FILTER_ISSUES.map((issue) =>
       issue.id === "REEF-010"
         ? { ...issue, rank: 1000 }
@@ -223,9 +225,10 @@ describe("KanbanBoard in-column sorting (REEF-059)", () => {
       document,
       "elementsFromPoint",
     );
+    const hitElements = hitTest(activeCard);
     Object.defineProperty(document, "elementsFromPoint", {
       configurable: true,
-      value: () => [activeCard],
+      value: () => hitElements,
     });
     try {
       fireEvent.pointerMove(screen.getByTestId("kanban-board"), {
@@ -265,7 +268,17 @@ describe("KanbanBoard in-column sorting (REEF-059)", () => {
         Reflect.deleteProperty(document, "elementsFromPoint");
       }
     }
-  });
+  }
+
+  it("keeps dnd-kit target when pointer hit testing only finds the active card", () =>
+    expectHitTestKeepsDndTarget((activeCard) => [activeCard]));
+
+  it("keeps dnd-kit target when pointer hit testing finds only the column between cards", () =>
+    expectHitTestKeepsDndTarget((activeCard) => {
+      const column = activeCard.closest("[data-group-by]");
+      if (!column) throw new Error("missing Board column");
+      return [column];
+    }));
 
   it("keeps Board feedback on the moved identity until canonical success settles", async () => {
     const manualIssues = FILTER_ISSUES.map((issue) =>

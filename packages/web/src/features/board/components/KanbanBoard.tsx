@@ -717,8 +717,23 @@ function KanbanBoardContent({
     const detectedPointerTarget = isPointerDrag
       ? pointerDropTargetAtLastPointer(issue.id)
       : null;
+    const overIssueBucketId = over
+      ? issueGroups.find(({ bucket: candidate, issues: bucketIssues }) =>
+          bucketIssues.some(
+            (item) =>
+              item.id === String(over.id) ||
+              `${candidate.id}:${item.id}` === String(over.id),
+          ),
+        )?.bucket.id
+      : undefined;
+    // The hit test only refines dnd-kit's target with a concrete card. Over the
+    // dragged card's own placeholder, or between cards of the column that
+    // dnd-kit's target belongs to, keep the card slot the drop preview shows.
     const pointerTarget =
-      detectedPointerTarget?.issue?.id === issue.id
+      detectedPointerTarget?.issue?.id === issue.id ||
+      (detectedPointerTarget?.issue === undefined &&
+        overIssueBucketId !== undefined &&
+        overIssueBucketId === detectedPointerTarget?.bucket.id)
         ? null
         : detectedPointerTarget;
     // Pointer collision data can lag behind auto-scroll. Keyboard drags have

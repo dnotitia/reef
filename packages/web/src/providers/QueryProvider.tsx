@@ -9,10 +9,15 @@ import {
 } from "@/lib/storage/clientCache";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import {
+  dehydrate,
   defaultShouldDehydrateQuery,
   QueryClient,
+  type DehydrateOptions,
 } from "@tanstack/react-query";
-import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import {
+  PersistQueryClientProvider,
+  type PersistedClient,
+} from "@tanstack/react-query-persist-client";
 import { useEffect, useState } from "react";
 
 /**
@@ -26,6 +31,11 @@ import { useEffect, useState } from "react";
 // that is the render source for board/list rows; bump once so a stale snapshot
 // does not render against the old read path (one blank reload is accepted).
 const PERSIST_BUSTER = "reef-cache-v9";
+
+const DEHYDRATE_OPTIONS: DehydrateOptions = {
+  shouldDehydrateQuery: (query) =>
+    query.meta?.persist !== false && defaultShouldDehydrateQuery(query),
+};
 
 /**
  * Default staleTime / gcTime applied to every query.
@@ -152,16 +162,37 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
   // longer leaves this tab showing the previous account's data. (REEF-106)
   useEffect(() => subscribeCrossTabAuthChange(), []);
 
+  // The persister writes at most once a second. A reload inside that window
+  // would restore the previous snapshot and serve it as fresh for staleTime,
+  // so write the current cache when the page goes away.
+  useEffect(() => {
+    const persistNow = () => {
+      const persistedClient: PersistedClient = {
+        timestamp: Date.now(),
+        buster: PERSIST_BUSTER,
+        clientState: dehydrate(queryClient, DEHYDRATE_OPTIONS),
+      };
+      try {
+        createQueryCacheStorage().setItem(
+          PERSISTED_QUERY_CACHE_KEY,
+          JSON.stringify(persistedClient),
+        );
+      } catch {
+        // Like the throttled persister, keep the last snapshot when storage
+        // refuses the write.
+      }
+    };
+    window.addEventListener("pagehide", persistNow);
+    return () => window.removeEventListener("pagehide", persistNow);
+  }, [queryClient]);
+
   return (
     <PersistQueryClientProvider
       client={queryClient}
       persistOptions={{
         persister,
         buster: PERSIST_BUSTER,
-        dehydrateOptions: {
-          shouldDehydrateQuery: (query) =>
-            query.meta?.persist !== false && defaultShouldDehydrateQuery(query),
-        },
+        dehydrateOptions: DEHYDRATE_OPTIONS,
       }}
     >
       {children}
