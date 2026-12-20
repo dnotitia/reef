@@ -182,17 +182,6 @@ export async function setPersistedIssueFilter(
 }
 
 /**
- * Clears a single vault's persisted filter slot (writes the empty-string
- * sentinel, read back as `{}`). Throws TypeError when `vault` is missing.
- */
-export async function clearPersistedIssueFilter(vault: string): Promise<void> {
-  if (typeof vault !== "string" || !vault) {
-    throw new TypeError("clearPersistedIssueFilter: vault is required");
-  }
-  return setConfigValue(issueFilterStorageKey(vault), "");
-}
-
-/**
  * Deletes every persisted issue filter (`filter:*`) across all vaults. Used by
  * account-switch reconciliation so a different account on the same browser does
  * not inherit the previous account's saved filters. The indexed `key` field

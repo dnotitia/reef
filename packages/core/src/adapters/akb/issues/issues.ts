@@ -53,9 +53,6 @@ import type {
   UpdateIssueResult,
   WriteIssueParams,
   WriteIssueResult,
-  WriteMultipleIssuesInput,
-  WriteMultipleIssuesItemResult,
-  WriteMultipleIssuesOutput,
 } from "../core/types";
 import {
   removeSubscription,
@@ -1367,41 +1364,6 @@ export async function reorderIssue(
       span.setAttribute("assignment_count", assignments.length);
       span.setAttribute("group_changed", groupChanged);
       return { assignments: persistedAssignments };
-    },
-  );
-}
-
-export async function writeMultipleIssues(
-  input: WriteMultipleIssuesInput,
-): Promise<WriteMultipleIssuesOutput> {
-  const { adapter, vault, issues } = input;
-  return withSpan(
-    "akb.write_multiple_issues",
-    { vault, count: issues.length },
-    async (span) => {
-      const results: WriteMultipleIssuesItemResult[] = [];
-      // Sequential to keep per-item errors attributable and to play nicely
-      // with akb's git serialization (one commit at a time per vault).
-      for (const { issue, content } of issues) {
-        try {
-          const written = await writeIssue({ adapter, vault, issue, content });
-          results.push({
-            id: issue.id,
-            success: true,
-            path: written.path,
-            commit_hash: written.commit_hash,
-          });
-        } catch (err) {
-          results.push({
-            id: issue.id,
-            success: false,
-            error: err instanceof Error ? err.message : String(err),
-          });
-          span.addEvent("issue_write_failed", { id: issue.id });
-        }
-      }
-      span.setAttribute("succeeded", results.filter((r) => r.success).length);
-      return { results };
     },
   );
 }

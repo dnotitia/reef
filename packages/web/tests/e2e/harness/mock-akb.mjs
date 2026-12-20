@@ -303,12 +303,8 @@ export async function handleAkb(req, res, url, state) {
     if (state.vaultListGate) await state.vaultListGate;
     if (state.vaultListFailures > 0) {
       state.vaultListFailures -= 1;
-      if (state.vaultListFailureMode === "invalid")
-        return json(res, 200, { vaults: [{}] });
       if (state.vaultListFailureMode === "forbidden")
         return json(res, 403, { detail: { code: "permission_denied" } });
-      if (state.vaultListFailureMode === "unauthorized")
-        return json(res, 401, { detail: { code: "unauthorized" } });
       if (state.vaultListFailureMode === "account_denial")
         return accountDenialResponse(res, "membership_required");
       return json(res, 503, {

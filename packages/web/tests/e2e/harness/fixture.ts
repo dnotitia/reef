@@ -610,12 +610,7 @@ export async function setVaultListControl(
   control: {
     hold?: boolean;
     failures?: number;
-    mode?:
-      | "unavailable"
-      | "invalid"
-      | "forbidden"
-      | "unauthorized"
-      | "account_denial";
+    mode?: "unavailable" | "forbidden" | "account_denial";
   },
 ): Promise<void> {
   const response = await request.post(

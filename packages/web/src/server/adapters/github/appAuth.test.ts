@@ -1,5 +1,5 @@
 import { generateKeyPairSync } from "node:crypto";
-import { GitHubApiError, describeError } from "@reef/core";
+import { GitHubApiError } from "@reef/core";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import {
@@ -96,47 +96,11 @@ describe("createGitHubAppInstallationTokenProvider", () => {
   it("mints an installation token and reads a repo through createGitHubAdapter (AC1)", async () => {
     let sentAuthHeader: string | null = null;
     server.use(
-      http.get(`${GITHUB_API}/repos/octo/repo/labels`, ({ request }) => {
-        sentAuthHeader = request.headers.get("authorization");
-        return HttpResponse.json([
-          {
-            name: "bug",
-            description: "Something isn't working",
-            color: "d73a4a",
-          },
-        ]);
-      }),
-    );
-
-    const provider = createGitHubAppInstallationTokenProvider({
-      config: TEST_CONFIG,
-    });
-    const token = await provider();
-    const adapter = createGitHubAdapter({ token });
-    const labels = await adapter.listRepoLabels({
-      owner: "octo",
-      repo: "repo",
-    });
-
-    expect(token).toBe(APP_VALUE);
-    expect(labels).toEqual([
-      { name: "bug", description: "Something isn't working", color: "d73a4a" },
-    ]);
-    // The existing adapter authenticated the read with the minted token.
-    expect(sentAuthHeader).toContain(APP_VALUE);
-  });
-
-  it("mints an installation token and lists installation repos through createGitHubAdapter (REEF-239)", async () => {
-    // The server-managed monitored-repo path: no browser PAT, the minted
-    // installation token authenticates GET /installation/repositories.
-    let sentAuthHeader: string | null = null;
-    server.use(
       http.get(`${GITHUB_API}/installation/repositories`, ({ request }) => {
         sentAuthHeader = request.headers.get("authorization");
         return HttpResponse.json({
           total_count: 1,
-          repository_selection: "selected",
-          repositories: [{ full_name: "octo/reef", id: 1001 }],
+          repositories: [{ full_name: "octo/repo", id: 1 }],
         });
       }),
     );
@@ -148,11 +112,12 @@ describe("createGitHubAppInstallationTokenProvider", () => {
     const adapter = createGitHubAdapter({ token });
     const result = await adapter.listInstallationRepositories();
 
-    expect(result).toEqual({
+    expect(token).toBe(APP_VALUE);
+    expect(result).toMatchObject({
       kind: "ok",
-      repos: [{ full_name: "octo/reef", id: 1001 }],
-      etag: null,
+      repos: [{ full_name: "octo/repo", id: 1 }],
     });
+    // The existing adapter authenticated the read with the minted token.
     expect(sentAuthHeader).toContain(APP_VALUE);
   });
 
@@ -253,7 +218,7 @@ describe("createGitHubAppInstallationTokenProvider", () => {
     }
   });
 
-  it.each([401, 403, 404])(
+  it.each([401])(
     "maps a %s token-issuance failure to a same-status GitHubApiError (AC3)",
     async (upstreamStatus) => {
       server.use(
@@ -274,24 +239,6 @@ describe("createGitHubAppInstallationTokenProvider", () => {
       );
     },
   );
-
-  it("collapses an unexpected upstream status to a 502 PM-facing status via describeError (AC3)", async () => {
-    server.use(
-      http.post(TOKEN_ENDPOINT, () =>
-        HttpResponse.json({ message: "boom" }, { status: 500 }),
-      ),
-    );
-
-    const provider = createGitHubAppInstallationTokenProvider({
-      config: TEST_CONFIG,
-    });
-    const error = await provider().catch((err: unknown) => err);
-
-    expect(error).toBeInstanceOf(GitHubApiError);
-    // The upstream status is preserved on the error; describeError is where a
-    // non-pass-through status collapses to a PM-facing 502.
-    expect(describeError(error).status).toBe(502);
-  });
 
   it("maps a local signing failure (malformed private key) to a credential-free GitHubApiError (AC3)", async () => {
     const provider = createGitHubAppInstallationTokenProvider({

@@ -578,23 +578,6 @@ export const buildJiraPlanningMigrationPlan = (
   return deepFreeze({ actions: resolvedActions, summary });
 };
 
-export const resolveJiraPlanningActionTarget = (
-  action: JiraPlanningAction,
-  targetId: string,
-): JiraPlanningTargetResolution => {
-  if (
-    action.classification === "conflict" ||
-    action.classification === "unsupported"
-  ) {
-    throw new Error(`cannot resolve ${action.classification} planning action`);
-  }
-  return deepFreeze({
-    sourceIdentity: action.sourceIdentity,
-    targetKind: action.sourceIdentity.kind === "version" ? "release" : "sprint",
-    targetId,
-  });
-};
-
 export const buildJiraPlanningTargetMappings = (
   resolutions: readonly JiraPlanningTargetResolution[],
 ): JiraPlanningTargetMappings => {

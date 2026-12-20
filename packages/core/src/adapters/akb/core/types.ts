@@ -199,24 +199,6 @@ export interface AllocateNextIssueIdParams {
   prefix: string;
 }
 
-export interface WriteMultipleIssuesInput {
-  adapter: AkbAdapter;
-  vault: string;
-  issues: ReadonlyArray<{ issue: IssueMetadata; content?: string }>;
-}
-
-export interface WriteMultipleIssuesItemResult {
-  id: string;
-  success: boolean;
-  path?: string;
-  commit_hash?: string;
-  error?: string;
-}
-
-export interface WriteMultipleIssuesOutput {
-  results: WriteMultipleIssuesItemResult[];
-}
-
 // ── Template / Config / Vault meta ──
 
 export interface TemplateEntry {

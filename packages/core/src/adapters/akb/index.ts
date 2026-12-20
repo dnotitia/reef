@@ -98,7 +98,6 @@ export {
   listIssueRelations,
   allocateNextIssueId,
   buildIssueMetadataFromCreateInput,
-  writeMultipleIssues,
   type SearchSimilarIssuesParams,
 } from "./issues/issues";
 export {

@@ -258,9 +258,7 @@ const server = createServer(async (req, res) => {
       state.vaultListFailures = Math.max(0, Number(body?.failures ?? 0));
       state.vaultListFailureMode = [
         "unavailable",
-        "invalid",
         "forbidden",
-        "unauthorized",
         "account_denial",
       ].includes(body?.mode)
         ? body.mode

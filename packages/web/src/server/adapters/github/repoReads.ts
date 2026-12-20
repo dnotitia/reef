@@ -5,7 +5,6 @@ import { observe } from "@reef/core";
 import { normalizeRepositoryReadError, readHeader } from "./errors";
 
 const tracer = trace.getTracer("@reef/web");
-const MAX_REPO_LABELS = 200;
 
 /**
  * Warn once the REST budget falls to/below this remaining count (GitHub's REST
@@ -178,53 +177,4 @@ function isFileContent(data: unknown): data is {
     typeof candidate.content === "string" &&
     typeof candidate.path === "string"
   );
-}
-
-export interface RepoLabel {
-  name: string;
-  description: string | null;
-  color: string;
-}
-
-export interface ListRepoLabelsParams {
-  owner: string;
-  repo: string;
-}
-
-export interface ListRepoLabelsInternalParams extends ListRepoLabelsParams {
-  rest: Octokit;
-}
-
-export async function listRepoLabels({
-  rest,
-  owner,
-  repo,
-}: ListRepoLabelsInternalParams): Promise<RepoLabel[]> {
-  return tracer.startActiveSpan("github.list_labels_for_repo", async (span) => {
-    span.setAttribute("repo", `${owner}/${repo}`);
-    try {
-      const items = await rest.paginate(rest.issues.listLabelsForRepo, {
-        owner,
-        repo,
-        per_page: 100,
-      });
-
-      const labels: RepoLabel[] = items.slice(0, MAX_REPO_LABELS).map((it) => ({
-        name: it.name,
-        description: it.description ?? null,
-        color: it.color,
-      }));
-
-      span.setAttribute("labels.count", labels.length);
-      span.setStatus({ code: SpanStatusCode.OK });
-      return labels;
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error(String(err));
-      span.recordException(error);
-      span.setStatus({ code: SpanStatusCode.ERROR, message: error.message });
-      throw normalizeRepositoryReadError(err, "repository");
-    } finally {
-      span.end();
-    }
-  });
 }

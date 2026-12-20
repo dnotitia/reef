@@ -10,45 +10,6 @@ export {
 } from "../schemas/workspace/config";
 
 /**
- * Template-literal type tying the Set element type to the `Status` union.
- * Any typo in an ALLOWED_TRANSITIONS entry (e.g. "in_review:don") becomes a
- * compile-time error rather than a silent lookup miss.
- */
-type Transition = `${Status}:${Status}`;
-
-// Encode allowed transitions as a Set of "from:to" strings.
-// This is O(1) lookup, immutable, and trivially exhaustive to audit.
-// Transitions move forward.
-const ALLOWED_TRANSITIONS: ReadonlySet<Transition> = new Set<Transition>([
-  "backlog:todo",
-  "backlog:in_progress",
-  "backlog:closed",
-  "todo:in_progress",
-  "todo:closed",
-  "in_progress:in_review",
-  "in_progress:closed",
-  "in_review:done",
-  "in_review:closed",
-  "done:closed",
-]);
-
-/**
- * Returns true if transitioning from `from` to `to` is a valid, allowed
- * status transition per the reef status state machine.
- *
- * Rules:
- *  - Transitions move forward (reverse-move guard)
- *  - `closed` is a final state (no transitions out)
- *  - Self-transitions are not allowed
- *
- * Pure function — no side effects, no I/O.
- */
-export function canTransition(from: Status, to: Status): boolean {
-  if (from === to) return false;
-  return ALLOWED_TRANSITIONS.has(`${from}:${to}`);
-}
-
-/**
  * Linear lifecycle ordering for "forward progress" checks. `closed` is final
  * and ranks highest; it is reachable just via the explicit close flow (which
  * records a reason).
@@ -98,23 +59,7 @@ export function isResolvedStatus(status: Status): boolean {
   return RESOLVED_STATUSES.has(status);
 }
 
-/**
- * Auto-hide windows for resolved issues, in milliseconds (REEF-275). A resolved
- * issue drops out of the default board/list once it has sat in its resolved
- * state longer than its bucket's window — recently-resolved work stays visible,
- * older work is tucked away (while staying searchable and
- * deep-linkable). Mirrors Linear's auto-archive defaults: completed work lingers
- * ~a month, abandoned (canceled) work clears in a week.
- *
- * The bucket is by completion *semantics*, not raw status (see `isStaleResolved`):
- * a `done` issue, or a `closed` one with reason `completed`, is "completed"; other
- * other close reason (or none) is "canceled" and clears faster.
- */
 const DAY_MS = 24 * 60 * 60 * 1000;
-export const STALE_COMPLETED_WINDOW_MS =
-  DEFAULT_STALE_HIDE_COMPLETED_DAYS * DAY_MS;
-export const STALE_CANCELED_WINDOW_MS =
-  DEFAULT_STALE_HIDE_CANCELED_DAYS * DAY_MS;
 
 function windowMsFromDays(days: number | undefined, fallbackDays: number) {
   if (days == null || !Number.isFinite(days) || days < 0) {
@@ -164,8 +109,8 @@ export function isStaleResolved(params: {
 
 /**
  * True when `to` is strictly forward of `from` in the issue lifecycle (higher
- * rank). Unlike `canTransition`, this permits multi-step forward jumps
- * (e.g. `in_progress -> done` when a PR is merged).
+ * rank). Multi-step forward jumps count (e.g. `in_progress -> done` when a PR
+ * is merged).
  *
  * Used by status-change proposals, which apply the target status directly
  * rather than stepping the board one column at a time. Reverse moves and

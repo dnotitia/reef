@@ -19,8 +19,7 @@ import {
  * throw if the registry already contains a metric with that name.
  *
  * Security invariant: no user credentials (GitHub token, LLM API key) are
- * recorded as metric labels or help text. safe identifiers (tool names,
- * conflict types) appear in label values.
+ * recorded as metric labels or help text.
  *
  * All counters are exported as named exports so Route Handlers can increment
  * them directly without importing the full registry.
@@ -30,9 +29,6 @@ interface MetricsSingleton {
   registry: Registry;
   httpRequestsTotal: Counter<"method" | "route_class">;
   httpRequestDurationSeconds: Histogram<"method" | "route_class">;
-  agentLoopStepsTotal: Counter<string>;
-  toolCallsTotal: Counter<"tool_name">;
-  casConflictsTotal: Counter<string>;
 }
 
 const globalForMetrics = globalThis as typeof globalThis & {
@@ -58,22 +54,6 @@ function buildMetrics(): MetricsSingleton {
       labelNames: ["method", "route_class"] as const,
       // Buckets tuned for web API responses: 10ms … 10s
       buckets: [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10],
-      registers: [registry],
-    }),
-    agentLoopStepsTotal: new Counter({
-      name: "reef_agent_loop_steps_total",
-      help: "Total number of agent loop steps executed",
-      registers: [registry],
-    }),
-    toolCallsTotal: new Counter({
-      name: "reef_tool_calls_total",
-      help: "Total number of tool calls by tool name",
-      labelNames: ["tool_name"] as const,
-      registers: [registry],
-    }),
-    casConflictsTotal: new Counter({
-      name: "reef_cas_conflicts_total",
-      help: "Total number of CAS (sha) conflicts during issue writes",
       registers: [registry],
     }),
   };
@@ -118,22 +98,3 @@ export const httpRequestsTotal: Counter<"method" | "route_class"> =
  */
 export const httpRequestDurationSeconds: Histogram<"method" | "route_class"> =
   metrics.httpRequestDurationSeconds;
-
-/**
- * Total number of agent loop steps executed by AI agent routes.
- * Increment once per `onStepEnd` callback invocation.
- */
-export const agentLoopStepsTotal: Counter<string> = metrics.agentLoopStepsTotal;
-
-/**
- * Total number of tool calls broken down by tool name.
- * Label `tool_name` corresponds to the AI SDK `toolName` property.
- */
-export const toolCallsTotal: Counter<"tool_name"> = metrics.toolCallsTotal;
-
-/**
- * Total number of CAS (Content-Addressable Storage / sha) conflicts during
- * issue writes. Increment in Route Handler catch blocks where ConflictError
- * is detected — does not in packages/core (package boundary constraint).
- */
-export const casConflictsTotal: Counter<string> = metrics.casConflictsTotal;

@@ -114,21 +114,6 @@ export interface JiraAccountMigrationReport {
   changes: JiraAccountMappingChangeReport;
 }
 
-export interface JiraUsersCustomFields {
-  jira: {
-    users: Array<{
-      context: JiraActorMappingContext;
-      actor: string | null;
-      accountId: string | null;
-      emailAddress: string | null;
-      displayName: string | null;
-      active: boolean | null;
-      accountType: string | null;
-      raw: JiraUserPayload;
-    }>;
-  };
-}
-
 export const JiraAccountOverrideSchema = z.strictObject({
   actor: z.string().min(1),
   reason: z.string().min(1).optional(),
@@ -507,29 +492,6 @@ export const buildJiraAccountMigrationReport = (
   changes,
 });
 
-export const buildUnmappedJiraUsersCustomFields = (
-  results: readonly JiraActorMappingResult[],
-): JiraUsersCustomFields | null => {
-  const users = results
-    .filter((result) => result.strategy === "fallback")
-    .filter((result) => result.jiraUser !== null)
-    .map((result) => {
-      const jiraUser = result.jiraUser as NormalizedJiraUser;
-      return {
-        context: result.context,
-        actor: result.actor,
-        accountId: jiraUser.accountId,
-        emailAddress: jiraUser.emailAddress,
-        displayName: jiraUser.displayName,
-        active: jiraUser.active,
-        accountType: jiraUser.accountType,
-        raw: jiraUser.raw,
-      };
-    });
-
-  return users.length > 0 ? { jira: { users } } : null;
-};
-
 export const mapJiraIssueActors = (
   issue: JiraIssuePayload,
   options: Parameters<typeof resolveJiraActor>[2],
@@ -550,9 +512,3 @@ export const mapJiraCommentActor = (
   options: Parameters<typeof resolveJiraActor>[2],
 ): JiraActorMappingResult =>
   resolveJiraActor("comment_author", comment.author, options);
-
-export const mapJiraChangelogActor = (
-  item: JiraChangelogHistoryPayload,
-  options: Parameters<typeof resolveJiraActor>[2],
-): JiraActorMappingResult =>
-  resolveJiraActor("changelog_actor", item.author, options);

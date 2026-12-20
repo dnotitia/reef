@@ -8,7 +8,6 @@ import {
   jiraChangelogPageFixture,
   jiraCommentPageFixture,
   jiraFieldCatalogFixture,
-  jiraIssueFixture,
   jiraSearchFixture,
   jiraSprintPageFixture,
   jiraVersionPageFixture,
@@ -85,30 +84,18 @@ describe("JiraReadClient", () => {
     });
   });
 
-  it("reads detail, comments, attachments, links, and changelog with GET requests", async () => {
+  it("reads comments and changelog with GET requests", async () => {
     const fetchImpl = vi
       .fn<typeof fetch>()
-      .mockResolvedValueOnce(jsonResponse(jiraIssueFixture))
       .mockResolvedValueOnce(jsonResponse(jiraCommentPageFixture))
-      .mockResolvedValueOnce(jsonResponse(jiraIssueFixture))
-      .mockResolvedValueOnce(jsonResponse(jiraIssueFixture))
       .mockResolvedValueOnce(jsonResponse(jiraChangelogPageFixture));
     const client = makeClient(fetchImpl);
 
-    await expect(client.getIssue("ALPHA-1")).resolves.toMatchObject({
-      issue: { key: "ALPHA-1" },
-    });
     await expect(
       client.listComments("ALPHA-1", { maxResults: 1 }),
     ).resolves.toMatchObject({
       cursor: { kind: "startAt", value: 1 },
       items: [{ id: "50001" }],
-    });
-    await expect(client.listAttachments("ALPHA-1")).resolves.toMatchObject({
-      items: [{ filename: "brief.pdf" }],
-    });
-    await expect(client.listIssueLinks("ALPHA-1")).resolves.toMatchObject({
-      items: [{ issueKey: "ALPHA-2" }],
     });
     await expect(
       client.listChangelog("ALPHA-1", { maxResults: 1 }),
@@ -120,18 +107,14 @@ describe("JiraReadClient", () => {
     expect(fetchImpl.mock.calls.map(([, init]) => init?.method)).toEqual([
       "GET",
       "GET",
-      "GET",
-      "GET",
-      "GET",
     ]);
     expect(fetchImpl.mock.calls.map(([url]) => String(url))).toEqual(
       expect.arrayContaining([
-        expect.stringContaining("/rest/api/3/issue/ALPHA-1"),
         expect.stringContaining("/rest/api/3/issue/ALPHA-1/comment"),
         expect.stringContaining("/rest/api/3/issue/ALPHA-1/changelog"),
       ]),
     );
-    expect(String(fetchImpl.mock.calls[1]?.[0])).toContain("expand=properties");
+    expect(String(fetchImpl.mock.calls[0]?.[0])).toContain("expand=properties");
   });
 
   it("reads every comment page before returning the catalog", async () => {
@@ -365,31 +348,6 @@ describe("JiraReadClient", () => {
       "jira_api_request_failed",
     );
     expect(cancel).toHaveBeenCalledOnce();
-  });
-
-  it("returns the pre-validation JSON value without schema coercion or stripping", async () => {
-    const rawFixture = {
-      ...jiraIssueFixture,
-      id: 10001,
-      unknownRawOnlyField: { preserved: true },
-      fields: {
-        ...jiraIssueFixture.fields,
-        unknownCustomField: ["second", "first"],
-      },
-    };
-    const client = makeClient(
-      vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(rawFixture)),
-    );
-
-    const result = await client.getIssue("ALPHA-1");
-
-    expect(result.issue.id).toBe("10001");
-    expect(result.raw).toEqual(rawFixture);
-    expect(result.raw).toMatchObject({
-      id: 10001,
-      unknownRawOnlyField: { preserved: true },
-      fields: { unknownCustomField: ["second", "first"] },
-    });
   });
 
   it("reads every project Version page and preserves GET/rate-limit behavior", async () => {

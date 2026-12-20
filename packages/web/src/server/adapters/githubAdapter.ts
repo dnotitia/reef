@@ -13,11 +13,8 @@ import {
 import {
   type GitHubCodeSearchResult,
   type GitHubFileContent,
-  type ListRepoLabelsParams,
   type ReadGitHubFileParams,
-  type RepoLabel,
   type SearchGitHubCodeParams,
-  listRepoLabels,
   readFile,
   searchCode,
 } from "./github/repoReads";
@@ -33,9 +30,7 @@ export type {
 export type {
   GitHubCodeSearchResult,
   GitHubFileContent,
-  ListRepoLabelsParams,
   ReadGitHubFileParams,
-  RepoLabel,
   SearchGitHubCodeParams,
 } from "./github/repoReads";
 
@@ -50,7 +45,6 @@ export interface GitHubAdapter {
     params: SearchGitHubCodeParams,
   ) => Promise<GitHubCodeSearchResult[]>;
   readFile: (params: ReadGitHubFileParams) => Promise<GitHubFileContent>;
-  listRepoLabels: (params: ListRepoLabelsParams) => Promise<RepoLabel[]>;
 }
 
 export interface CreateGitHubAdapterParams {
@@ -78,6 +72,5 @@ export function createGitHubAdapter({
       listInstallationRepositories({ rest, ...params }),
     searchCode: (params) => searchCode({ rest, ...params }),
     readFile: (params) => readFile({ rest, ...params }),
-    listRepoLabels: (params) => listRepoLabels({ rest, ...params }),
   };
 }
