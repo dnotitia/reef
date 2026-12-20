@@ -35,7 +35,6 @@ import {
 import { type UserSortField, naturalSortOrder } from "@reef/core/fields";
 import {
   ArrowDown,
-  ArrowUp,
   ArrowUpDown,
   Check,
   ChevronDown,
@@ -338,11 +337,16 @@ export function SortControl({
                   direction: effectiveDirection,
                 })}
               >
-                {effectiveOrder === "desc" ? (
-                  <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
+                {/* Rotate one icon instead of swapping it, so a direction
+                    change never removes the element under the pointer and
+                    Radix still receives the pointerleave that re-arms hover. */}
+                <ArrowDown
+                  className={cn(
+                    "h-3.5 w-3.5",
+                    effectiveOrder !== "desc" && "rotate-180",
+                  )}
+                  aria-hidden="true"
+                />
               </button>
             </TooltipTrigger>
             <TooltipContent>

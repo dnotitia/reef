@@ -1,5 +1,9 @@
 import { test as workspaceTest } from "../harness/workspace-fixture";
-import { waitForIssueContentSave } from "../harness/issue-content";
+import {
+  savedIssueContent,
+  waitForIssueContentSave,
+  waitForIssueSave,
+} from "../harness/issue-content";
 import {
   type APIRequestContext,
   type Locator,
@@ -1201,6 +1205,8 @@ test.describe("Hermetic Markdown editor fixture", () => {
     await settleBodySave(await source.inputValue());
     await sourceToggle.click();
     await expect(toolbarRedo).toBeEnabled();
+    // Redo commits the restored body before the title click below.
+    const saveResponse = waitForIssueSave(page, "REEF-001");
     await toolbarRedo.click();
     await sourceToggle.click();
     await expect.poll(() => source.inputValue()).toContain(documentUri);
@@ -1210,14 +1216,10 @@ test.describe("Hermetic Markdown editor fixture", () => {
     );
     expect(finalMarkdown).toContain(`[${documentLinkText}](${documentUri})`);
 
-    const saveResponse = waitForIssueContentSave(
-      page,
-      "REEF-001",
-      finalMarkdown,
-    );
     await page.getByTestId("issue-title-input").click();
     const saved = await saveResponse;
     expect(saved.ok(), `save failed with ${saved.status()}`).toBeTruthy();
+    expect(savedIssueContent(saved)).toBe(finalMarkdown);
     await expect
       .poll(async () => {
         const state = await readFixtureState(request);
@@ -3084,6 +3086,9 @@ test.describe("Hermetic Markdown editor fixture", () => {
     await expect(fileOption).toBeVisible();
     await chooseWithKeyboard(fileOption);
 
+    // Leaving the WYSIWYG editor for the Source toggle commits the body
+    // before the title click below.
+    const saveResponse = waitForIssueSave(page, "REEF-001");
     await page
       .getByTestId("markdown-source-toggle")
       .getByRole("button")
@@ -3101,22 +3106,10 @@ test.describe("Hermetic Markdown editor fixture", () => {
     expect(finalMarkdown).not.toContain("/api/files?");
     expect(finalMarkdown).not.toContain("https://akb.e2e.test/vault/");
 
-    const saveResponse = page.waitForResponse((response) => {
-      const request = response.request();
-      if (
-        new URL(response.url()).pathname !== "/api/issues/REEF-001" ||
-        request.method() !== "PATCH"
-      ) {
-        return false;
-      }
-      const body = request.postDataJSON() as {
-        update?: { content?: unknown };
-      };
-      return body.update?.content === finalMarkdown;
-    });
     await page.getByTestId("issue-title-input").click();
     const saved = await saveResponse;
     expect(saved.ok(), `save failed with ${saved.status()}`).toBeTruthy();
+    expect(savedIssueContent(saved)).toBe(finalMarkdown);
 
     await page.reload();
     await expect(page.getByTestId("issue-detail")).toBeVisible();
@@ -4240,8 +4233,14 @@ test.describe("Hermetic Markdown editor fixture", () => {
         element.matches('input[type="checkbox"]:not(:disabled)'),
       ),
     );
+    // The editor restores focus in a zero-delay timeout after each Tab keyup.
+    // Under load, that timeout can run during the next key press and move
+    // focus back. Let it run first, as it would between a person's key presses.
     for (let index = 0; index <= tabsToFirstTask; index += 1) {
       await page.keyboard.press("Tab");
+      await page.evaluate(
+        () => new Promise((resolve) => setTimeout(resolve, 0)),
+      );
     }
     await expect(parent).toBeFocused();
     await page.keyboard.press("Space");

@@ -76,4 +76,48 @@ describe("QueryProvider", () => {
     expect(client.getQueryData(["account"])).toBeUndefined();
     expect(window.localStorage.getItem("REACT_QUERY_OFFLINE_CACHE")).toBeNull();
   });
+
+  it("restores a change made inside the persist throttle after the page goes away", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    const first = render(
+      <QueryProvider>
+        <QueryClientConsumer />
+      </QueryProvider>,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    const client = queryClientRef.current;
+    if (!client) throw new Error("expected mounted QueryClient");
+
+    await act(async () => {
+      client.setQueryData(["sprint"], { status: "active" });
+      await vi.advanceTimersByTimeAsync(1_000);
+      client.setQueryData(["sprint"], { status: "planned" });
+      await vi.advanceTimersByTimeAsync(0);
+      client.setQueryData(["sprint"], { status: "closed" });
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    const throttledSnapshot =
+      window.localStorage.getItem("REACT_QUERY_OFFLINE_CACHE") ?? "";
+    expect(throttledSnapshot).toContain("sprint");
+    expect(throttledSnapshot).not.toContain("closed");
+
+    window.dispatchEvent(new Event("pagehide"));
+    first.unmount();
+
+    render(
+      <QueryProvider>
+        <QueryClientConsumer />
+      </QueryProvider>,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    const reloadedClient = queryClientRef.current;
+    expect(reloadedClient).not.toBe(client);
+    expect(reloadedClient?.getQueryData(["sprint"])).toEqual({
+      status: "closed",
+    });
+  });
 });

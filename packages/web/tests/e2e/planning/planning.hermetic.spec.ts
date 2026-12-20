@@ -1153,7 +1153,9 @@ test.describe("Hermetic planning workflow", () => {
     // The configured fixture has one real issue linked to Sprint Alpha. Once
     // the issue read succeeds, the accurate count keeps deletion disabled for
     // the ordinary linked-item guard rather than the unknown-integrity guard.
-    await expect(row.getByText("1")).toBeVisible();
+    await expect(
+      row.getByRole("link", { name: "View 1 linked issues for Sprint Alpha" }),
+    ).toBeVisible();
     await expect(deleteButton).toBeDisabled();
     await expectCursorAtPointer(deleteButton, "not-allowed");
     await expect(deleteButton).not.toHaveAttribute("aria-disabled", "true");

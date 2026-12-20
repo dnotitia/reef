@@ -35,7 +35,7 @@ export function useWorkspaceAutoResume({
   redirectWhenEmpty = false,
 }: WorkspaceAutoResumeOptions = {}) {
   const router = useRouter();
-  const vaultsQuery = useVaults({ enabled });
+  const vaultsQuery = useVaults({ enabled, alwaysStale: true });
   const { vault: rememberedVault, isLoading: rememberedVaultLoading } =
     useActiveVault();
   const needsRememberedLookup =
@@ -45,6 +45,7 @@ export function useWorkspaceAutoResume({
   const managementQuery = useVaults({
     enabled: enabled && needsRememberedLookup,
     management: true,
+    alwaysStale: true,
   });
   const { mutateAsync: persistActiveVault } = useSetActiveVault();
   const [retryVersion, setRetryVersion] = useState(0);
@@ -52,6 +53,11 @@ export function useWorkspaceAutoResume({
   const pendingResumeRef = useRef<PendingResume | null>(null);
   const committedNavigationRef = useRef<string | null>(null);
   const emptyRedirectCommittedRef = useRef(false);
+  // A list restored from the persisted cache can predate an installation
+  // change. Both lists refetch when resume turns on, so decide on that answer.
+  const availabilityRefreshing =
+    vaultsQuery.isFetching ||
+    (needsRememberedLookup && managementQuery.isFetching);
   const availabilityUnconfirmed =
     Boolean(vaultsQuery.data) &&
     !vaultsQuery.data?.some((vault) => vault.installation_active === true) &&
@@ -88,6 +94,7 @@ export function useWorkspaceAutoResume({
       vaultsQuery.isError ||
       (needsRememberedLookup &&
         (managementQuery.isPending || managementQuery.isError)) ||
+      availabilityRefreshing ||
       rememberedVaultLoading ||
       !vaultsQuery.data
     ) {
@@ -148,6 +155,7 @@ export function useWorkspaceAutoResume({
     needsRememberedLookup,
     managementQuery.isPending,
     managementQuery.isError,
+    availabilityRefreshing,
   ]);
 
   let status: WorkspaceAutoResumeStatus;

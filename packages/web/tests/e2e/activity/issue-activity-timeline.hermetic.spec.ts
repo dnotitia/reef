@@ -58,15 +58,6 @@ test.describe("Hermetic issue activity timeline (REEF-277)", () => {
       }),
     ).toBeVisible();
 
-    await page
-      .locator('[data-testid="activity-event"]')
-      .last()
-      .scrollIntoViewIfNeeded();
-    await page.screenshot({
-      path: "test-results/reef-392-activity-timeline-en.png",
-      fullPage: true,
-    });
-
     await page.goto("/workspace/reef-e2e/settings/preferences");
     await page
       .getByRole("region", { name: "Language" })
@@ -84,10 +75,6 @@ test.describe("Hermetic issue activity timeline (REEF-277)", () => {
         .locator('[data-testid="activity-event"]')
         .filter({ hasText: "시작일을" }),
     ).toContainText("2026-07-21");
-    await page.screenshot({
-      path: "test-results/reef-392-activity-timeline-ko.png",
-      fullPage: true,
-    });
   });
 
   test("appends a fresh title_change event when the title is edited through the route", async ({

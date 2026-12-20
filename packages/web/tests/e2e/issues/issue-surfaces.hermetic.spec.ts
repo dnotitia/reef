@@ -1684,6 +1684,10 @@ test.describe("Hermetic issue route surfaces", () => {
     for (const width of [320, 768]) {
       await page.setViewportSize({ width, height: 844 });
       await page.goto(`/workspace/${REEF_E2E_VAULT}/issues?view=list`);
+      // The current-sprint shortcut arrives with the planning catalog and
+      // wraps the narrow header, which moves the toolbar out from under a
+      // resting pointer. Hover only after the header has its final height.
+      await expect(page.getByTestId("current-sprint-shortcut")).toBeVisible();
       await page.getByTestId("sort-control-trigger").click();
       await page.getByTestId("sort-option-created_at").click();
       await expect(page.getByTestId("sort-direction-toggle")).toBeVisible();

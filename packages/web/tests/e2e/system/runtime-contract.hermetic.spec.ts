@@ -634,6 +634,9 @@ test.describe("Hermetic runtime discovery", () => {
   test("publishes runtime controls and resets My View fixtures idempotently", async ({
     request,
   }) => {
+    // Task start paths derive from the seeded issues, so read the contract
+    // from a known scenario instead of the previous test's fixture state.
+    await resetFixture(request, "configured");
     const response = await request.get(`${E2E_MOCK_URL}/__e2e/runtime`);
     expect(response.ok()).toBeTruthy();
     const contract = await response.json();

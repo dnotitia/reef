@@ -25,9 +25,16 @@ const VaultsResponseSchema = z.object({
 export function useVaults({
   enabled = true,
   management = false,
+  alwaysStale = false,
 }: {
   enabled?: boolean;
   management?: boolean;
+  /**
+   * Treat a cached list as stale, so it refetches when `enabled` turns on.
+   * `refetchOnMount` runs only when the observer subscribes, which for a gated
+   * observer happens before its gate opens.
+   */
+  alwaysStale?: boolean;
 } = {}) {
   const hydrated = useHydrated();
   const user = useCurrentUser();
@@ -66,7 +73,7 @@ export function useVaults({
       user.data?.user_id ?? user.data?.id ?? user.data?.username,
     ] as const,
     queryFn,
-    staleTime: 5 * 60 * 1000,
+    staleTime: alwaysStale ? 0 : 5 * 60 * 1000,
     // Vault roles can change while a partial rollover is waiting for a retry.
     // Revalidate the permission source whenever a protected workspace surface
     // mounts instead of trusting a persisted writer role for the whole stale

@@ -118,17 +118,23 @@ test.describe("Hermetic My Views", () => {
       timeout: 15_000,
     });
 
+    // Each edit writes the URL from the last committed one, so wait for it to
+    // land before the next edit.
     await selectTodo(page);
     await page.getByTestId("display-options-trigger").click();
     await page.getByTestId("show-archived-toggle").click();
     await page.keyboard.press("Escape");
+    await expect(page).toHaveURL(/archived=1/);
     await page.getByTestId("sort-control-trigger").click();
     await page.getByTestId("sort-option-title").click();
+    await expect(page).toHaveURL(/sort=title/);
     await page.getByTestId("display-options-trigger").click();
     await page.getByTestId("group-by-label").click();
+    await expect(page).toHaveURL(/group=label/);
     await page.getByTestId("display-options-trigger").click();
     await page.getByTestId("issue-list-column-start").click();
     await page.keyboard.press("Escape");
+    await expect(page).toHaveURL(/columns=start/);
     await expect(page).toHaveURL(/view=list/);
 
     const savedName = "My triage view";
