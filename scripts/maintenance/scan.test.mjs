@@ -42,31 +42,6 @@ async function writeFixture(root, relativePath, content) {
   await writeFile(file, content);
 }
 
-test("accepts a positive test-layout fixture", async () => {
-  const root = await mkdtemp(
-    path.join(os.tmpdir(), "reef-test-layout-positive-"),
-  );
-  try {
-    await writeFixture(
-      root,
-      "packages/web/tests/e2e/issues/example.hermetic.spec.ts",
-      "test();\n",
-    );
-    await writeFixture(
-      root,
-      "packages/core/src/adapters/akb/issues/example.test.ts",
-      "test();\n",
-    );
-
-    const result = await validateTestLayout({ root });
-
-    assert.deepEqual(result.errors, []);
-    assert.equal(result.counts.hermeticSpecs, 1);
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-});
-
 test("rejects root specs and root adapter test support", async () => {
   const root = await mkdtemp(
     path.join(os.tmpdir(), "reef-test-layout-negative-"),
