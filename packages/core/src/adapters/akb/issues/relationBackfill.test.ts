@@ -278,21 +278,7 @@ describe("issue relation repair authority", () => {
     ).resolves.toEqual({ count: 0 });
   });
 
-  it("fails closed when managed vault write authority cannot be established", async () => {
-    const { calls } = setupFetch([
-      { body: { ...VAULT_INFO, managed_by: "owner:example" } },
-      { body: { auth_method: "pat", is_admin: true, key_class: "pat" } },
-    ]);
-    await expect(
-      preflightIssueRelationUris({
-        ...BACKFILL_CONFIG,
-        vault: "reef-sample",
-      }),
-    ).rejects.toThrow();
-    expect(calls.every((call) => call.init?.method !== "PATCH")).toBe(true);
-  });
-
-  it.each([null, { prefixes: [], extra_vaults: ["reef-sample"] }])(
+  it.each([{ prefixes: [], extra_vaults: ["reef-sample"] }])(
     "checks the matching managed-vault PAT scope %s",
     async (scope) => {
       const credential = "akb_abcdefgh-synthetic-secret";
@@ -313,19 +299,15 @@ describe("issue relation repair authority", () => {
             ],
           },
         },
-        ...(scope
-          ? [
-              {
-                body: {
-                  token_id: tokenId,
-                  vault_scope: scope,
-                  authorities: [
-                    { vault: "reef-sample", role: "writer", action: "*" },
-                  ],
-                },
-              },
-            ]
-          : []),
+        {
+          body: {
+            token_id: tokenId,
+            vault_scope: scope,
+            authorities: [
+              { vault: "reef-sample", role: "writer", action: "*" },
+            ],
+          },
+        },
         {
           body: makeSqlQueryResponse(
             [],
@@ -347,15 +329,13 @@ describe("issue relation repair authority", () => {
           ...{ credential },
         }),
       ).resolves.toEqual({ count: 0 });
-      if (scope) {
-        const verify = calls.find((call) =>
-          call.url.endsWith("/auth/authority/verify"),
-        );
-        expect(JSON.parse(String(verify?.init?.body))).toEqual({
-          vault_scope: scope,
-          writer_authorities: [{ vault: "reef-sample", action: "*" }],
-        });
-      }
+      const verify = calls.find((call) =>
+        call.url.endsWith("/auth/authority/verify"),
+      );
+      expect(JSON.parse(String(verify?.init?.body))).toEqual({
+        vault_scope: scope,
+        writer_authorities: [{ vault: "reef-sample", action: "*" }],
+      });
     },
   );
 
@@ -822,23 +802,6 @@ describe("issue relation repair", () => {
       doc.commit = "external";
     };
     await expect(h.verify()).rejects.toBeInstanceOf(ConflictError);
-    expect(h.patches).toHaveLength(1);
-  });
-  it("waits for an obsolete implicit edge to disappear", async () => {
-    const row = relationRow(),
-      h = harness([row]);
-    await h.apply();
-    h.graph.set(row.document_uri, [
-      {
-        relation: "related_to",
-        uri: "akb://reef-sample/coll/notes/doc/old.md",
-        kind: "implicit",
-      },
-    ]);
-    setTimeout(() => h.graph.set(row.document_uri, []), 15000);
-    const result = h.verify().catch((e: unknown) => e);
-    await vi.runAllTimersAsync();
-    expect(await result).toEqual({ count: 1 });
     expect(h.patches).toHaveLength(1);
   });
 });

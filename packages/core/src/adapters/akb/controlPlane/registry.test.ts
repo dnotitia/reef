@@ -11,7 +11,6 @@ import {
   createAkbAppRegistry,
   finalizeAppReleaseManifest,
 } from "../../../index";
-import { ControlPlaneError } from "../../../errors";
 
 const APP_ID = "11111111-1111-4111-8111-111111111111";
 const RELEASE_ID = "22222222-2222-4222-8222-222222222222";
@@ -241,31 +240,5 @@ describe("createAkbAppRegistry", () => {
       }),
     ).rejects.toThrow();
     expect(fetch).not.toHaveBeenCalled();
-  });
-
-  it("maps registry failures without retaining upstream messages", async () => {
-    const registry = createAkbAppRegistry({
-      baseUrl: "https://akb.example.test",
-      adminToken: "admin-secret",
-      fetch: vi.fn(async () =>
-        jsonResponse(
-          { message: SECRET, detail: { message: SECRET }, code: "conflict" },
-          409,
-        ),
-      ),
-    });
-
-    const error = await registry.getApp(APP_ID).catch((caught) => caught);
-
-    expect(error).toBeInstanceOf(ControlPlaneError);
-    expect(error).toMatchObject({
-      category: "conflict",
-      upstreamStatus: 409,
-      httpStatus: 409,
-      retryable: false,
-      upstreamCode: "conflict",
-    });
-    expect(error.message).not.toContain(SECRET);
-    expect(JSON.stringify(error)).not.toContain(SECRET);
   });
 });

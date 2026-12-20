@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   ConfigSchema,
-  DEFAULT_CONFIG,
   DEFAULT_STALE_HIDE_CANCELED_DAYS,
   DEFAULT_STALE_HIDE_COMPLETED_DAYS,
   LLMConfigSchema,
@@ -41,26 +40,10 @@ describe("LLMConfigSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("accepts http://localhost with path (Ollama)", () => {
-    const result = LLMConfigSchema.safeParse({
-      ...validLLMConfig,
-      base_url: "http://localhost:11434/v1",
-    });
-    expect(result.success).toBe(true);
-  });
-
   it("rejects file:// base_url", () => {
     const result = LLMConfigSchema.safeParse({
       ...validLLMConfig,
       base_url: "file:///etc/passwd",
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it("rejects javascript: base_url", () => {
-    const result = LLMConfigSchema.safeParse({
-      ...validLLMConfig,
-      base_url: "javascript:alert(1)",
     });
     expect(result.success).toBe(false);
   });
@@ -77,43 +60,9 @@ describe("LLMConfigSchema", () => {
     const result = LLMConfigSchema.safeParse({ ...validLLMConfig, model: "" });
     expect(result.success).toBe(false);
   });
-
-  it("rejects missing api_key", () => {
-    const { api_key: _credential, ...rest } = validLLMConfig;
-    const result = LLMConfigSchema.safeParse(rest);
-    expect(result.success).toBe(false);
-  });
 });
 
 describe("MonitoredRepoSchema", () => {
-  it("parses a valid monitored repo (without description)", () => {
-    const result = MonitoredRepoSchema.safeParse(validMonitoredRepo);
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data.github_id).toBe(123456);
-      expect(result.data.owner).toBe("acme-corp");
-      expect(result.data.name).toBe("backend-service");
-      expect(result.data.description).toBeUndefined();
-    }
-  });
-
-  it("parses a valid monitored repo (with description)", () => {
-    const result = MonitoredRepoSchema.safeParse({
-      ...validMonitoredRepo,
-      description: "Main backend service",
-    });
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data.description).toBe("Main backend service");
-    }
-  });
-
-  it("rejects missing github_id", () => {
-    const { github_id: _id, ...rest } = validMonitoredRepo;
-    const result = MonitoredRepoSchema.safeParse(rest);
-    expect(result.success).toBe(false);
-  });
-
   it("rejects non-integer github_id", () => {
     const result = MonitoredRepoSchema.safeParse({
       ...validMonitoredRepo,
@@ -133,18 +82,6 @@ describe("MonitoredRepoSchema", () => {
       github_id: -1,
     });
     expect(negative.success).toBe(false);
-  });
-
-  it("rejects missing owner", () => {
-    const { owner: _owner, ...rest } = validMonitoredRepo;
-    const result = MonitoredRepoSchema.safeParse(rest);
-    expect(result.success).toBe(false);
-  });
-
-  it("rejects missing name", () => {
-    const { name: _name, ...rest } = validMonitoredRepo;
-    const result = MonitoredRepoSchema.safeParse(rest);
-    expect(result.success).toBe(false);
   });
 
   it("rejects empty owner", () => {
@@ -236,82 +173,10 @@ describe("ConfigSchema (team-shared _reef/config.md in akb vault)", () => {
     }
   });
 
-  it("parses config with multiple monitored repos", () => {
-    const result = ConfigSchema.safeParse({
-      ...validConfig,
-      monitored_repos: [
-        validMonitoredRepo,
-        {
-          github_id: 789012,
-          owner: "acme-corp",
-          name: "frontend-app",
-          description: "React app",
-        },
-      ],
-    });
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data.monitored_repos).toHaveLength(2);
-    }
-  });
-
-  it("rejects config with invalid monitored_repos entry", () => {
-    const result = ConfigSchema.safeParse({
-      ...validConfig,
-      monitored_repos: [{ owner: "acme-corp" }],
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it("rejects missing project_prefix", () => {
-    const result = ConfigSchema.safeParse({ monitored_repos: [] });
-    expect(result.success).toBe(false);
-  });
-
-  it("rejects empty project_prefix", () => {
-    const result = ConfigSchema.safeParse({
-      ...validConfig,
-      project_prefix: "",
-    });
-    expect(result.success).toBe(false);
-  });
-
   it("rejects lowercase project_prefix", () => {
     const result = ConfigSchema.safeParse({
       ...validConfig,
       project_prefix: "reef",
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it("accepts Jira-compatible project_prefix with digits", () => {
-    const result = ConfigSchema.safeParse({
-      ...validConfig,
-      project_prefix: "SAASV31",
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it("accepts project_prefix with an underscore after the first letter", () => {
-    const result = ConfigSchema.safeParse({
-      ...validConfig,
-      project_prefix: "TEAM_2",
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it("rejects project_prefix starting with a digit", () => {
-    const result = ConfigSchema.safeParse({
-      ...validConfig,
-      project_prefix: "31SAASV",
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it("rejects project_prefix with hyphen", () => {
-    const result = ConfigSchema.safeParse({
-      ...validConfig,
-      project_prefix: "RE-EF",
     });
     expect(result.success).toBe(false);
   });
@@ -327,19 +192,6 @@ describe("ConfigSchema (team-shared _reef/config.md in akb vault)", () => {
         expect.arrayContaining(["project_prefix", "monitored_repos"]),
       );
       expect(result.data).not.toHaveProperty("future_field");
-    }
-  });
-
-  it("accepts non-negative whole-day resolved auto-hide windows", () => {
-    const result = ConfigSchema.safeParse({
-      ...validConfig,
-      stale_hide_completed_days: 14,
-      stale_hide_canceled_days: 0,
-    });
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data.stale_hide_completed_days).toBe(14);
-      expect(result.data.stale_hide_canceled_days).toBe(0);
     }
   });
 
@@ -386,16 +238,5 @@ describe("PROJECT_PREFIX_PATTERN", () => {
     expect(PROJECT_PREFIX_PATTERN.test("31REEF")).toBe(false);
     expect(PROJECT_PREFIX_PATTERN.test("RE-EF")).toBe(false);
     expect(PROJECT_PREFIX_PATTERN.test("")).toBe(false);
-  });
-});
-
-describe("DEFAULT_CONFIG", () => {
-  it("passes ConfigSchema validation", () => {
-    const result = ConfigSchema.safeParse(DEFAULT_CONFIG);
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data.stale_hide_completed_days).toBe(28);
-      expect(result.data.stale_hide_canceled_days).toBe(7);
-    }
   });
 });

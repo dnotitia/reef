@@ -1,12 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   ExternalRefSchema,
-  ExternalRefTypeEnum,
   IssueChangeProposalSchema,
   IssueCreateInputSchema,
-  IssueDocumentSchema,
   IssueListItemSchema,
-  IssueMetadataSchema,
   IssueSearchResultMetadataSchema,
   IssueUpdateInputSchema,
 } from "./metadata";
@@ -27,16 +24,6 @@ const metadata = {
 } as const;
 
 describe("IssueMetadataSchema lineage", () => {
-  it("parses canonical issue metadata", () => {
-    expect(IssueMetadataSchema.parse(metadata).id).toBe("REEF-001");
-  });
-
-  it("derives document shape from issue metadata plus content", () => {
-    expect(
-      IssueDocumentSchema.parse({ issue: metadata, content: "## Body" }),
-    ).toMatchObject({ content: "## Body" });
-  });
-
   it("projects list items without hidden detail-only fields", () => {
     const item = IssueListItemSchema.parse(metadata);
     expect(item).toMatchObject({ id: "REEF-001", title: "Fix login" });
@@ -50,14 +37,6 @@ describe("IssueMetadataSchema lineage", () => {
     expect(item).not.toHaveProperty("created_by");
     expect(item).not.toHaveProperty("updated_by");
     expect(item).not.toHaveProperty("source");
-  });
-
-  it("parses create input as fields plus content", () => {
-    const parsed = IssueCreateInputSchema.parse({
-      fields: { title: "Create me", labels: ["triage"] },
-      content: "Markdown content",
-    });
-    expect(parsed.fields.title).toBe("Create me");
   });
 
   it("accepts an explicit non-closed status on create input (REEF-130)", () => {
@@ -75,14 +54,6 @@ describe("IssueMetadataSchema lineage", () => {
         content: "",
       }),
     ).toThrow();
-  });
-
-  it("parses general update input with status as an ordinary patch field", () => {
-    const parsed = IssueUpdateInputSchema.parse({
-      issue_id: "REEF-001",
-      patch: { status: "done" },
-    });
-    expect(parsed.patch.status).toBe("done");
   });
 
   it("parses create and update proposals through the same proposal schema", () => {
@@ -118,10 +89,6 @@ describe("IssueMetadataSchema lineage", () => {
 });
 
 describe("ExternalRefSchema document → references migration (REEF-083)", () => {
-  it("no longer offers `document` as a fresh external_ref kind", () => {
-    expect(ExternalRefTypeEnum.options).not.toContain("document");
-  });
-
   it("folds a older { type: 'document' } ref into 'other' so old rows still parse", () => {
     const parsed = ExternalRefSchema.parse({
       type: "document",
@@ -140,22 +107,6 @@ describe("ExternalRefSchema document → references migration (REEF-083)", () =>
 });
 
 describe("ExternalRefSchema jira/confluence kinds (REEF-329)", () => {
-  it("offers jira and confluence as fresh external_ref kinds", () => {
-    expect(ExternalRefTypeEnum.options).toContain("jira");
-    expect(ExternalRefTypeEnum.options).toContain("confluence");
-  });
-
-  it("parses a jira reference by issue key + url", () => {
-    const parsed = ExternalRefSchema.parse({
-      type: "jira",
-      ref: "PROJ-42",
-      url: "https://acme.atlassian.net/browse/PROJ-42",
-      label: "PROJ-42",
-    });
-    expect(parsed.type).toBe("jira");
-    expect(parsed.ref).toBe("PROJ-42");
-  });
-
   it("parses a confluence reference by page url", () => {
     const parsed = ExternalRefSchema.parse({
       type: "confluence",

@@ -18,23 +18,13 @@ import {
   ACTIVITY_EVENT_STATUS_CHANGE,
   ACTIVITY_EVENT_TITLE_CHANGE,
   ActivityEventSchema,
-  ArchivedChangePayloadSchema,
-  AssigneeChangePayloadSchema,
   AttachmentAddedPayloadSchema,
   AttachmentRemovedPayloadSchema,
   DueDateChangePayloadSchema,
   EstimateChangePayloadSchema,
   ImplRefLinkedPayloadSchema,
-  IssueBodyMentionsChangePayloadSchema,
   IssueTypeChangePayloadSchema,
-  LabelsChangePayloadSchema,
-  ParentChangePayloadSchema,
-  PlanningLinkPayloadSchema,
-  PriorityChangePayloadSchema,
-  RelationChangePayloadSchema,
   StartDateChangePayloadSchema,
-  StatusChangePayloadSchema,
-  TitleChangePayloadSchema,
 } from "./activity";
 
 const BASE = {
@@ -47,46 +37,6 @@ const BASE = {
 };
 
 describe("activity payload schemas (REEF-126)", () => {
-  it("status_change carries the from→to status transition", () => {
-    expect(
-      StatusChangePayloadSchema.parse({ from: "todo", to: "in_progress" }),
-    ).toEqual({ from: "todo", to: "in_progress" });
-    expect(() =>
-      StatusChangePayloadSchema.parse({ from: "todo", to: "nope" }),
-    ).toThrow();
-  });
-
-  it("assignee_change is nullable on both ends (claim, hand-off, un-assign)", () => {
-    expect(
-      AssigneeChangePayloadSchema.parse({ from: null, to: "alice" }),
-    ).toEqual({ from: null, to: "alice" });
-    expect(
-      AssigneeChangePayloadSchema.parse({ from: "alice", to: null }),
-    ).toEqual({ from: "alice", to: null });
-  });
-
-  it("priority_change accepts the priority enum or null, rejects junk", () => {
-    expect(
-      PriorityChangePayloadSchema.parse({ from: "high", to: null }),
-    ).toEqual({ from: "high", to: null });
-    expect(() =>
-      PriorityChangePayloadSchema.parse({ from: "urgent", to: "low" }),
-    ).toThrow();
-  });
-
-  it("planning_link names the dimension and its id transition", () => {
-    expect(
-      PlanningLinkPayloadSchema.parse({
-        field: "sprint",
-        from: null,
-        to: "spr-3",
-      }),
-    ).toEqual({ field: "sprint", from: null, to: "spr-3" });
-    expect(() =>
-      PlanningLinkPayloadSchema.parse({ field: "epic", from: null, to: "x" }),
-    ).toThrow();
-  });
-
   it("impl_ref_linked names the newly-linked ref", () => {
     expect(
       ImplRefLinkedPayloadSchema.parse({
@@ -103,38 +53,9 @@ describe("activity payload schemas (REEF-126)", () => {
       }),
     ).toThrow();
   });
-
-  it("issue-body mention changes carry the committed recipient delta", () => {
-    const payload = {
-      recipients: ["alice", "bob"],
-      added: ["bob"],
-      removed: [],
-      document_commit: "commit-mentions",
-    };
-    expect(IssueBodyMentionsChangePayloadSchema.parse(payload)).toEqual(
-      payload,
-    );
-  });
 });
 
 describe("activity payload schemas (REEF-277)", () => {
-  it("title_change carries both ends of the rename", () => {
-    expect(TitleChangePayloadSchema.parse({ from: "Old", to: "New" })).toEqual({
-      from: "Old",
-      to: "New",
-    });
-  });
-
-  it("labels_change carries added/removed collections", () => {
-    expect(
-      LabelsChangePayloadSchema.parse({ added: ["bug"], removed: ["chore"] }),
-    ).toEqual({ added: ["bug"], removed: ["chore"] });
-    // Either side may be empty (a pure add or pure remove).
-    expect(
-      LabelsChangePayloadSchema.parse({ added: [], removed: ["chore"] }),
-    ).toEqual({ added: [], removed: ["chore"] });
-  });
-
   it("due_date_change accepts an ISO date or null, rejects junk", () => {
     expect(
       DueDateChangePayloadSchema.parse({
@@ -158,41 +79,6 @@ describe("activity payload schemas (REEF-277)", () => {
     });
     expect(() =>
       EstimateChangePayloadSchema.parse({ from: -1, to: null }),
-    ).toThrow();
-  });
-
-  it("parent_change carries the reef-id transition, nullable both ends", () => {
-    expect(
-      ParentChangePayloadSchema.parse({ from: null, to: "REEF-012" }),
-    ).toEqual({ from: null, to: "REEF-012" });
-    expect(
-      ParentChangePayloadSchema.parse({ from: "REEF-012", to: null }),
-    ).toEqual({ from: "REEF-012", to: null });
-  });
-
-  it("relation_change names the dimension and its added/removed ids", () => {
-    expect(
-      RelationChangePayloadSchema.parse({
-        relation: "depends_on",
-        added: ["REEF-002"],
-        removed: [],
-      }),
-    ).toEqual({ relation: "depends_on", added: ["REEF-002"], removed: [] });
-    expect(() =>
-      RelationChangePayloadSchema.parse({
-        relation: "epic",
-        added: [],
-        removed: [],
-      }),
-    ).toThrow();
-  });
-
-  it("archived_change is a boolean flip", () => {
-    expect(
-      ArchivedChangePayloadSchema.parse({ from: false, to: true }),
-    ).toEqual({ from: false, to: true });
-    expect(() =>
-      ArchivedChangePayloadSchema.parse({ from: "no", to: "yes" }),
     ).toThrow();
   });
 

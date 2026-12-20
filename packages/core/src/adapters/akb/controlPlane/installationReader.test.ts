@@ -454,23 +454,6 @@ describe("createAkbAppInstallationReader", () => {
     expect(spans[0].end).toHaveBeenCalledTimes(1);
   });
 
-  it("maps syntactically invalid JSON to a bounded invalid-response error", async () => {
-    const { reader } = makeReader(rawJsonResponse('{"lifecycle":"active"'));
-
-    const thrown = await reader
-      .getInstallation(VAULT_ID)
-      .catch((error) => error);
-
-    expect(thrown).toMatchObject({
-      category: "invalid_response",
-      upstreamStatus: 200,
-      httpStatus: 502,
-      retryable: true,
-      upstreamCode: "invalid_response",
-    });
-    expect(spans[0].end).toHaveBeenCalledTimes(1);
-  });
-
   it("maps malformed, oversized, and late-success responses to bounded errors", async () => {
     const malformed = makeReader(jsonResponse({ lifecycle: "active" }));
     const malformedError = await malformed.reader

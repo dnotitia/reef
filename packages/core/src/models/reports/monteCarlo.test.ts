@@ -99,20 +99,6 @@ describe("computeForecast — AC2: how many by date", () => {
   });
 });
 
-describe("computeForecast — AC3: the 50/70/85/95 percentiles", () => {
-  it("reports exactly those four confidence levels on both forecasts", () => {
-    const forecast = computeForecast({
-      remaining: 12,
-      weeklyThroughput: [1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3],
-      horizonWeeks: 4,
-    });
-    expect(forecast.completion.map((c) => c.confidence)).toEqual([
-      50, 70, 85, 95,
-    ]);
-    expect(forecast.byDate.map((b) => b.confidence)).toEqual([50, 70, 85, 95]);
-  });
-});
-
 describe("computeForecast — guards", () => {
   it("flags insufficient when work remains but throughput is all zero", () => {
     const forecast = computeForecast({

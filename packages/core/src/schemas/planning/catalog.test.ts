@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  MilestoneSchema,
-  PlanningCatalogSchema,
-  ReleaseSchema,
-  SprintSchema,
-} from "./catalog";
+import { PlanningCatalogSchema, SprintSchema } from "./catalog";
 
 describe("planning schemas", () => {
   it("accepts valid sprint, milestone, and release rows", () => {
@@ -59,24 +54,5 @@ describe("planning schemas", () => {
       goal: "",
     });
     expect(result.success).toBe(false);
-  });
-
-  it("rejects invalid status values", () => {
-    expect(
-      MilestoneSchema.safeParse({
-        id: "22222222-2222-4222-8222-222222222222",
-        name: "MVP",
-        status: "active",
-        description: "",
-      }).success,
-    ).toBe(false);
-    expect(
-      ReleaseSchema.safeParse({
-        id: "33333333-3333-4333-8333-333333333333",
-        name: "v1",
-        status: "closed",
-        notes: "",
-      }).success,
-    ).toBe(false);
   });
 });

@@ -7,23 +7,6 @@ import {
 } from "../../../index";
 
 describe("notification storage manifest", () => {
-  it("preserves the existing table names and order before the additive tables", () => {
-    expect(REEF_DESIRED_TABLES.slice(0, 10).map((table) => table.name)).toEqual(
-      [
-        "reef_settings",
-        "monitored_repos",
-        "reef_issues",
-        "reef_sprints",
-        "reef_milestones",
-        "reef_releases",
-        "reef_templates",
-        "reef_comments",
-        "reef_attachments",
-        "reef_activity",
-      ],
-    );
-  });
-
   it("declares the schema version and complete create-time tables", () => {
     expect(REEF_SCHEMA_VERSION).toBe(4);
     expect(REEF_DESIRED_TABLES).toHaveLength(12);

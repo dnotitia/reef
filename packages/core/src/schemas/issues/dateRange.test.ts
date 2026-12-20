@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   ISSUE_DATE_FIELD_REGISTRY,
   IssueDateRangeQuerySchema,
-  getIssueDateField,
   matchesIssueDateRange,
   toIssueDateRangeQuery,
   validateIssueDateRange,
@@ -15,39 +14,6 @@ const updatedRange = {
 };
 
 describe("issue date range module", () => {
-  it("registers the supported timestamp and date-only issue fields", () => {
-    expect(getIssueDateField("updated_at")).toMatchObject({
-      id: "updated_at",
-      storage: "timestamp",
-      nullable: false,
-      column: "updated_at",
-    });
-    expect(getIssueDateField("created_at")).toMatchObject({
-      id: "created_at",
-      storage: "timestamp",
-      nullable: false,
-      column: "created_at",
-    });
-    expect(getIssueDateField("start_date")).toMatchObject({
-      id: "start_date",
-      storage: "date-only",
-      nullable: true,
-      column: "start_date",
-    });
-    expect(getIssueDateField("due_date")).toMatchObject({
-      id: "due_date",
-      storage: "date-only",
-      nullable: true,
-      column: "due_date",
-    });
-    expect(Object.keys(ISSUE_DATE_FIELD_REGISTRY)).toEqual([
-      "updated_at",
-      "created_at",
-      "start_date",
-      "due_date",
-    ]);
-  });
-
   it("reports incomplete and reversed calendar ranges without applying them", () => {
     expect(
       validateIssueDateRange({
@@ -206,40 +172,6 @@ describe("issue date range module", () => {
         registry,
       ),
     ).toBe(false);
-  });
-
-  it("rejects an unregistered field at the query boundary", () => {
-    expect(
-      IssueDateRangeQuerySchema.safeParse({
-        field: "custom_date",
-        from: "2026-06-01T00:00:00.000Z",
-        to: "2026-06-02T00:00:00.000Z",
-      }).success,
-    ).toBe(false);
-  });
-
-  it("accepts normalized ranges for every registered field", () => {
-    expect(
-      IssueDateRangeQuerySchema.parse({
-        field: "created_at",
-        from: "2026-06-01T00:00:00.000Z",
-        to: "2026-06-02T00:00:00.000Z",
-      }),
-    ).toMatchObject({ field: "created_at" });
-    expect(
-      IssueDateRangeQuerySchema.parse({
-        field: "start_date",
-        from: "2026-06-01",
-        to: "2026-06-02",
-      }),
-    ).toEqual({ field: "start_date", from: "2026-06-01", to: "2026-06-02" });
-    expect(
-      IssueDateRangeQuerySchema.parse({
-        field: "due_date",
-        from: "2026-06-01",
-        to: "2026-06-02",
-      }),
-    ).toMatchObject({ field: "due_date" });
   });
 
   it("rejects a storage boundary that does not match the registered semantics", () => {

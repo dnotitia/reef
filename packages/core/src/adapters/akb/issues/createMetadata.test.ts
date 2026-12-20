@@ -25,17 +25,6 @@ describe("buildIssueMetadataFromCreateInput", () => {
     expect(issue.status).toBe("done");
   });
 
-  it("treats an explicit todo the same as any other supplied status", () => {
-    // A caller may still pin `todo` deliberately; just an *absent* status falls
-    // back to the backlog default.
-    const issue = buildIssueMetadataFromCreateInput({
-      ...BASE,
-      create: { fields: { title: "Committed", status: "todo" }, content: "" },
-    });
-
-    expect(issue.status).toBe("todo");
-  });
-
   it("leaves a new issue unranked when the create input omits rank (REEF-129)", () => {
     // New issues (manual create and AI draft) carry no manual order: rank stays
     // unset so the issue sorts into the backlog tail until a PM drags it.

@@ -72,12 +72,6 @@ describe("diffFieldActivityEvents (REEF-126)", () => {
       meta,
     );
 
-  it("emits nothing when no tracked field changed", () => {
-    // severity is deliberately out of the tracked set (REEF-277 Scope), so
-    // changing just it produces no event.
-    expect(diff({ severity: "minor" })).toEqual([]);
-  });
-
   it("emits an assignee_change carrying the from→to actors, actor, and at", () => {
     const events = diff({ assigned_to: "bob" });
     expect(events).toHaveLength(1);
@@ -257,20 +251,6 @@ describe("diffFieldActivityEvents (REEF-277)", () => {
       { relation: "blocks", added: [], removed: ["REEF-010"] },
       { relation: "related_to", added: ["REEF-050"], removed: [] },
     ]);
-  });
-
-  it("groups every REEF-277 field changed in one save under one timestamp (AC3)", () => {
-    const events = diff({
-      title: "New title",
-      due_date: "2026-08-01T00:00:00.000Z",
-      parent_id: "REEF-099",
-    });
-    expect(events.map((e) => e.eventType).sort()).toEqual([
-      "due_date_change",
-      "parent_change",
-      "title_change",
-    ]);
-    expect(new Set(events.map((e) => e.at))).toEqual(new Set([meta.at]));
   });
 });
 

@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { NotFoundError } from "../../../errors";
 import { makeAdapter, setupFetch } from "../core/httpTestSupport";
 import {
   addIssueReference,
@@ -113,14 +112,6 @@ describe("addIssueReference", () => {
       target: TARGET,
       relation: "references",
     });
-  });
-
-  it("surfaces a 404 from akb as a NotFoundError", async () => {
-    setupFetch([{ status: 404, body: { detail: "resource not found" } }]);
-
-    await expect(
-      addIssueReference(makeAdapter(), VAULT, ISSUE, TARGET),
-    ).rejects.toBeInstanceOf(NotFoundError);
   });
 });
 

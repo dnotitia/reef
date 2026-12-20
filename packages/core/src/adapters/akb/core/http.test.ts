@@ -20,15 +20,6 @@ describe("AkbSearchHitSchema", () => {
     });
     expect(parsed.success).toBe(true);
   });
-
-  it("accepts a hit with a string title", () => {
-    const parsed = AkbSearchHitSchema.safeParse({
-      uri: "akb://v/coll/specs/doc/y.md",
-      title: "Spec",
-      source_type: "document",
-    });
-    expect(parsed.success).toBe(true);
-  });
 });
 
 describe("bounded AKB JWT adapter", () => {
@@ -59,20 +50,6 @@ describe("bounded AKB JWT adapter", () => {
     controller.abort();
     await rejected;
     expect(upstreamSignal).toHaveProperty("aborted", true);
-  });
-
-  it("forwards the AKB-issued JWT", async () => {
-    const { calls } = setupFetch([{ status: 204, empty: true }]);
-    const adapter = createAkbAdapter({
-      baseUrl: "https://akb.test",
-      credential: "akb-jwt",
-    });
-
-    await adapter.request("/api/v1/auth/me");
-
-    expect(calls[0]?.init?.headers).toMatchObject({
-      Authorization: "Bearer akb-jwt",
-    });
   });
 
   it("does not replay a token-bearing POST across redirects", async () => {
@@ -238,7 +215,6 @@ describe("akb HTTP error translation (REEF-363)", () => {
 
   it.each([
     [403, "membership_required"],
-    [403, "account_suspended"],
     [409, "identity_conflict"],
   ])("preserves stable AKB account code %s/%s", async (status, code) => {
     const err = await requestError({

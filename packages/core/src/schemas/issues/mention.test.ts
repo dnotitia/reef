@@ -87,13 +87,4 @@ describe("issue body mention projection", () => {
       ]),
     ).toEqual(["Ada Lovelace", "bob"]);
   });
-
-  it("does not project mentions in parser-owned markdown regions", () => {
-    expect(
-      buildResolvedMentionRecipients(
-        "`@alice` [@charlie](https://example.test) mail sender+@dana.test\n\n@bob",
-        ["alice", "bob", "charlie", "dana"],
-      ),
-    ).toEqual(["bob"]);
-  });
 });

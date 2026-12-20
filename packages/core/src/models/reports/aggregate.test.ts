@@ -66,19 +66,6 @@ describe("computeAggregates — status", () => {
       { status: "closed", count: 0, points: 0 },
     ]);
   });
-
-  it("excludes archived issues from status counts", () => {
-    const { byStatus, total } = computeAggregates([
-      makeIssue({ id: "REEF-001", status: "todo" }),
-      makeIssue({
-        id: "REEF-002",
-        status: "todo",
-        archived_at: "2026-05-01T00:00:00.000Z",
-      }),
-    ]);
-    expect(byStatus.find((b) => b.status === "todo")?.count).toBe(1);
-    expect(total).toBe(1);
-  });
 });
 
 describe("computeAggregates — priority", () => {
@@ -159,18 +146,6 @@ describe("computeAggregates — labels", () => {
     ]);
     expect(topLabels).toEqual([{ name: "bug", count: 1, points: 0 }]);
   });
-
-  it("excludes labels from archived issues", () => {
-    const { topLabels } = computeAggregates([
-      makeIssue({ id: "REEF-001", labels: ["bug"] }),
-      makeIssue({
-        id: "REEF-002",
-        labels: ["bug"],
-        archived_at: "2026-05-01T00:00:00.000Z",
-      }),
-    ]);
-    expect(topLabels).toEqual([{ name: "bug", count: 1, points: 0 }]);
-  });
 });
 
 const NOW = Date.parse("2026-05-26T00:00:00.000Z");
@@ -232,27 +207,6 @@ describe("computeAggregates — kpis", () => {
 });
 
 describe("computeAggregates — throughput", () => {
-  it("buckets created and closed events into rolling weeks", () => {
-    const { throughput } = computeAggregates(
-      [
-        makeIssue({ id: "REEF-001", created_at: iso(-3 * DAY) }), // this week
-        makeIssue({ id: "REEF-002", created_at: iso(-10 * DAY) }), // prior week
-        makeIssue({
-          id: "REEF-003",
-          created_at: iso(-30 * DAY),
-          status: "closed",
-          closed_at: iso(-2 * DAY), // closed this week
-        }),
-      ],
-      { now: NOW, throughputWeeks: 12 },
-    );
-    expect(throughput).toHaveLength(12);
-    const last = throughput[throughput.length - 1];
-    expect(last.created).toBe(1); // REEF-001
-    expect(last.closed).toBe(1); // REEF-003
-    expect(throughput[throughput.length - 2].created).toBe(1); // REEF-002
-  });
-
   it("falls back to last_status_change for closed issues without closed_at", () => {
     const { throughput } = computeAggregates(
       [

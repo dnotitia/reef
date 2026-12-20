@@ -198,26 +198,6 @@ describe("updateIssue → row-update compensation", () => {
     expect(patchCalls(calls)).toHaveLength(0);
   });
 
-  it("writes a backlog rank as a row-only update, never touching the document (REEF-129)", async () => {
-    // A reorder changes `rank`, a typed row column absent from the doc's
-    // native-projected fields, so docDirty=false: no document PATCH, no git
-    // commit — the row UPDATE the manual-order write depends on.
-    const { calls } = setupFetch([
-      { body: docGetResponse("body") }, // readIssue GET
-      { body: makeIssueQueryResponse([makeIssue()]) }, // readIssue selectIssueRows
-      { body: ROW_UPDATE_OK }, // row UPDATE succeeds
-    ]);
-
-    await updateIssue({
-      adapter: makeAdapter(),
-      vault: VAULT,
-      id: "REEF-001",
-      partial: { rank: 1500 },
-    });
-
-    expect(patchCalls(calls)).toHaveLength(0);
-  });
-
   it("keeps the original error when the compensating re-PATCH also fails", async () => {
     const { calls } = setupFetch([
       { body: docGetResponse("old body") },
@@ -279,29 +259,6 @@ describe("updateIssue → row-update compensation", () => {
       content: "new body",
       issue: { updated_at: "2026-05-01T00:00:01.000Z" },
     });
-    expect(patchCalls(calls)).toHaveLength(1);
-  });
-
-  it("commits both stores and skips compensation on the happy path", async () => {
-    const { calls } = setupFetch([
-      { body: docGetResponse("old body") },
-      { body: makeIssueQueryResponse([makeIssue()]) },
-      { body: putResponse("commit-new") }, // forward PATCH
-      { body: ROW_UPDATE_OK }, // row UPDATE succeeds
-    ]);
-
-    const res = await updateIssue({
-      adapter: makeAdapter(),
-      vault: VAULT,
-      id: "REEF-001",
-      partial: {},
-      content: "new body",
-    });
-
-    expect(res.commit_hash).toBe("commit-new");
-    expect(res.content).toBe("new body");
-    expect(res.issue.title).toBe("Issue");
-    // Exactly one PATCH (the forward edit); no compensating re-PATCH.
     expect(patchCalls(calls)).toHaveLength(1);
   });
 

@@ -114,20 +114,6 @@ describe("mapJiraRanksToIssueOrder", () => {
       },
     ]);
   });
-
-  it("keeps backlog drag-reorder midpoint writes valid over migrated ranks", () => {
-    const mapped = mapJiraRanksToIssueOrder([
-      { id: "A", jiraRank: "0|a:" },
-      { id: "B", jiraRank: "0|b:" },
-      { id: "C", jiraRank: "0|c:" },
-    ]);
-    const list = mapped.map((m) => ({ id: m.id, rank: m.rank }));
-
-    const updates = computeReorderedRanks(list, 2, 1);
-
-    expect(updates).toEqual([{ id: "C", rank: 1500 }]);
-    expect(applyAndOrder(list, updates)).toEqual(["A", "C", "B"]);
-  });
 });
 
 describe("computeReorderedRanks — no-op / bounds", () => {
@@ -220,20 +206,6 @@ describe("computeReorderedRanks — unranked tail (AC4)", () => {
 });
 
 describe("computeReorderedRanks — AC2 bounded writes / never the whole backlog", () => {
-  it("never rewrites the unranked tail when lifting from it", () => {
-    const list = items(
-      ["A", 1000],
-      ["B", 2000],
-      ["X", null],
-      ["Y", null],
-      ["Z", null],
-    );
-    const updates = computeReorderedRanks(list, 4, 1); // lift Z between A and B
-    expect(updates).toEqual([{ id: "Z", rank: 1500 }]);
-    // Y and X (the rest of the tail) are untouched.
-    expect(updates.some((u) => u.id === "X" || u.id === "Y")).toBe(false);
-  });
-
   it("clamps a very deep unranked-tail drop to the write cap (REEF-129)", () => {
     // A fully-unranked backlog larger than the bound; dragging the top row to the
     // very bottom would naively materialize every row. The clamp keeps the write

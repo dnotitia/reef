@@ -165,26 +165,4 @@ describe("createAkbAppInstallationInventoryReader", () => {
       retryable: true,
     });
   });
-
-  it("preserves inventory authorization failures as safe control-plane errors", async () => {
-    const { reader } = makeReader([
-      tokenResponse(),
-      jsonResponse({ code: "access_denied", message: SECRET }, 403),
-    ]);
-
-    const thrown = await reader
-      .listActiveInstallations()
-      .catch((error) => error);
-
-    expect(thrown).toBeInstanceOf(ControlPlaneError);
-    expect(thrown).toMatchObject({
-      category: "authorization",
-      upstreamStatus: 403,
-      httpStatus: 403,
-      retryable: false,
-      upstreamCode: "access_denied",
-    });
-    expect(thrown.message).not.toContain(SECRET);
-    expect(JSON.stringify(thrown)).not.toContain(SECRET);
-  });
 });

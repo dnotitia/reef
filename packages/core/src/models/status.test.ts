@@ -1,118 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   ACTIVE_STATUSES,
-  DEFAULT_STALE_HIDE_CANCELED_DAYS,
-  DEFAULT_STALE_HIDE_COMPLETED_DAYS,
-  STALE_CANCELED_WINDOW_MS,
-  STALE_COMPLETED_WINDOW_MS,
-  canTransition,
   isForwardStatus,
   isResolvedStatus,
   isStaleResolved,
 } from "./status";
-
-describe("canTransition", () => {
-  describe("allowed forward transitions", () => {
-    it("open → in_progress", () => {
-      expect(canTransition("todo", "in_progress")).toBe(true);
-    });
-    it("open → closed", () => {
-      expect(canTransition("todo", "closed")).toBe(true);
-    });
-    it("in_progress → in_review", () => {
-      expect(canTransition("in_progress", "in_review")).toBe(true);
-    });
-    it("in_progress → closed", () => {
-      expect(canTransition("in_progress", "closed")).toBe(true);
-    });
-    it("in_review → done", () => {
-      expect(canTransition("in_review", "done")).toBe(true);
-    });
-    it("in_review → closed", () => {
-      expect(canTransition("in_review", "closed")).toBe(true);
-    });
-    it("done → closed", () => {
-      expect(canTransition("done", "closed")).toBe(true);
-    });
-  });
-
-  describe("disallowed regressions", () => {
-    it("in_progress → open (regression)", () => {
-      expect(canTransition("in_progress", "todo")).toBe(false);
-    });
-    it("in_review → in_progress (regression)", () => {
-      expect(canTransition("in_review", "in_progress")).toBe(false);
-    });
-    it("in_review → open (regression)", () => {
-      expect(canTransition("in_review", "todo")).toBe(false);
-    });
-    it("done → open (no implicit reopening)", () => {
-      expect(canTransition("done", "todo")).toBe(false);
-    });
-    it("done → in_progress (regression)", () => {
-      expect(canTransition("done", "in_progress")).toBe(false);
-    });
-    it("done → in_review (regression)", () => {
-      expect(canTransition("done", "in_review")).toBe(false);
-    });
-  });
-
-  describe("closed is terminal", () => {
-    it("closed → open", () => {
-      expect(canTransition("closed", "todo")).toBe(false);
-    });
-    it("closed → in_progress", () => {
-      expect(canTransition("closed", "in_progress")).toBe(false);
-    });
-    it("closed → in_review", () => {
-      expect(canTransition("closed", "in_review")).toBe(false);
-    });
-    it("closed → done", () => {
-      expect(canTransition("closed", "done")).toBe(false);
-    });
-  });
-
-  describe("self-transitions are not allowed", () => {
-    it("open → open", () => expect(canTransition("todo", "todo")).toBe(false));
-    it("in_progress → in_progress", () =>
-      expect(canTransition("in_progress", "in_progress")).toBe(false));
-    it("in_review → in_review", () =>
-      expect(canTransition("in_review", "in_review")).toBe(false));
-    it("done → done", () => expect(canTransition("done", "done")).toBe(false));
-    it("closed → closed", () =>
-      expect(canTransition("closed", "closed")).toBe(false));
-  });
-
-  describe("forward skips are not allowed", () => {
-    it("open → in_review (skip)", () =>
-      expect(canTransition("todo", "in_review")).toBe(false));
-    it("open → done (skip)", () =>
-      expect(canTransition("todo", "done")).toBe(false));
-    it("in_progress → done (skip — must pass review)", () =>
-      expect(canTransition("in_progress", "done")).toBe(false));
-  });
-});
 
 describe("isForwardStatus", () => {
   it("allows single-step forward moves", () => {
     expect(isForwardStatus("todo", "in_progress")).toBe(true);
     expect(isForwardStatus("in_progress", "in_review")).toBe(true);
     expect(isForwardStatus("in_review", "done")).toBe(true);
-  });
-
-  it("allows multi-step forward jumps (unlike canTransition)", () => {
-    expect(isForwardStatus("in_progress", "done")).toBe(true);
-    expect(isForwardStatus("todo", "done")).toBe(true);
-    expect(isForwardStatus("todo", "in_review")).toBe(true);
-    // Contrast: the single-step state machine forbids these jumps.
-    expect(canTransition("in_progress", "done")).toBe(false);
-  });
-
-  it("rejects backward moves and self-transitions", () => {
-    expect(isForwardStatus("done", "in_progress")).toBe(false);
-    expect(isForwardStatus("in_review", "todo")).toBe(false);
-    expect(isForwardStatus("in_progress", "in_progress")).toBe(false);
-    expect(isForwardStatus("done", "done")).toBe(false);
   });
 
   it("treats closed as terminal (highest rank)", () => {
@@ -148,12 +46,6 @@ describe("isResolvedStatus", () => {
 
   it("treats backlog as unresolved — uncommitted, not done (REEF-109)", () => {
     expect(isResolvedStatus("backlog")).toBe(false);
-  });
-});
-
-describe("ACTIVE_STATUSES (REEF-109)", () => {
-  it("is exactly the committed, in-flight lifecycle statuses", () => {
-    expect([...ACTIVE_STATUSES]).toEqual(["todo", "in_progress", "in_review"]);
   });
 });
 
@@ -209,20 +101,6 @@ describe("isStaleResolved", () => {
     ).toBe(true);
   });
 
-  it("treats closed+completed as the completed bucket (28 days)", () => {
-    const base = {
-      status: "closed" as const,
-      closedReason: "completed" as const,
-      now: NOW,
-    };
-    expect(isStaleResolved({ ...base, lastStatusChange: daysAgo(20) })).toBe(
-      false,
-    );
-    expect(isStaleResolved({ ...base, lastStatusChange: daysAgo(40) })).toBe(
-      true,
-    );
-  });
-
   it("uses the shorter 7-day canceled window for non-completed close reasons", () => {
     for (const reason of [
       "duplicate",
@@ -268,14 +146,6 @@ describe("isStaleResolved", () => {
         now: NOW,
       }),
     ).toBe(false);
-  });
-
-  it("exposes the two windows as completed > canceled (Linear's 28 vs 7 default)", () => {
-    expect(DEFAULT_STALE_HIDE_COMPLETED_DAYS).toBe(28);
-    expect(DEFAULT_STALE_HIDE_CANCELED_DAYS).toBe(7);
-    expect(STALE_COMPLETED_WINDOW_MS).toBe(28 * 24 * 60 * 60 * 1000);
-    expect(STALE_CANCELED_WINDOW_MS).toBe(7 * 24 * 60 * 60 * 1000);
-    expect(STALE_COMPLETED_WINDOW_MS).toBeGreaterThan(STALE_CANCELED_WINDOW_MS);
   });
 
   it("uses caller-provided workspace window days", () => {

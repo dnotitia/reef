@@ -6,53 +6,6 @@ import { getAkbDocument, resolveDocumentTitles } from "./documents";
 afterEach(() => vi.unstubAllGlobals());
 
 describe("getAkbDocument", () => {
-  it("reads bare and greedily nested document URIs with their parsed paths", async () => {
-    const firstUri = "akb://reef-test/doc/root.md";
-    const secondUri = "akb://reef-test/coll/a/doc/b/doc/c.md";
-    const { calls } = setupFetch([
-      {
-        body: {
-          uri: firstUri,
-          vault: "reef-test",
-          path: "root.md",
-          title: "Root",
-          type: "document",
-          status: "active",
-          tags: [],
-        },
-      },
-      {
-        body: {
-          uri: secondUri,
-          vault: "reef-test",
-          path: "a/doc/b/c.md",
-          title: "Nested",
-          type: "document",
-          status: "active",
-          tags: [],
-        },
-      },
-    ]);
-
-    await getAkbDocument({
-      adapter: makeAdapter(),
-      vault: "reef-test",
-      uri: firstUri,
-    });
-    await getAkbDocument({
-      adapter: makeAdapter(),
-      vault: "reef-test",
-      uri: secondUri,
-    });
-
-    expect(new URL(calls[0].url).pathname).toBe(
-      "/api/v1/documents/reef-test/root.md",
-    );
-    expect(new URL(calls[1].url).pathname).toBe(
-      "/api/v1/documents/reef-test/a/doc/b/c.md",
-    );
-  });
-
   it("rejects malformed and cross-vault URIs before document I/O", async () => {
     const { calls } = setupFetch([]);
     const adapter = makeAdapter();

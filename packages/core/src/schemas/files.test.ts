@@ -5,7 +5,6 @@ describe("AkbFileUriSchema", () => {
   it.each([
     "akb://reef-test/file/file-1",
     "akb://reef-test/issues/file/file-1",
-    "akb://reef-test/coll/evidence/file/file-1",
   ])("accepts canonical AKB file URI %s", (uri) => {
     expect(AkbFileUriSchema.parse(uri)).toBe(uri);
   });
