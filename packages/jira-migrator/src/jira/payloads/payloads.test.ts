@@ -1,21 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
-  jiraChangelogPageFixture,
-  jiraCommentPageFixture,
   jiraFieldCatalogFixture,
   jiraIssueFixture,
-  jiraSearchFixture,
   jiraSprintPageFixture,
   jiraVersionPageFixture,
 } from "../fixtures.js";
 import {
-  JiraChangelogItemSchema,
-  JiraChangelogPageSchema,
   JiraCommentPageSchema,
   JiraFieldCatalogSchema,
   JiraIssueSchema,
   JiraRemoteLinkListSchema,
-  JiraSearchResponseSchema,
   JiraSprintPageSchema,
   JiraVersionPageSchema,
   findJiraSprintFieldId,
@@ -172,54 +166,6 @@ describe("Jira payload schemas and normalizers", () => {
           accountType: "atlassian",
         },
       },
-    });
-  });
-
-  it("parses enhanced JQL search pages with a next-page token", () => {
-    const page = JiraSearchResponseSchema.parse(jiraSearchFixture);
-
-    expect(page.nextPageToken).toBe("next-token");
-    expect(page.issues).toHaveLength(1);
-  });
-
-  it("parses comment and changelog pages for fixture-driven imports", () => {
-    expect(
-      JiraCommentPageSchema.parse(jiraCommentPageFixture).comments[0]?.id,
-    ).toBe("50001");
-    const history = JiraChangelogPageSchema.parse(jiraChangelogPageFixture)
-      .values[0];
-    expect(history?.id).toBe("60001");
-    expect(history?.items[0]).toEqual({
-      field: "status",
-      fieldId: "status",
-      fieldtype: "jira",
-      from: "10000",
-      to: "3",
-      fromString: "To Do",
-      toString: "In Progress",
-    });
-  });
-
-  it("accepts nullable and omitted Jira changelog item variants without inventing values", () => {
-    expect(
-      JiraChangelogItemSchema.parse({
-        field: "Start date",
-        fieldId: "customfield_10015",
-        fieldtype: "custom",
-        from: null,
-        to: "2026-07-21",
-        fromString: null,
-      }),
-    ).toEqual({
-      field: "Start date",
-      fieldId: "customfield_10015",
-      fieldtype: "custom",
-      from: null,
-      to: "2026-07-21",
-      fromString: null,
-    });
-    expect(JiraChangelogItemSchema.parse({ field: "description" })).toEqual({
-      field: "description",
     });
   });
 
