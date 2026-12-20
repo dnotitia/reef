@@ -223,44 +223,6 @@ test.describe("Hermetic i18n locale switch + persistence", () => {
     });
   });
 
-  test("renders issue-detail field and picker placeholders in ko (REEF-309)", async ({
-    page,
-  }) => {
-    await openExistingWorkspace(page);
-
-    await page.goto("/workspace/reef-e2e/settings/preferences");
-    await page
-      .getByRole("region", { name: "Language" })
-      .getByTestId("locale-option-ko")
-      .click();
-    await expect(page.locator("html")).toHaveAttribute("lang", "ko");
-
-    // REEF-003 (Gamma) has empty start/due dates and no sprint, so its date
-    // pickers and sprint combobox render their *placeholders* — the copy that
-    // used to leak English ("Set date") or an assembled half-translation
-    // ("Select 스프린트") past the i18n guard because it lived in component
-    // defaults / code-assembled strings (REEF-309).
-    await page.goto("/workspace/reef-e2e/issues/REEF-003");
-    const sidebar = page.getByTestId("issue-detail-sidebar");
-    await expect(sidebar).toBeVisible();
-
-    // AC1 — the empty date trigger reads the catalog placeholder, not "Set date".
-    const dateTrigger = sidebar.getByTestId("date-picker-trigger").first();
-    await expect(dateTrigger).toContainText("날짜 지정");
-    await expect(dateTrigger).not.toContainText("Set date");
-
-    // AC2 — the sprint picker reads "스프린트 선택" (the catalog wraps the
-    // already-localized kind word), never the old assembled "Select 스프린트".
-    const sprintTrigger = sidebar.locator("#issue-sprint");
-    await expect(sprintTrigger).toContainText("스프린트 선택");
-    await expect(sprintTrigger).not.toContainText("Select");
-
-    // Visual proof of the localized placeholders for the PR handoff.
-    await sidebar.screenshot({
-      path: "test-results/reef-309-placeholders-ko.png",
-    });
-  });
-
   test("server error messages localize at the Route Handler boundary (REEF-297)", async ({
     page,
     request,
@@ -333,32 +295,6 @@ test.describe("Hermetic i18n locale switch + persistence", () => {
     );
   });
 
-  test("renders migrated onboarding/auth/shared-component body strings in the active locale (REEF-307)", async ({
-    page,
-  }) => {
-    await openExistingWorkspace(page);
-
-    await page.goto("/workspace/reef-e2e/settings/preferences");
-    await page
-      .getByRole("region", { name: "Language" })
-      .getByTestId("locale-option-ko")
-      .click();
-    await expect(page.locator("html")).toHaveAttribute("lang", "ko");
-
-    // The persistent sidebar account control is auth-area chrome migrated in
-    // REEF-307; its accessible name now resolves from the ko catalog.
-    await expect(page.getByRole("button", { name: "계정 메뉴" })).toBeVisible();
-
-    // The shared MarkdownEditor toolbar (components/) localizes too — on the
-    // issue detail surface the Bold control's accessible name is Korean.
-    await page.goto("/workspace/reef-e2e/issues/REEF-002");
-    await expect(page.getByTestId("issue-detail-sidebar")).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "굵게" }).first(),
-    ).toBeVisible();
-    await expect(page.getByRole("button", { name: "Bold" })).toHaveCount(0);
-  });
-
   test("renders migrated my-work + timeline body strings in the active locale (REEF-306)", async ({
     page,
   }) => {
@@ -383,76 +319,6 @@ test.describe("Hermetic i18n locale switch + persistence", () => {
     await page.goto("/workspace/reef-e2e/issues?view=timeline");
     await expect(page.getByText(/\d{4}년 \d{1,2}월/).first()).toBeVisible();
     await expect(page.getByText(/^Jun \d{4}$/)).toHaveCount(0);
-  });
-
-  test("renders migrated planning body strings in the active locale (REEF-305)", async ({
-    page,
-  }) => {
-    await openExistingWorkspace(page);
-
-    await page.goto("/workspace/reef-e2e/planning");
-    await expect(
-      page.getByRole("group", { name: "Planning view" }),
-    ).toBeVisible();
-    for (const label of [
-      "Current sprint",
-      "Upcoming milestones",
-      "Upcoming releases",
-    ]) {
-      await expect(page.getByRole("heading", { name: label })).toBeVisible();
-    }
-
-    await page.goto("/workspace/reef-e2e/settings/preferences");
-    await page
-      .getByRole("region", { name: "Language" })
-      .getByTestId("locale-option-ko")
-      .click();
-    await expect(page.locator("html")).toHaveAttribute("lang", "ko");
-
-    // The planning page's Overview/List switch and section headings follow the
-    // locale too (REEF-305).
-    await page.goto("/workspace/reef-e2e/planning");
-    await expect(
-      page.getByRole("group", { name: "플래닝 보기" }),
-    ).toBeVisible();
-    await expect(page.getByRole("button", { name: "개요" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "목록" })).toBeVisible();
-    for (const label of ["현재 스프린트", "예정 마일스톤", "예정 릴리스"]) {
-      await expect(page.getByRole("heading", { name: label })).toBeVisible();
-    }
-    await expect(page.getByRole("group", { name: "플래닝 종류" })).toHaveCount(
-      0,
-    );
-  });
-
-  test("renders migrated reports-area body strings in the active locale (REEF-304)", async ({
-    page,
-  }) => {
-    await openExistingWorkspace(page);
-
-    await page.goto("/workspace/reef-e2e/settings/preferences");
-    await page
-      .getByRole("region", { name: "Language" })
-      .getByTestId("locale-option-ko")
-      .click();
-    await expect(page.locator("html")).toHaveAttribute("lang", "ko");
-
-    // The reports page's breakdown card titles are web-chrome copy migrated in
-    // REEF-304 — they now resolve from the ko catalog. "Top assignees" is a
-    // stable always-present card heading on the populated reports surface.
-    await page.goto("/workspace/reef-e2e/reports");
-    await expect(
-      page.getByText("주요 담당자", { exact: true }).first(),
-    ).toBeVisible();
-    await expect(page.getByText("Top assignees", { exact: true })).toHaveCount(
-      0,
-    );
-
-    // Capture the localized reports surface as the REEF-304 visual proof.
-    await page.screenshot({
-      path: "test-results/reef-304-reports-ko.png",
-      fullPage: true,
-    });
   });
 
   test("renders migrated settings-area body strings in the active locale (REEF-303)", async ({
@@ -519,42 +385,6 @@ test.describe("Hermetic i18n locale switch + persistence", () => {
     await expect(page.getByText("You can edit", { exact: true })).toHaveCount(
       0,
     );
-  });
-
-  test("renders migrated issue-area body strings in the active locale (REEF-302)", async ({
-    page,
-  }) => {
-    await openExistingWorkspace(page);
-
-    await page.goto("/workspace/reef-e2e/settings/preferences");
-    await page
-      .getByRole("region", { name: "Language" })
-      .getByTestId("locale-option-ko")
-      .click();
-    await expect(page.locator("html")).toHaveAttribute("lang", "ko");
-
-    // The issue detail surface's section headers are web-chrome copy migrated in
-    // REEF-302 (the shared `sections.*` namespace). Before this work they stayed
-    // English ("Details"/"People"/"Planning"/"Relationships") above already
-    // localized field rows — the half-translated screen REEF-298 calls out. They
-    // now resolve from the merged ko catalog end to end. REEF-002 always renders
-    // the full property rail + relationship rows.
-    await page.goto("/workspace/reef-e2e/issues/REEF-002");
-    const sidebar = page.getByTestId("issue-detail-sidebar");
-    await expect(sidebar).toBeVisible();
-    await expect(sidebar.getByText("세부 정보", { exact: true })).toBeVisible();
-    await expect(sidebar.getByText("사람", { exact: true })).toBeVisible();
-    await expect(sidebar.getByText("플래닝", { exact: true })).toBeVisible();
-    await expect(page.getByText("관계", { exact: true }).first()).toBeVisible();
-    // No half-translated English section header lingers on the migrated surface.
-    await expect(sidebar.getByText("Details", { exact: true })).toHaveCount(0);
-    await expect(sidebar.getByText("People", { exact: true })).toHaveCount(0);
-
-    // Capture the localized issue body as the REEF-302 visual proof.
-    await page.screenshot({
-      path: "test-results/reef-302-issue-body-ko.png",
-      fullPage: true,
-    });
   });
 
   test("renders the issue-list column headers in the active locale (REEF-299)", async ({

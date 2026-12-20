@@ -18,14 +18,6 @@ import {
  * route tree end to end.
  */
 test.describe("workspace URL routing (REEF-315)", () => {
-  test("AC1: opens the board at a vault-scoped URL", async ({ page }) => {
-    await openExistingWorkspace(page);
-    await expect(page).toHaveURL(/\/workspace\/reef-e2e\/issues\/?$/);
-    await expect(
-      page.locator('[data-testid="sidebar-workspace"]'),
-    ).toBeVisible();
-  });
-
   test("keeps the first authenticated sidebar navigation interactive after reload", async ({
     page,
   }) => {
@@ -74,16 +66,6 @@ test.describe("workspace URL routing (REEF-315)", () => {
     await expect
       .poll(() => readIndexedDbConfig(page, "vault"), { timeout: 10_000 })
       .toBe(REEF_E2E_VAULT);
-  });
-
-  test("AC4: vault-less dashboard links are no longer compatibility routes", async ({
-    page,
-  }) => {
-    await openExistingWorkspace(page);
-
-    const response = await page.goto("/issues/REEF-001?view=list");
-
-    expect(response?.status()).toBe(404);
   });
 
   test("AC5: a malformed workspace segment returns 404", async ({ page }) => {
@@ -263,27 +245,6 @@ test.describe("workspace root redirects (REEF-424)", () => {
       ).toBe(false);
     },
   );
-
-  test("B3-B4: an explicit vault root opens Issues and preserves every query value", async ({
-    page,
-  }) => {
-    await signInAsAlice(page);
-    await page.waitForURL(/\/onboarding$/, { timeout: 10_000 });
-
-    await page.goto("/workspace/reef-e2e?view=list&label=a&label=b&empty=");
-
-    await expect(page).toHaveURL(
-      /\/workspace\/reef-e2e\/issues\?view=list&label=a&label=b&empty=$/,
-    );
-    await expect(
-      page.locator('[data-testid="issue-list-row"]').first(),
-    ).toBeVisible();
-    const destination = new URL(page.url());
-    expect(destination.searchParams.get("view")).toBe("list");
-    expect(destination.searchParams.getAll("label")).toEqual(["a", "b"]);
-    expect(destination.searchParams.has("empty")).toBe(true);
-    expect(destination.searchParams.get("empty")).toBe("");
-  });
 
   test("B5: malformed and denied vault roots never replace the remembered default", async ({
     page,

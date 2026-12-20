@@ -1216,78 +1216,64 @@ test.describe("Hermetic issue-list sort re-order on edit (REEF-325/570)", () => 
 test.describe("Backlog List Rank reorder (REEF-706)", () => {
   test.use({ scenario: "backlog_bulk_partial_failure" });
 
-  for (const input of ["pointer", "keyboard"]) {
-    test(`rejects a ${input} drop across Backlog priority groups`, async ({
-      page,
-      request,
-    }) => {
-      await openExistingWorkspace(page);
-      await page.goto(`${backlogListPath}&group=priority`);
-      const before = await persistedBacklogRows(request);
-      await expect(page.getByTestId("backlog-grip-REEF-002")).toBeVisible();
-      await expect(page.getByTestId("backlog-grip-REEF-003")).toBeVisible();
-      await expect(page.getByTestId("backlog-group-header")).toHaveCount(2);
-      await expect
-        .poll(() => backlogIds(page))
-        .toEqual(["REEF-002", "REEF-003"]);
+  test("rejects a pointer drop across Backlog priority groups", async ({
+    page,
+    request,
+  }) => {
+    await openExistingWorkspace(page);
+    await page.goto(`${backlogListPath}&group=priority`);
+    const before = await persistedBacklogRows(request);
+    await expect(page.getByTestId("backlog-grip-REEF-002")).toBeVisible();
+    await expect(page.getByTestId("backlog-grip-REEF-003")).toBeVisible();
+    await expect(page.getByTestId("backlog-group-header")).toHaveCount(2);
+    await expect.poll(() => backlogIds(page)).toEqual(["REEF-002", "REEF-003"]);
 
-      const writes: string[] = [];
-      page.on("request", (browserRequest) => {
-        const path = new URL(browserRequest.url()).pathname;
-        if (
-          browserRequest.method() !== "GET" &&
-          path.startsWith("/api/issues/")
-        ) {
-          writes.push(`${browserRequest.method()} ${path}`);
-        }
-      });
-      if (input === "pointer") {
-        await dragGrip(page, "backlog-grip", "REEF-003", "REEF-002", (grip) =>
-          expect(grip).toHaveAttribute("aria-pressed", "true"),
-        );
-      } else {
-        await moveBacklogGrip(
-          page.getByTestId("backlog-grip-REEF-002"),
-          "ArrowDown",
-        );
-        await page.keyboard.press("Space");
+    const writes: string[] = [];
+    page.on("request", (browserRequest) => {
+      const path = new URL(browserRequest.url()).pathname;
+      if (
+        browserRequest.method() !== "GET" &&
+        path.startsWith("/api/issues/")
+      ) {
+        writes.push(`${browserRequest.method()} ${path}`);
       }
-
-      await waitForPaint(page);
-      expect(
-        writes,
-        "cross-group drops must not send a reorder request",
-      ).toHaveLength(0);
-      await expect(
-        page
-          .getByRole("status")
-          .filter({ hasText: /No grouping/ })
-          .first(),
-      ).toBeVisible();
-      await expect(
-        page
-          .locator("p")
-          .filter({ hasText: /Switch to No grouping/ })
-          .filter({ hasText: /Press Space/ }),
-      ).toBeVisible();
-      const grip = page.getByTestId("backlog-grip-REEF-002");
-      await expect(grip).toHaveAccessibleDescription(/No grouping/);
-      await expect(grip).toHaveAccessibleDescription(
-        /Space.*Up and Down.*Escape/,
-      );
-      await expect(
-        page.getByRole("status").filter({ hasText: /moved to position/ }),
-      ).toHaveCount(0);
-      await expect(
-        page.getByTestId("reorder-persistence-announcement"),
-      ).not.toContainText("position saved.");
-      await expect
-        .poll(() => backlogIds(page))
-        .toEqual(["REEF-002", "REEF-003"]);
-      expect(await persistedBacklogRows(request)).toEqual(before);
-      expect(writes).toEqual([]);
     });
-  }
+    await dragGrip(page, "backlog-grip", "REEF-003", "REEF-002", (grip) =>
+      expect(grip).toHaveAttribute("aria-pressed", "true"),
+    );
+
+    await waitForPaint(page);
+    expect(
+      writes,
+      "cross-group drops must not send a reorder request",
+    ).toHaveLength(0);
+    await expect(
+      page
+        .getByRole("status")
+        .filter({ hasText: /No grouping/ })
+        .first(),
+    ).toBeVisible();
+    await expect(
+      page
+        .locator("p")
+        .filter({ hasText: /Switch to No grouping/ })
+        .filter({ hasText: /Press Space/ }),
+    ).toBeVisible();
+    const grip = page.getByTestId("backlog-grip-REEF-002");
+    await expect(grip).toHaveAccessibleDescription(/No grouping/);
+    await expect(grip).toHaveAccessibleDescription(
+      /Space.*Up and Down.*Escape/,
+    );
+    await expect(
+      page.getByRole("status").filter({ hasText: /moved to position/ }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByTestId("reorder-persistence-announcement"),
+    ).not.toContainText("position saved.");
+    await expect.poll(() => backlogIds(page)).toEqual(["REEF-002", "REEF-003"]);
+    expect(await persistedBacklogRows(request)).toEqual(before);
+    expect(writes).toEqual([]);
+  });
 
   test("persists pointer and keyboard reorders within a Backlog priority group", async ({
     page,

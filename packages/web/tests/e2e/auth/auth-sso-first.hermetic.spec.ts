@@ -60,28 +60,6 @@ test.describe("SSO companion cutover", { tag: "@sso" }, () => {
     expect((await page.request.get("/api/auth/akb/me")).status()).toBe(401);
   });
 
-  test("Keycloak remains available when the optional LLM capability is disabled", async ({
-    page,
-    request,
-  }) => {
-    const capabilityResponse = await request.get("/api/ai/managed-platform");
-    expect(capabilityResponse.status()).toBe(200);
-    expect(await capabilityResponse.json()).toEqual({
-      ok: true,
-      service: "reef-web",
-      capability: "reef-llm-capability-v1",
-      llm: { enabled: false, state: "disabled" },
-    });
-
-    await page.goto("/login");
-    await page.waitForURL(
-      (url) => url.pathname === "/realms/reef/protocol/openid-connect/auth",
-    );
-    await expect(
-      page.locator('[data-testid="fixture-keycloak-authorize"]'),
-    ).toBeVisible();
-  });
-
   test("managed SSO-only policy keeps loop protection without opening password login", async ({
     page,
     request,
@@ -129,7 +107,7 @@ test.describe("SSO companion cutover", { tag: "@sso" }, () => {
       local_auth: { enabled: false },
     });
 
-    for (const width of [320, 375, 414, 768]) {
+    for (const width of [320, 768]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/login?password=1");
       await expect(

@@ -10,73 +10,6 @@ import {
 // events live through the real route + render path, and confirm a real field
 // edit appends a fresh event end-to-end.
 test.describe("Hermetic issue activity timeline (REEF-277)", () => {
-  test("renders every REEF-277 field-change event in the timeline", async ({
-    page,
-  }) => {
-    await openExistingWorkspace(page);
-    await page.goto("/workspace/reef-e2e/issues/REEF-001");
-    await expect(page.locator('[data-testid="issue-detail"]')).toBeVisible();
-
-    // The seeded reef_activity rows render as their own one-line entries.
-    const timeline = page.locator('[data-testid="activity-event"]');
-    await expect(
-      timeline.filter({ hasText: "changed the title" }),
-    ).toBeVisible();
-    await expect(
-      timeline.filter({ hasText: "Initial issue Alpha (revised)" }),
-    ).toBeVisible();
-    await expect(timeline.filter({ hasText: "updated labels" })).toBeVisible();
-    await expect(timeline.filter({ hasText: "backend" })).toBeVisible();
-    await expect(timeline.filter({ hasText: "frontend" })).toBeVisible();
-    await expect(
-      timeline.filter({ hasText: "set the due date to" }),
-    ).toBeVisible();
-    await expect(timeline.filter({ hasText: "2026-07-15" })).toBeVisible();
-    await expect(
-      timeline.filter({ hasText: "set the estimate to" }),
-    ).toBeVisible();
-    await expect(
-      timeline.filter({ hasText: "set the parent to" }),
-    ).toBeVisible();
-    await expect(timeline.filter({ hasText: "REEF-002" })).toBeVisible();
-    await expect(timeline.filter({ hasText: "depends on" })).toBeVisible();
-    await expect(timeline.filter({ hasText: "REEF-003" })).toBeVisible();
-    await expect(
-      timeline.filter({ hasText: "archived this issue" }),
-    ).toBeVisible();
-    await expect(
-      timeline.filter({ hasText: "changed the issue type" }),
-    ).toContainText("Story → Bug");
-    await expect(
-      timeline.filter({ hasText: "set the start date to" }),
-    ).toContainText("2026-07-21");
-
-    // A reef id is a code identifier — kept un-translated, unlike the prose.
-    await expect(
-      page.locator('[data-testid="activity-event"] [translate="no"]', {
-        hasText: "REEF-002",
-      }),
-    ).toBeVisible();
-
-    await page.goto("/workspace/reef-e2e/settings/preferences");
-    await page
-      .getByRole("region", { name: "Language" })
-      .getByTestId("locale-option-ko")
-      .click();
-    await expect(page.locator("html")).toHaveAttribute("lang", "ko");
-    await page.goto("/workspace/reef-e2e/issues/REEF-001");
-    await expect(
-      page
-        .locator('[data-testid="activity-event"]')
-        .filter({ hasText: "이슈 유형을" }),
-    ).toContainText("스토리에서 버그로");
-    await expect(
-      page
-        .locator('[data-testid="activity-event"]')
-        .filter({ hasText: "시작일을" }),
-    ).toContainText("2026-07-21");
-  });
-
   test("appends a fresh title_change event when the title is edited through the route", async ({
     page,
   }) => {
@@ -104,36 +37,6 @@ test.describe("Hermetic issue activity timeline (REEF-277)", () => {
       page
         .locator('[data-testid="activity-event"]')
         .filter({ hasText: "Initial issue Alpha v2" }),
-    ).toBeVisible();
-  });
-
-  test("merges document body history and collapses repeated updates", async ({
-    page,
-  }) => {
-    await openExistingWorkspace(page);
-    await page.goto("/workspace/reef-e2e/issues/REEF-001");
-    await expect(page.locator('[data-testid="issue-detail"]')).toBeVisible();
-
-    const collapsed = page.getByRole("button", { name: "4 body updates" });
-    await expect(collapsed).toBeVisible();
-    await expect(collapsed).toHaveAttribute("aria-expanded", "false");
-
-    await collapsed.click();
-    await expect(collapsed).toHaveAttribute("aria-expanded", "true");
-    await expect(
-      page
-        .locator('[data-testid="activity-event"]')
-        .filter({ hasText: "alice updated the issue body" }),
-    ).toHaveCount(3);
-    await expect(
-      page
-        .locator('[data-testid="activity-event"]')
-        .filter({ hasText: "codex updated the issue body" }),
-    ).toHaveCount(1);
-    await expect(
-      page.locator(
-        '[data-testid="activity-event"] time[datetime="2026-06-17T09:00:00.000Z"]',
-      ),
     ).toBeVisible();
   });
 

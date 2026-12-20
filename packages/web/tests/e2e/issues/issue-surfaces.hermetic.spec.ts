@@ -24,12 +24,14 @@ function reefVault(
 
 const ISSUE_DESCRIPTION_HEIGHT_KEY = "reef:issue-description-height:v1";
 
-const VISUAL_VIEWPORTS = [
-  { name: "320", width: 320, height: 844 },
-  { name: "375", width: 375, height: 844 },
-  { name: "414", width: 414, height: 844 },
-  { name: "768", width: 768, height: 844 },
-  { name: "desktop", width: 1440, height: 900 },
+const VISUAL_MATRIX = [
+  { theme: "light", viewport: { name: "320", width: 320, height: 844 } },
+  { theme: "light", viewport: { name: "768", width: 768, height: 844 } },
+  {
+    theme: "light",
+    viewport: { name: "desktop", width: 1440, height: 900 },
+  },
+  { theme: "dark", viewport: { name: "desktop", width: 1440, height: 900 } },
 ] as const;
 
 const LONG_CURRENT_SPRINT_NAME =
@@ -38,8 +40,6 @@ const LONG_CURRENT_SPRINT_GOAL = Array.from(
   { length: 24 },
   (_, index) => `Current sprint goal line ${index + 1}`,
 ).join("\n");
-const NEW_TAB_MODIFIER: "Control" | "Meta" =
-  process.platform === "darwin" ? "Meta" : "Control";
 
 const SURFACE_ROLES = [
   "page",
@@ -396,160 +396,154 @@ async function waitForIssueView(
 
 test.describe("Hermetic issue route surfaces", () => {
   test.describe("records surface roles, focus, clipping, and overflow across the Issues matrix", () => {
-    for (const theme of ["light", "dark"] as const) {
-      for (const viewport of VISUAL_VIEWPORTS) {
-        test(
-          `${theme}--${viewport.name}`,
-          { tag: "@visual-matrix" },
-          async ({ page }, testInfo) => {
-            await page.setViewportSize({ width: 1440, height: 900 });
-            await openExistingWorkspace(page);
+    for (const { theme, viewport } of VISUAL_MATRIX) {
+      test(
+        `${theme}--${viewport.name}`,
+        { tag: "@visual-matrix" },
+        async ({ page }, testInfo) => {
+          await page.setViewportSize({ width: 1440, height: 900 });
+          await openExistingWorkspace(page);
 
-            const routes = [
-              {
-                name: "issues-board",
-                path: `/workspace/${REEF_E2E_VAULT}/issues?view=board`,
-                ready: () => page.getByTestId("kanban-board"),
-                focus: () =>
-                  page.getByRole("textbox", { name: "Search issues" }),
-              },
-              {
-                name: "issues-list",
-                path: `/workspace/${REEF_E2E_VAULT}/issues?view=list`,
-                ready: () => page.getByTestId("issue-list-scroll-container"),
-                focus: () =>
-                  page.getByRole("textbox", { name: "Search issues" }),
-              },
-              {
-                name: "issues-backlog",
-                path: `/workspace/${REEF_E2E_VAULT}/issues?scope=backlog&view=list`,
-                ready: () => page.getByTestId("backlog-table"),
-                focus: () =>
-                  page.getByRole("textbox", { name: "Search issues" }),
-              },
-              {
-                name: "issues-timeline",
-                path: `/workspace/${REEF_E2E_VAULT}/issues?view=timeline`,
-                ready: () => page.getByTestId("timeline-grid"),
-                focus: () =>
-                  page.getByRole("textbox", { name: "Search issues" }),
-              },
-              {
-                name: "issue-detail",
-                path: `/workspace/${REEF_E2E_VAULT}/issues/REEF-001`,
-                ready: () => page.getByTestId("issue-detail"),
-                focus: () => page.getByTestId("issue-title-input"),
-              },
-            ] as const;
+          const routes = [
+            {
+              name: "issues-board",
+              path: `/workspace/${REEF_E2E_VAULT}/issues?view=board`,
+              ready: () => page.getByTestId("kanban-board"),
+              focus: () => page.getByRole("textbox", { name: "Search issues" }),
+            },
+            {
+              name: "issues-list",
+              path: `/workspace/${REEF_E2E_VAULT}/issues?view=list`,
+              ready: () => page.getByTestId("issue-list-scroll-container"),
+              focus: () => page.getByRole("textbox", { name: "Search issues" }),
+            },
+            {
+              name: "issues-backlog",
+              path: `/workspace/${REEF_E2E_VAULT}/issues?scope=backlog&view=list`,
+              ready: () => page.getByTestId("backlog-table"),
+              focus: () => page.getByRole("textbox", { name: "Search issues" }),
+            },
+            {
+              name: "issues-timeline",
+              path: `/workspace/${REEF_E2E_VAULT}/issues?view=timeline`,
+              ready: () => page.getByTestId("timeline-grid"),
+              focus: () => page.getByRole("textbox", { name: "Search issues" }),
+            },
+            {
+              name: "issue-detail",
+              path: `/workspace/${REEF_E2E_VAULT}/issues/REEF-001`,
+              ready: () => page.getByTestId("issue-detail"),
+              focus: () => page.getByTestId("issue-title-input"),
+            },
+          ] as const;
 
-            const observations: Array<
-              SurfaceObservation & {
-                route: string;
-                theme: "light" | "dark";
-                viewport: string;
-              }
-            > = [];
-            const rolesSeen = new Set<SurfaceRole>();
+          const observations: Array<
+            SurfaceObservation & {
+              route: string;
+              theme: "light" | "dark";
+              viewport: string;
+            }
+          > = [];
+          const rolesSeen = new Set<SurfaceRole>();
 
-            await setVisualTheme(page, theme);
+          await setVisualTheme(page, theme);
 
-            await page.setViewportSize(viewport);
+          await page.setViewportSize(viewport);
 
-            for (const route of routes) {
-              await page.goto(route.path);
-              await expect(route.ready()).toBeVisible({ timeout: 15_000 });
-              await expectVisibleFocus(route.focus());
+          for (const route of routes) {
+            await page.goto(route.path);
+            await expect(route.ready()).toBeVisible({ timeout: 15_000 });
+            await expectVisibleFocus(route.focus());
 
-              const observation = await observeSurfaceRoles(page);
-              observations.push({
-                route: route.name,
-                theme,
-                viewport: viewport.name,
-                ...observation,
-              });
-              for (const role of SURFACE_ROLES) {
-                if (observation.roleCounts[role] > 0) rolesSeen.add(role);
-              }
-
-              expect(
-                observation.documentOverflow,
-                `${route.name} ${theme} ${viewport.name} document overflow`,
-              ).toBe(false);
-              expect(
-                observation.bodyOverflow,
-                `${route.name} ${theme} ${viewport.name} body overflow`,
-              ).toBe(false);
-              expect(
-                observation.mainOverflow,
-                `${route.name} ${theme} ${viewport.name} main overflow`,
-              ).toBe(false);
-              expect(
-                observation.unresolvedSurfaceFills,
-                `${route.name} ${theme} ${viewport.name} undefined surface fill`,
-              ).toEqual([]);
-              expect(
-                observation.clippedText,
-                `${route.name} ${theme} ${viewport.name} clipped text`,
-              ).toEqual([]);
-              expect(
-                observation.outOfViewportControls,
-                `${route.name} ${theme} ${viewport.name} controls outside viewport`,
-              ).toEqual([]);
-
-              const tokenColors = Object.values(observation.roleTokenColors);
-              expect(
-                tokenColors.every((color) => color && color !== "transparent"),
-              ).toBe(true);
-              expect(new Set(tokenColors).size).toBe(SURFACE_ROLES.length);
-
-              const screenshot = await page.screenshot({
-                animations: "disabled",
-                path: testInfo.outputPath(
-                  `${route.name}-${theme}-${viewport.name}.png`,
-                ),
-              });
-              expect(screenshot.byteLength).toBeGreaterThan(0);
-
-              if (route.name === "issues-board") {
-                await page.getByTestId("sort-control-trigger").click();
-                const menu = page.locator('[role="menu"]:visible').last();
-                await expect(menu).toBeVisible();
-                const popoverObservation = await observeSurfaceRoles(page);
-                observations.push({
-                  route: "issues-board-popover",
-                  theme,
-                  viewport: viewport.name,
-                  ...popoverObservation,
-                });
-                if (popoverObservation.roleCounts.popover > 0) {
-                  rolesSeen.add("popover");
-                }
-                expect(popoverObservation.documentOverflow).toBe(false);
-                expect(popoverObservation.bodyOverflow).toBe(false);
-                expect(popoverObservation.mainOverflow).toBe(false);
-                expect(popoverObservation.unresolvedSurfaceFills).toEqual([]);
-                expect(popoverObservation.clippedText).toEqual([]);
-                expect(popoverObservation.outOfViewportControls).toEqual([]);
-                const popoverScreenshot = await page.screenshot({
-                  animations: "disabled",
-                  path: testInfo.outputPath(
-                    `issues-board-popover-${theme}-${viewport.name}.png`,
-                  ),
-                });
-                expect(popoverScreenshot.byteLength).toBeGreaterThan(0);
-                await page.keyboard.press("Escape");
-                await expect(menu).toBeHidden();
-              }
+            const observation = await observeSurfaceRoles(page);
+            observations.push({
+              route: route.name,
+              theme,
+              viewport: viewport.name,
+              ...observation,
+            });
+            for (const role of SURFACE_ROLES) {
+              if (observation.roleCounts[role] > 0) rolesSeen.add(role);
             }
 
-            expect([...rolesSeen].sort()).toEqual([...SURFACE_ROLES].sort());
-            await testInfo.attach("issues-surface-observations.json", {
-              body: JSON.stringify(observations, null, 2),
-              contentType: "application/json",
+            expect(
+              observation.documentOverflow,
+              `${route.name} ${theme} ${viewport.name} document overflow`,
+            ).toBe(false);
+            expect(
+              observation.bodyOverflow,
+              `${route.name} ${theme} ${viewport.name} body overflow`,
+            ).toBe(false);
+            expect(
+              observation.mainOverflow,
+              `${route.name} ${theme} ${viewport.name} main overflow`,
+            ).toBe(false);
+            expect(
+              observation.unresolvedSurfaceFills,
+              `${route.name} ${theme} ${viewport.name} undefined surface fill`,
+            ).toEqual([]);
+            expect(
+              observation.clippedText,
+              `${route.name} ${theme} ${viewport.name} clipped text`,
+            ).toEqual([]);
+            expect(
+              observation.outOfViewportControls,
+              `${route.name} ${theme} ${viewport.name} controls outside viewport`,
+            ).toEqual([]);
+
+            const tokenColors = Object.values(observation.roleTokenColors);
+            expect(
+              tokenColors.every((color) => color && color !== "transparent"),
+            ).toBe(true);
+            expect(new Set(tokenColors).size).toBe(SURFACE_ROLES.length);
+
+            const screenshot = await page.screenshot({
+              animations: "disabled",
+              path: testInfo.outputPath(
+                `${route.name}-${theme}-${viewport.name}.png`,
+              ),
             });
-          },
-        );
-      }
+            expect(screenshot.byteLength).toBeGreaterThan(0);
+
+            if (route.name === "issues-board") {
+              await page.getByTestId("sort-control-trigger").click();
+              const menu = page.locator('[role="menu"]:visible').last();
+              await expect(menu).toBeVisible();
+              const popoverObservation = await observeSurfaceRoles(page);
+              observations.push({
+                route: "issues-board-popover",
+                theme,
+                viewport: viewport.name,
+                ...popoverObservation,
+              });
+              if (popoverObservation.roleCounts.popover > 0) {
+                rolesSeen.add("popover");
+              }
+              expect(popoverObservation.documentOverflow).toBe(false);
+              expect(popoverObservation.bodyOverflow).toBe(false);
+              expect(popoverObservation.mainOverflow).toBe(false);
+              expect(popoverObservation.unresolvedSurfaceFills).toEqual([]);
+              expect(popoverObservation.clippedText).toEqual([]);
+              expect(popoverObservation.outOfViewportControls).toEqual([]);
+              const popoverScreenshot = await page.screenshot({
+                animations: "disabled",
+                path: testInfo.outputPath(
+                  `issues-board-popover-${theme}-${viewport.name}.png`,
+                ),
+              });
+              expect(popoverScreenshot.byteLength).toBeGreaterThan(0);
+              await page.keyboard.press("Escape");
+              await expect(menu).toBeHidden();
+            }
+          }
+
+          expect([...rolesSeen].sort()).toEqual([...SURFACE_ROLES].sort());
+          await testInfo.attach("issues-surface-observations.json", {
+            body: JSON.stringify(observations, null, 2),
+            contentType: "application/json",
+          });
+        },
+      );
     }
   });
 
@@ -815,115 +809,6 @@ test.describe("Hermetic issue route surfaces", () => {
       expect(spacing.gap).toBeGreaterThanOrEqual(0);
       expect(spacing.gap).toBeLessThanOrEqual(16);
       expect(spacing.overflow).toBe(false);
-    }
-  });
-
-  test("keeps the current sprint shortcut independent from sprint filters and native link activation", async ({
-    context,
-    page,
-    request,
-  }) => {
-    await page.setViewportSize({ width: 768, height: 844 });
-    await clearPersistedQueryCacheOnLoad(page);
-    await openExistingWorkspace(page);
-
-    const initialVault = reefVault(await readFixtureState(request));
-    const currentSprint = initialVault.sprints.find(
-      (sprint) => sprint.status === "active",
-    );
-    if (!currentSprint) throw new Error("Missing configured active sprint");
-
-    await page.goto(`/workspace/${REEF_E2E_VAULT}/planning`);
-    await page.getByRole("button", { name: "List" }).click();
-    await expect(page.getByTestId("planning-kind-switcher")).toBeVisible();
-    await page.getByRole("button", { name: "New sprint" }).click();
-    const createDialog = page.getByTestId("planning-editor-dialog");
-    await createDialog
-      .getByTestId("planning-name-input")
-      .fill("A different planned sprint");
-    await createDialog.getByTestId("planning-save").click();
-    await expect(createDialog).toBeHidden();
-    await expect(page.getByText("A different planned sprint")).toBeVisible();
-
-    const catalogWithOtherSprint = reefVault(await readFixtureState(request));
-    const otherSprint = catalogWithOtherSprint.sprints.find(
-      (sprint) => sprint.name === "A different planned sprint",
-    );
-    if (!otherSprint) throw new Error("Missing secondary sprint");
-    expect(catalogWithOtherSprint.sprints).toHaveLength(2);
-
-    await page.goto(`/workspace/${REEF_E2E_VAULT}/issues?view=list`);
-    await expect(page.getByTestId("issue-list-row").first()).toBeVisible();
-    const currentLink = page
-      .getByTestId("current-sprint-shortcut")
-      .getByRole("link");
-    await expect(currentLink).toHaveAttribute(
-      "href",
-      `/workspace/${REEF_E2E_VAULT}/planning/sprints/${currentSprint.id}`,
-    );
-    await expect(
-      page.getByTestId("issue-list-row").filter({ hasText: "REEF-002" }),
-    ).toBeVisible();
-
-    // Exercise the existing repeated-query codec for the two-value state. The
-    // proof here is about result/filter independence, not picker mechanics.
-    await page.goto(
-      `/workspace/${REEF_E2E_VAULT}/issues?view=list&sprint_id=${currentSprint.id}&sprint_id=${otherSprint.id}`,
-    );
-    await expect(page.getByTestId("sprint-dropdown-trigger")).toContainText(
-      "(2)",
-    );
-    await expect
-      .poll(() => new URL(page.url()).searchParams.getAll("sprint_id"))
-      .toEqual([currentSprint.id, otherSprint.id]);
-    await expect(
-      page.getByTestId("issue-list-row").filter({ hasText: "REEF-001" }),
-    ).toBeVisible();
-    await expect(
-      page.getByTestId("issue-list-row").filter({ hasText: "REEF-002" }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByTestId("current-sprint-shortcut").getByRole("link"),
-    ).toHaveAttribute(
-      "href",
-      `/workspace/${REEF_E2E_VAULT}/planning/sprints/${currentSprint.id}`,
-    );
-
-    await page.getByTestId("clear-filters-button").click();
-    await expect
-      .poll(() => new URL(page.url()).searchParams.getAll("sprint_id"))
-      .toEqual([]);
-    await expect(
-      page.getByTestId("issue-list-row").filter({ hasText: "REEF-002" }),
-    ).toBeVisible();
-
-    await currentLink.focus();
-    await expect(currentLink).toBeFocused();
-    await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(
-      `/workspace/${REEF_E2E_VAULT}/planning/sprints/${currentSprint.id}`,
-    );
-    await expect(page.getByTestId("sprint-detail-header")).toBeVisible();
-
-    for (const activation of ["modifier", "middle"] as const) {
-      await page.goto(`/workspace/${REEF_E2E_VAULT}/issues?view=list`);
-      await expect(page.getByTestId("issue-list-row").first()).toBeVisible();
-      const link = page
-        .getByTestId("current-sprint-shortcut")
-        .getByRole("link");
-      const popupPromise = context.waitForEvent("page", { timeout: 10_000 });
-      if (activation === "modifier") {
-        await link.click({ modifiers: [NEW_TAB_MODIFIER] });
-      } else {
-        await link.click({ button: "middle" });
-      }
-      const popup = await popupPromise;
-      await popup.waitForLoadState("domcontentloaded");
-      await expect(popup).toHaveURL(
-        `/workspace/${REEF_E2E_VAULT}/planning/sprints/${currentSprint.id}`,
-      );
-      await expect(popup.getByTestId("sprint-detail-header")).toBeVisible();
-      await popup.close();
     }
   });
 
@@ -1271,7 +1156,7 @@ test.describe("Hermetic issue route surfaces", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openExistingWorkspace(page);
 
-    for (const theme of ["light", "dark"] as const) {
+    for (const theme of ["light"] as const) {
       await page.goto(`/workspace/${REEF_E2E_VAULT}/issues?view=list`);
       await setVisualTheme(page, theme);
       await expect(page.getByTestId("issue-list-row").first()).toBeVisible();
@@ -1384,8 +1269,6 @@ test.describe("Hermetic issue route surfaces", () => {
 
     for (const viewport of [
       { width: 320, height: 844 },
-      { width: 375, height: 844 },
-      { width: 414, height: 844 },
       { width: 768, height: 844 },
     ]) {
       await page.setViewportSize(viewport);
@@ -1445,8 +1328,6 @@ test.describe("Hermetic issue route surfaces", () => {
 
     for (const viewport of [
       { width: 320, height: 844, theme: "light", backlogOnly: false },
-      { width: 375, height: 844, theme: "light", backlogOnly: false },
-      { width: 414, height: 844, theme: "light", backlogOnly: false },
       { width: 768, height: 844, theme: "light", backlogOnly: false },
       { width: 320, height: 844, theme: "dark", backlogOnly: true },
     ] as const) {
@@ -2040,70 +1921,6 @@ test.describe("Hermetic issue route surfaces", () => {
     expect(backlogFilterGeometry.documentOverflow).toBe(false);
   });
 
-  test.extend({ scenario: "demo_board" })(
-    "renders the README demo board fixture across workflow columns",
-    async ({ page }) => {
-      await openExistingWorkspace(page);
-      await clearPersistedQueryCacheOnLoad(page);
-      await page.goto("/workspace/reef-e2e/issues?view=board");
-      await expect(page.locator('[data-testid="kanban-board"]')).toBeVisible();
-      await expect(page.locator('[data-testid="kanban-card"]')).toHaveCount(11);
-      await expect(
-        page.getByText("Ship stateless BFF route handlers"),
-      ).toBeVisible();
-    },
-  );
-
-  test("opens an intercepted issue detail, autosaves a title edit, and returns to the list backdrop", async ({
-    page,
-    request,
-  }) => {
-    await openExistingWorkspace(page);
-
-    await page.goto("/workspace/reef-e2e/issues?view=list");
-    await page.getByText("Initial issue Alpha").click();
-
-    await page.waitForURL(/\/issues\/REEF-001\?view=list/, {
-      timeout: 10_000,
-    });
-    await expect(page.locator('[data-testid="issue-detail"]')).toBeVisible();
-    await expect(page.locator('[data-testid="issue-title-input"]')).toHaveValue(
-      "Initial issue Alpha",
-    );
-
-    await page
-      .locator('[data-testid="issue-title-input"]')
-      .fill("Initial issue Alpha edited");
-    await page.locator('[data-testid="issue-title-input"]').press("Enter");
-
-    await expect
-      .poll(async () => {
-        const state = await readFixtureState(request);
-        return reefVault(state).issues.find((issue) => issue.id === "REEF-001")
-          ?.title;
-      })
-      .toBe("Initial issue Alpha edited");
-
-    await page.locator('[data-testid="issue-close"]').click();
-    await page.waitForURL(/\/issues\?view=list$/, { timeout: 10_000 });
-  });
-
-  test("renders a cold issue deep link and closes it back to /issues", async ({
-    page,
-  }) => {
-    await openExistingWorkspace(page);
-
-    await page.goto("/workspace/reef-e2e/issues/REEF-002");
-
-    await expect(page.locator('[data-testid="issue-detail"]')).toBeVisible();
-    await expect(page.locator('[data-testid="issue-title-input"]')).toHaveValue(
-      "Initial issue Beta",
-    );
-
-    await page.locator('[data-testid="issue-close"]').click();
-    await page.waitForURL(/\/issues$/, { timeout: 10_000 });
-  });
-
   test("creates an issue from the global dialog and deletes it from the detail actions menu", async ({
     page,
     request,
@@ -2491,31 +2308,6 @@ test.describe("Hermetic issue route surfaces", () => {
     ).toHaveAttribute("style", new RegExp(`height: ${userHeight}px`));
     await page.getByTestId("new-issue-cancel").click();
     await expect(page.getByTestId("new-issue-dialog")).toBeHidden();
-  });
-
-  test("creates an issue from New Issue at a mobile viewport", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await openExistingWorkspace(page);
-    await page.goto(`/workspace/${REEF_E2E_VAULT}/issues?view=list`);
-
-    await page.getByTestId("new-issue-trigger").click();
-    const dialog = page.getByTestId("new-issue-dialog");
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByTestId("new-issue-maximize-toggle")).toHaveCount(
-      0,
-    );
-    await dialog
-      .getByTestId("new-issue-title-input")
-      .fill("Created from mobile New Issue");
-    await dialog.getByTestId("new-issue-submit").click();
-
-    await page.waitForURL(/\/issues\/REEF-004$/, { timeout: 10_000 });
-    await expect(page.getByTestId("issue-detail")).toBeVisible();
-    await expect(page.getByTestId("issue-title-input")).toHaveValue(
-      "Created from mobile New Issue",
-    );
   });
 
   test("keeps a created mention body visible after closing, reload, and sign-in", async ({

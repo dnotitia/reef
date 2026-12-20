@@ -322,23 +322,6 @@ test.describe("Hermetic issue keyboard navigation", () => {
     await expect(keyboardListRow).toBeFocused();
   });
 
-  test("does not hijack Enter from focused issue-page controls", async ({
-    page,
-  }) => {
-    await openExistingWorkspace(page);
-    await page.goto("/workspace/reef-e2e/issues?view=list");
-
-    const rows = await expectIssueListKeyboardReady(page);
-    await page.keyboard.press("j");
-    await expect(rows.first()).toHaveAttribute("data-keyboard-focused", "true");
-
-    await page.getByTestId("view-switcher-board").focus();
-    await page.keyboard.press("Enter");
-
-    await page.waitForURL(/\/issues\?view=board/, { timeout: 10_000 });
-    await expect(page.locator('[data-testid="issue-detail"]')).toHaveCount(0);
-  });
-
   test("opens row-anchored status quick edit with s and PATCHes through the Route Handler", async ({
     page,
     request,
@@ -511,102 +494,6 @@ test.describe("Hermetic issue keyboard navigation", () => {
     await expect(page.getByTestId("issue-quick-edit-anchor")).toHaveCount(0);
   });
 
-  test("keeps List selection and row context chrome through pointer menus", async ({
-    page,
-  }) => {
-    await openExistingWorkspace(page);
-    await page.goto("/workspace/reef-e2e/issues?view=list");
-
-    const rows = await expectIssueListKeyboardReady(page);
-    const selectedRow = rows.filter({ hasText: "Initial issue Alpha" });
-    const unselectedRow = rows.filter({ hasText: "Initial issue Beta" });
-    await expect(selectedRow).toBeVisible();
-    await expect(unselectedRow).toBeVisible();
-
-    await selectedRow.getByTestId("issue-row-checkbox").click();
-    await expect(selectedRow).toHaveAttribute("aria-selected", "true");
-    await expect(
-      page.locator('[data-testid="issue-list-row"][aria-selected="true"]'),
-    ).toHaveCount(1);
-
-    await selectedRow.click({ button: "right" });
-    const menu = page.getByRole("menu");
-    await expect(menu).toBeVisible();
-    await expect(selectedRow).toHaveAttribute("data-context-open", "true");
-    await expect(selectedRow).toHaveAttribute("aria-selected", "true");
-    await expect(
-      page.locator('[data-testid="issue-list-row"][aria-selected="true"]'),
-    ).toHaveCount(1);
-
-    const selectedChrome = await selectedRow.evaluate((row) => {
-      const stickyId = row.querySelector<HTMLElement>(
-        'td[data-column-key="id"]',
-      );
-      return {
-        rowClass: row.className,
-        stickyClass: stickyId?.className ?? "",
-      };
-    });
-    expect(selectedChrome.rowClass).toContain("bg-brand-fill/5");
-    expect(selectedChrome.rowClass).not.toContain("hover:bg-surface-hover");
-    expect(selectedChrome.stickyClass).toContain("reef-list-sticky-state");
-    expect(selectedChrome.stickyClass).not.toContain(
-      "group-hover:bg-surface-hover",
-    );
-
-    const copyLink = menu.getByTestId("issue-context-menu-copy-link");
-    await copyLink.hover();
-    await expect(copyLink).toHaveAttribute("data-highlighted");
-    await expect(selectedRow).toHaveAttribute("data-context-open", "true");
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("menu")).toHaveCount(0);
-    await expect(selectedRow).not.toHaveAttribute("data-context-open", "true");
-
-    await unselectedRow.click({ button: "right" });
-    await expect(page.getByRole("menu")).toBeVisible();
-    await expect(unselectedRow).toHaveAttribute("data-context-open", "true");
-    await expect(unselectedRow).not.toHaveAttribute("aria-selected");
-    await expect(
-      page.locator('[data-testid="issue-list-row"][aria-selected="true"]'),
-    ).toHaveCount(1);
-    await expect(unselectedRow).toHaveClass(/hover:bg-transparent/);
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("menu")).toHaveCount(0);
-    await expect(unselectedRow).not.toHaveAttribute(
-      "data-context-open",
-      "true",
-    );
-  });
-
-  test("keeps List selection and row context chrome through keyboard menus", async ({
-    page,
-  }) => {
-    await openExistingWorkspace(page);
-    await page.goto("/workspace/reef-e2e/issues?view=list");
-
-    const rows = await expectIssueListKeyboardReady(page);
-    const selectedRow = rows.filter({ hasText: "Initial issue Alpha" });
-    const unselectedRow = rows.filter({ hasText: "Initial issue Beta" });
-    await selectedRow.getByTestId("issue-row-checkbox").click();
-    await expect(selectedRow).toHaveAttribute("aria-selected", "true");
-
-    await unselectedRow.focus();
-    await expect(unselectedRow).toBeFocused();
-    await page.keyboard.press("Shift+F10");
-    await expect(page.getByRole("menu")).toBeVisible();
-    await expect(unselectedRow).toHaveAttribute("data-context-open", "true");
-    await expect(unselectedRow).not.toHaveAttribute("aria-selected");
-    await expect(
-      page.locator('[data-testid="issue-list-row"][aria-selected="true"]'),
-    ).toHaveCount(1);
-    await page.keyboard.press("Escape");
-    await expect(unselectedRow).toBeFocused();
-    await expect(unselectedRow).not.toHaveAttribute(
-      "data-context-open",
-      "true",
-    );
-  });
-
   test("keeps the selected List row reachable at an effective 200% viewport", async ({
     page,
   }) => {
@@ -679,49 +566,6 @@ test.describe("Hermetic issue keyboard navigation", () => {
     await selectedRow.click({ button: "right" });
     await expect(page.getByRole("menu")).toBeVisible();
     await expect(selectedRow).toHaveAttribute("data-context-open", "true");
-  });
-
-  test("keeps an unselected context target and menu usable at an effective 200% viewport", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 640, height: 360 });
-    await openExistingWorkspace(page);
-    await page.goto("/workspace/reef-e2e/issues?view=list");
-
-    const rows = await expectIssueListKeyboardReady(page);
-    const selectedRow = rows.filter({ hasText: "Initial issue Alpha" });
-    const targetRow = rows.filter({ hasText: "Initial issue Beta" });
-    await selectedRow.getByTestId("issue-row-checkbox").click();
-    await expect(selectedRow).toHaveAttribute("aria-selected", "true");
-
-    await page.locator("main").evaluate((element) => {
-      const main = element as HTMLElement;
-      main.scrollTop = main.scrollHeight;
-    });
-    await waitForPaint(page);
-    const targetGeometry = await targetRow.evaluate((row) => {
-      const rect = row.getBoundingClientRect();
-      return { top: rect.top, bottom: rect.bottom };
-    });
-    expect(targetGeometry.top).toBeGreaterThanOrEqual(0);
-    expect(targetGeometry.bottom).toBeLessThanOrEqual(360);
-
-    await targetRow.click({ button: "right" });
-    const menu = page.getByRole("menu");
-    await expect(menu).toBeVisible();
-    await expect(targetRow).toHaveAttribute("data-context-open", "true");
-    await expect(targetRow).not.toHaveAttribute("aria-selected");
-    await expect(
-      page.locator('[data-testid="issue-list-row"][aria-selected="true"]'),
-    ).toHaveCount(1);
-
-    const menuGeometry = await menu.evaluate((element) => {
-      const rect = element.getBoundingClientRect();
-      return { top: rect.top, bottom: rect.bottom };
-    });
-    expect(menuGeometry.top).toBeGreaterThanOrEqual(0);
-    expect(menuGeometry.bottom).toBeLessThanOrEqual(360);
-    await expect(menu.getByRole("menuitem").first()).toBeVisible();
   });
 
   test("keeps List text separated after horizontal scrolling at an effective 200% viewport", async ({

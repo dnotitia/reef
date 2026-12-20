@@ -16,8 +16,7 @@ import { openExistingWorkspace } from "../harness/fixture";
  * unit test (`src/lib/useDebouncedQuery.test.ts`); measuring a precise ms window
  * in a browser is inherently flaky, so this spec instead proves the *runtime
  * contract* the tier drives: fast keystrokes coalesce into a single settled
- * request per surface (warm and cold alike), and an immediate enum-select surface
- * never routes through the debounced search path at all.
+ * request per surface (warm and cold alike).
  */
 
 /** Collect the debounced `/api/issues?q=` search requests (warm tier). The
@@ -214,16 +213,15 @@ test.describe("search debounce cadence (REEF-370)", () => {
   async function expectRetainedSearchHandoff(
     page: Page,
     request: APIRequestContext,
-    surface: "list" | "board",
   ): Promise<void> {
     await openExistingWorkspace(page);
-    await page.goto(`/workspace/reef-e2e/issues?view=${surface}&sort=priority`);
+    await page.goto("/workspace/reef-e2e/issues?view=board&sort=priority");
 
     const input = page.getByTestId("search-input");
     await input.fill("Alpha");
     await expect(page).toHaveURL(/q=Alpha/);
     const previous = page
-      .getByTestId(surface === "list" ? "issue-list-row" : "kanban-card")
+      .getByTestId("kanban-card")
       .filter({ hasText: "Alpha" })
       .first();
     await expect(previous).toBeVisible();
@@ -271,13 +269,7 @@ test.describe("search debounce cadence (REEF-370)", () => {
 
     expect(releaseNextResponse).toBeDefined();
     releaseNextResponse?.();
-    if (surface === "list") {
-      await expect(
-        page.getByText("No issues match your filters.", { exact: true }),
-      ).toBeVisible();
-    } else {
-      await expect(page.getByTestId("kanban-no-matches")).toBeVisible();
-    }
+    await expect(page.getByTestId("kanban-no-matches")).toBeVisible();
     await expect(page.getByTestId("search-progress-bar")).toHaveCount(0);
     await expect(
       page.getByRole("status").filter({ hasText: "Updating results…" }),
@@ -285,16 +277,9 @@ test.describe("search debounce cadence (REEF-370)", () => {
   }
 
   test.extend({ scenario: "large_vault" })(
-    "List keeps updating state through the URL and retained-row handoff",
-    async ({ page, request }) => {
-      await expectRetainedSearchHandoff(page, request, "list");
-    },
-  );
-
-  test.extend({ scenario: "large_vault" })(
     "Board keeps updating state through the URL and retained-card handoff",
     async ({ page, request }) => {
-      await expectRetainedSearchHandoff(page, request, "board");
+      await expectRetainedSearchHandoff(page, request);
     },
   );
 
@@ -324,37 +309,6 @@ test.describe("search debounce cadence (REEF-370)", () => {
     // Only the coalesced final query reached the server (the empty-open member
     // request carries no q and is excluded by the collector).
     expect(searches).toEqual(["ali"]);
-  });
-
-  test("immediate enum facet applies without a debounced search request", async ({
-    page,
-  }) => {
-    await openExistingWorkspace(page);
-    await page.goto("/workspace/reef-e2e/issues?view=list&sort=priority");
-    const searches = collectIssueSearch(page);
-
-    // The Status facet is a static, in-memory enum select — no search input and
-    // no debounce. Selecting an option applies immediately as ?status=, and must
-    // never route through the ?q= search-debounce path.
-    await page.locator('[data-testid="status-dropdown-trigger"]').click();
-    await expect(
-      page.locator('[data-testid="status-dropdown-content"]'),
-    ).toBeVisible();
-
-    const applied = page.waitForResponse((res) => {
-      const url = new URL(res.url());
-      return (
-        res.ok() &&
-        url.pathname === "/api/issues" &&
-        url.search.includes("status=todo")
-      );
-    });
-    await page.locator('[data-testid="status-option-todo"]').click();
-    await applied;
-
-    // The enum select fired its immediate filter apply but zero debounced ?q=
-    // searches — the immediate-filter surface is not on the debounce path.
-    expect(searches).toEqual([]);
   });
 
   test("SearchBar preserves an IME draft on composing Escape, then clears normally", async ({

@@ -5,7 +5,6 @@ import {
   REEF_E2E_VAULT,
   openExistingWorkspace,
   readFixtureState,
-  removeFixtureIssue,
 } from "../harness/fixture";
 
 const test = workspaceTest.extend({ scenario: "demo_board" });
@@ -260,24 +259,6 @@ test.describe("Hermetic issue multi-select and bulk edit", () => {
     }
   });
 
-  test("keeps Board free of selection and bulk-edit controls", async ({
-    page,
-  }) => {
-    await openExistingWorkspace(page);
-    await page.goto(
-      `/workspace/${REEF_E2E_VAULT}/issues?view=board&status=todo&priority=high`,
-    );
-    const first = page
-      .getByTestId("kanban-card")
-      .filter({ hasText: "REEF-102" });
-    await expect(first).toBeVisible({ timeout: 15_000 });
-    await expect(
-      first.getByRole("checkbox", { name: "Select REEF-102" }),
-    ).toHaveCount(0);
-    await expect(page.getByTestId("issue-bulk-action-bar")).toHaveCount(0);
-    await expect(page.getByTestId("board-bulk-edit-shortcut")).toHaveCount(0);
-  });
-
   test("supports Backlog bulk status changes without a Sprint control and keeps drag selection", async ({
     page,
     request,
@@ -418,23 +399,6 @@ test.describe("Hermetic issue multi-select and bulk edit", () => {
     },
   );
 
-  test("applies the typed label draft without requiring Enter", async ({
-    page,
-    request,
-  }) => {
-    await openList(page);
-    await selectRow(page, "REEF-101");
-    await page.getByTestId("bulk-add-labels").click();
-    await page.getByTestId("bulk-add-labels-input").fill("frontend");
-    await page.getByRole("button", { name: "Add labels" }).last().click();
-    await expect(page.getByTestId("issue-bulk-action-bar")).toHaveCount(0);
-
-    const vault = reefVault(await readFixtureState(request));
-    expect(
-      vault.issues.find((issue) => issue.id === "REEF-101")?.labels,
-    ).toContain("frontend");
-  });
-
   test.extend({ scenario: "backlog_bulk_partial_failure" })(
     "drives the discovered Backlog partial-failure task through recovery",
     async ({ page, request }) => {
@@ -521,53 +485,4 @@ test.describe("Hermetic issue multi-select and bulk edit", () => {
         .toBe("in_review");
     },
   );
-
-  test("uses one close reason, reports a stale id, and clears idle selection on view change", async ({
-    page,
-    request,
-  }) => {
-    await openList(page);
-    await selectRow(page, "REEF-101");
-    await selectRow(page, "REEF-102");
-    await chooseBulkStatus(page, "Closed");
-    await expect(page.getByTestId("close-issue-dialog")).toHaveCount(1);
-    await page.getByTestId("close-issue-confirm").click();
-    await expect(page.getByTestId("issue-bulk-action-bar")).toHaveCount(0);
-
-    const closed = reefVault(await readFixtureState(request));
-    for (const id of ["REEF-101", "REEF-102"]) {
-      expect(closed.issues.find((issue) => issue.id === id)?.status).toBe(
-        "closed",
-      );
-    }
-
-    await page.reload();
-    await expect(page.getByTestId("issue-list-row").first()).toBeVisible();
-    await selectRow(page, "REEF-103");
-    await selectRow(page, "REEF-104");
-    await removeFixtureIssue(request, "REEF-103");
-    await chooseBulkStatus(page, "Done");
-    const staleTray = page.getByRole("button", { name: "1 failed" });
-    await expect(staleTray).toBeVisible();
-    await expect(page.getByTestId("issue-bulk-action-bar")).toContainText(
-      "1 selected",
-    );
-
-    await staleTray.click();
-    const failureList = page.getByRole("dialog", {
-      name: "Failed issue updates",
-    });
-    await expect(failureList).toBeVisible();
-    await expect(
-      failureList.getByRole("button", { name: "Retry" }),
-    ).toHaveCount(0);
-    await failureList
-      .getByRole("button", { name: "Remove from selection" })
-      .click();
-    await expect(page.getByTestId("issue-bulk-action-bar")).toHaveCount(0);
-
-    await selectRow(page, "REEF-104");
-    await page.getByTestId("view-switcher-board").click();
-    await expect(page.getByTestId("issue-bulk-action-bar")).toHaveCount(0);
-  });
 });

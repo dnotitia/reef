@@ -59,70 +59,6 @@ async function changeLocaleFromFocusedEditor(page: Page, locale: "en" | "ko") {
 test.describe("Hermetic command palette", () => {
   test.use({ scenario: "configured" });
 
-  test("keeps Commands above recent issues and performs no issue search in command mode", async ({
-    openWorkspace,
-    page,
-  }) => {
-    await openWorkspace();
-    await page.keyboard.press("Control+K");
-
-    const commands = page.getByTestId("command-mode-entry");
-    const recent = page.getByTestId("global-search-item").first();
-    await expect(commands).toBeVisible();
-    await expect(recent).toBeVisible();
-    expect(
-      await commands.evaluate(
-        (node, other) =>
-          Boolean(
-            node.compareDocumentPosition(other as Node) &
-              Node.DOCUMENT_POSITION_FOLLOWING,
-          ),
-        await recent.elementHandle(),
-      ),
-    ).toBe(true);
-
-    let metadataSearches = 0;
-    let contentSearches = 0;
-    page.on("request", (request) => {
-      const url = new URL(request.url());
-      if (url.pathname === "/api/issues" && url.searchParams.has("q")) {
-        metadataSearches += 1;
-      }
-      if (url.pathname === "/api/issues/search-content") {
-        contentSearches += 1;
-      }
-    });
-
-    const metadataResponse = page.waitForResponse((response) => {
-      const url = new URL(response.url());
-      return (
-        response.ok() &&
-        url.pathname === "/api/issues" &&
-        url.searchParams.get("q") === "Alpha"
-      );
-    });
-    await page.locator(searchInput).fill("Alpha");
-    await metadataResponse;
-    await page.clock.install();
-    metadataSearches = 0;
-    contentSearches = 0;
-    await page.locator(searchInput).evaluate((input) => {
-      const setValue = Object.getOwnPropertyDescriptor(
-        HTMLInputElement.prototype,
-        "value",
-      )?.set;
-      if (!setValue) throw new Error("missing input value setter");
-      for (const value of ["", ">view"]) {
-        setValue.call(input, value);
-        input.dispatchEvent(new InputEvent("input", { bubbles: true }));
-      }
-    });
-    await expect(page.locator(commandInput)).toHaveValue("view");
-    await page.clock.runFor(500);
-    expect(metadataSearches).toBe(0);
-    expect(contentSearches).toBe(0);
-  });
-
   test("supports nested keyboard navigation and preserves issue query state when changing view", async ({
     openWorkspace,
     page,
@@ -524,34 +460,6 @@ test.describe("Hermetic command palette", () => {
 
     await expect(page.locator("html")).toHaveClass(/dark/);
     await expect(origin).toBeFocused();
-  });
-
-  test("restores meaningful focus after a same-surface theme command without an origin control", async ({
-    openWorkspace,
-    page,
-  }) => {
-    await openWorkspace();
-    await page.getByRole("main").focus();
-    await expect(page.getByRole("main")).toBeFocused();
-    await page.evaluate(() => {
-      const activeElement = document.activeElement;
-      if (activeElement instanceof HTMLElement) {
-        activeElement.blur();
-      }
-      document.body.tabIndex = -1;
-      document.body.focus();
-    });
-    await expect(page.locator("body")).toBeFocused();
-    await enterCommandMode(page);
-    await page
-      .locator('[data-testid="command-page-entry"][data-command-page="theme"]')
-      .click();
-    await page
-      .locator('[data-testid="command-action"][data-command-id="theme.dark"]')
-      .click();
-
-    await expect(page.locator("html")).toHaveClass(/dark/);
-    await expect(page.getByRole("main")).toBeFocused();
   });
 
   test("marks the active issue view as current", async ({

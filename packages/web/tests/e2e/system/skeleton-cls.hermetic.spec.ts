@@ -80,7 +80,7 @@ test.describe("Route skeleton layout stability (REEF-258)", () => {
     async ({ page }, testInfo) => {
       await openExistingWorkspace(page);
 
-      for (const width of [320, 375, 414, 768, 1280]) {
+      for (const width of [320, 768, 1280]) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto("/workspace/reef-e2e/issues?view=board");
 

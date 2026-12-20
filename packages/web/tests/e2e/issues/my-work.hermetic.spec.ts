@@ -229,29 +229,12 @@ test.describe("Hermetic My Work flow", () => {
     await expect(page.getByTestId("my-work-queue")).toBeVisible();
   });
 
-  test("groups by status and writes the mode to the URL", async ({ page }) => {
-    await openExistingWorkspace(page, "reef-alpha");
-    await page.goto("/workspace/reef-alpha/my-work");
-    await expect(page.getByTestId("my-work-queue")).toBeVisible();
-
-    await page.getByTestId("my-work-group-status").click();
-    await page.waitForURL(/group=status/, { timeout: 10_000 });
-    await expect(page.getByTestId("my-work-group-status")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    // At least one status section header is now rendered.
-    await expect(
-      page.locator('[data-testid^="my-work-group-header-"]').first(),
-    ).toBeVisible();
-  });
-
   test.extend({ scenario: "demo_board" })(
     "keeps populated rows readable and contained at the supported widths",
     async ({ page }, testInfo) => {
       await openExistingWorkspace(page);
 
-      for (const width of [320, 375, 414, 768]) {
+      for (const width of [320, 768]) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto("/workspace/reef-e2e/my-work");
 

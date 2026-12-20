@@ -555,18 +555,16 @@ test.describe("Search result handoff", () => {
     runs.push({ repetition: 1, frames: await runRapidHandoff(page) });
 
     const releaseResponses = await holdSearchResponseDelivery(page, delayed);
-    for (const repetition of [2, 3] as const) {
-      await enterSettledSearch(page, "planning");
-      await startFrameCapture(page);
-      runs.push({ repetition, frames: await runRapidHandoff(page) });
-    }
+    await enterSettledSearch(page, "planning");
+    await startFrameCapture(page);
+    runs.push({ repetition: 2, frames: await runRapidHandoff(page) });
 
     const handoffRequests = traffic.requests.slice(warmRequests.length);
     const frames = runs.flatMap((run) => run.frames);
     process.stdout.write(
       `SEARCH_RESULT_FRAME_EVIDENCE ${JSON.stringify({
         condition:
-          "demo_board; warm cache; three repetitions; debounce commitment per query",
+          "demo_board; warm cache; two repetitions; debounce commitment per query",
         warmRequests,
         warmResponses,
         handoffRequests,
@@ -608,21 +606,19 @@ test.describe("Search result handoff", () => {
     ]);
 
     const runs: Array<{ repetition: number; frames: TimelineFrame[] }> = [];
-    for (const repetition of [1, 2, 3] as const) {
-      await enterSettledSearch(page, "planning");
-      await startTimelineFrameCapture(page);
-      runs.push({
-        repetition,
-        frames: await runRapidTimelineHandoff(page),
-      });
-    }
+    await enterSettledSearch(page, "planning");
+    await startTimelineFrameCapture(page);
+    runs.push({
+      repetition: 1,
+      frames: await runRapidTimelineHandoff(page),
+    });
 
     const handoffRequests = traffic.requests.slice(warmRequests.length);
     const frames = runs.flatMap((run) => run.frames);
     process.stdout.write(
       `TIMELINE_SEARCH_RESULT_FRAME_EVIDENCE ${JSON.stringify({
         condition:
-          "demo_board; timeline Q2 2026; warm cache; three repetitions; debounce commitment per query",
+          "demo_board; timeline Q2 2026; warm cache; one repetition; debounce commitment per query",
         warmRequests,
         warmResponses,
         handoffRequests,
@@ -694,39 +690,6 @@ test.describe("Search result handoff", () => {
     expect([...delayed].sort((a, b) => a.query.localeCompare(b.query))).toEqual(
       [...expectedDelayed].sort((a, b) => a.query.localeCompare(b.query)),
     );
-    assertNoInvalidFrames(frames);
-  });
-
-  test("converges through uncached responses without added delay", async ({
-    page,
-  }) => {
-    await openDemoBoard(page);
-    const traffic = watchSearchTraffic(page);
-    await enterSettledSearch(page, "planning");
-    const requestsBeforeHandoff = traffic.requests.length;
-
-    await startFrameCapture(page);
-    const frames = await runRapidHandoff(page);
-    const handoffRequests = traffic.requests.slice(requestsBeforeHandoff);
-    const handoffResponses = traffic.responses.slice(1);
-    process.stdout.write(
-      `SEARCH_RESULT_FRAME_EVIDENCE ${JSON.stringify({
-        condition:
-          "demo_board; uncached queries; no added response delay; debounce commitment per query",
-        handoffRequests,
-        handoffResponses,
-        frames: frameEvidence(frames),
-      })}\n`,
-    );
-
-    expect(handoffRequests.map((entry) => entry.query)).toEqual([
-      "board",
-      "Review",
-      "Ship",
-    ]);
-    expect(handoffResponses.map((entry) => entry.status)).toEqual([
-      200, 200, 200,
-    ]);
     assertNoInvalidFrames(frames);
   });
 

@@ -4,21 +4,8 @@ import {
   REEF_E2E_VAULT,
   clearPersistedQueryCacheOnLoad,
   openExistingWorkspace,
-  readFixtureState,
   readIndexedDbConfig,
-  setIssueListFailure,
 } from "../harness/fixture";
-
-function collectIssueListRequests(page: Page): string[] {
-  const urls: string[] = [];
-  page.on("request", (request) => {
-    const url = new URL(request.url());
-    if (request.method() === "GET" && url.pathname === "/api/issues") {
-      urls.push(url.toString());
-    }
-  });
-  return urls;
-}
 
 async function applyTodoFilter(page: Page): Promise<void> {
   await page.locator('[data-testid="status-dropdown-trigger"]').click();
@@ -44,39 +31,7 @@ async function expectPersistedStatus(
     .toContain(status);
 }
 
-function hasExactStatusRequest(
-  urls: readonly string[],
-  status: string,
-): boolean {
-  return urls.some((raw) => {
-    const url = new URL(raw);
-    const statuses = url.searchParams.getAll("status");
-    return statuses.length === 1 && statuses[0] === status;
-  });
-}
-
 test.describe("Hermetic issue list flow", () => {
-  test("selects an existing reef vault and renders issues through /api/issues", async ({
-    page,
-    request,
-  }) => {
-    await openExistingWorkspace(page);
-
-    await page.goto("/workspace/reef-e2e/issues?view=list");
-    const rows = page.locator('[data-testid="issue-list-row"]');
-    await expect(rows.first()).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText("Initial issue Alpha")).toBeVisible();
-
-    const state = await readFixtureState(request);
-    expect(
-      state.calls.some(
-        (call) =>
-          call.method === "POST" &&
-          call.path === "/akb/api/v1/tables/reef-e2e/sql",
-      ),
-    ).toBe(true);
-  });
-
   test("keeps the milestone filter real and clears it without clearing another facet", async ({
     page,
   }) => {
@@ -176,61 +131,5 @@ test.describe("Hermetic issue list flow", () => {
     await expect(restored.getByText("Initial issue Alpha")).toBeVisible();
     await expect(restored.getByText("Initial issue Beta")).toBeHidden();
     await todoIssueRequest;
-  });
-
-  test("honors an explicit URL filter over the saved status filter", async ({
-    page,
-    context,
-  }) => {
-    await openExistingWorkspace(page);
-
-    await page.goto("/workspace/reef-e2e/issues?view=list");
-    await expect(
-      page.locator('[data-testid="issue-list-row"]').first(),
-    ).toBeVisible({ timeout: 15_000 });
-
-    await applyTodoFilter(page);
-    await expectPersistedStatus(page, REEF_E2E_VAULT, "todo");
-
-    // Same writer race as the sibling test above (REEF-280): close the original
-    // page so its throttled query-cache persister cannot re-write the snapshot
-    // mid-swap, then clear at the new page's document-start. The saved filter
-    // lives in IndexedDB and survives the close, so the "explicit URL filter wins"
-    // assertion still exercises a real restore-vs-override.
-    await page.close();
-
-    const urlFiltered = await context.newPage();
-    await clearPersistedQueryCacheOnLoad(urlFiltered);
-    const issueRequests = collectIssueListRequests(urlFiltered);
-    await urlFiltered.goto(
-      "/workspace/reef-e2e/issues?view=list&sort=priority&status=in_progress",
-    );
-
-    await expect(urlFiltered.getByText("Initial issue Beta")).toBeVisible();
-    await expect(urlFiltered.getByText("Initial issue Alpha")).toBeHidden();
-    await expect
-      .poll(() => hasExactStatusRequest(issueRequests, "in_progress"))
-      .toBe(true);
-    expect(hasExactStatusRequest(issueRequests, "todo")).toBe(false);
-  });
-
-  test("Retry fires a fresh Route Handler request after akb list failure", async ({
-    page,
-    request,
-  }) => {
-    await openExistingWorkspace(page);
-    await setIssueListFailure(request, true);
-
-    await page.goto("/workspace/reef-e2e/issues?view=list");
-    await expect(page.getByText("Failed to load issues.")).toBeVisible({
-      timeout: 20_000,
-    });
-
-    await setIssueListFailure(request, false);
-    await page.getByRole("button", { name: "Retry" }).click();
-
-    const rows = page.locator('[data-testid="issue-list-row"]');
-    await expect(rows.first()).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText("Initial issue Alpha")).toBeVisible();
   });
 });

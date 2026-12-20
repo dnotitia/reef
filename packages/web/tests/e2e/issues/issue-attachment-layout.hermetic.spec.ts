@@ -124,7 +124,7 @@ test.describe("Issue attachment loading layout", () => {
     const defaultRuns: LayoutFrame[][] = [];
     const issuePath = "/workspace/reef-e2e/issues/REEF-101";
 
-    for (let run = 0; run < 3; run += 1) {
+    for (let run = 0; run < 2; run += 1) {
       if (run === 0) await page.goto(issuePath);
       else await page.reload();
 

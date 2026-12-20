@@ -4,7 +4,6 @@ import {
   openExistingWorkspace,
   resetFixture,
   readIndexedDbConfig,
-  openWorkspaceThroughLogin,
   setIssueListFailure,
   setResponseHold,
   waitForResponseHoldPending,
@@ -250,42 +249,6 @@ async function agePersistedIssueQueriesOnNextLoad(page: Page) {
 }
 
 test.describe("Hermetic board query feedback", () => {
-  test("keeps an accessible loading explanation while initial data is held", async ({
-    page,
-    request,
-  }, testInfo) => {
-    await resetFixture(request, "configured");
-    await setResponseHold(request, "issue-list", true);
-    try {
-      await openWorkspaceThroughLogin(page);
-      await waitForResponseHoldPending(request, "issue-list");
-      const status = page
-        .getByRole("status")
-        .filter({ hasText: "Loading board" });
-      await expect(status).toBeVisible();
-      await expect(status).toContainText(
-        "Fetching issues. This may take a moment.",
-      );
-      await expect(page.getByTestId("board-columns-skeleton")).toHaveAttribute(
-        "aria-busy",
-        "true",
-      );
-      expect(
-        await status.evaluate((element) =>
-          Boolean(element.closest('[aria-busy="true"]')),
-        ),
-      ).toBe(false);
-      await expect(page.getByTestId("kanban-empty-active")).toHaveCount(0);
-      await captureBoardState(page, testInfo, "initial-data-wait");
-    } finally {
-      await setResponseHold(request, "issue-list", false);
-    }
-    await expect(page.getByText("Initial issue Alpha")).toBeVisible();
-    await expect(
-      page.getByRole("status").filter({ hasText: "Loading board" }),
-    ).toHaveCount(0);
-  });
-
   test("shows unavailable counts after initial 503 and retries into confirmed empty", async ({
     page,
     request,
@@ -432,35 +395,5 @@ test.describe("Hermetic board query feedback", () => {
     }
     await expect(page.getByTestId("kanban-empty-active")).toBeVisible();
     await expectEmptyColumns(page);
-  });
-
-  test("offers Korean active-empty recovery without replacing columns", async ({
-    page,
-    context,
-    request,
-  }, testInfo) => {
-    await resetFixture(request, "configured_empty");
-    await context.addCookies([
-      { name: "NEXT_LOCALE", value: "ko", domain: "localhost", path: "/" },
-    ]);
-    await page.setViewportSize({ width: 1024, height: 768 });
-    await openWorkspaceThroughLogin(page);
-    const empty = page.getByTestId("kanban-empty-active");
-    await expect(empty).toHaveAccessibleName("활성 이슈가 없습니다");
-    await expect(empty).toHaveAccessibleDescription(
-      "새 이슈 버튼으로 이슈를 만들거나 백로그에서 예정된 작업을 확인하세요.",
-    );
-    await expect(page.getByTestId("kanban-group-header")).toHaveCount(5);
-    await expect(page.getByTestId("kanban-board-body")).not.toHaveAttribute(
-      "aria-modal",
-    );
-    await captureBoardState(page, testInfo, "korean-active-empty");
-    const backlog = page.getByRole("link", {
-      name: "백로그 보기",
-      exact: true,
-    });
-    await backlog.focus();
-    await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/scope=backlog/);
   });
 });

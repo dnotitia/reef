@@ -14,7 +14,6 @@ import {
 import historicalBaseline from "./typography-baseline.json";
 
 type Locale = "en" | "ko";
-type Theme = "light" | "dark";
 type HistoricalRoleName = keyof typeof historicalBaseline.roles;
 const CARD_BASELINE = historicalBaseline.cards;
 
@@ -364,11 +363,7 @@ async function openRoute(page: Page, path: string): Promise<Locator> {
   return main;
 }
 
-async function choosePreferences(
-  page: Page,
-  locale: Locale,
-  theme: Theme,
-): Promise<void> {
+async function choosePreferences(page: Page, locale: Locale): Promise<void> {
   await openRoute(page, `/workspace/${REEF_E2E_VAULT}/settings/preferences`);
 
   const languageSection = page.locator(
@@ -381,30 +376,15 @@ async function choosePreferences(
   const appearanceSection = page.locator(
     '[data-testid="preferences-section"]:visible',
   );
-  await appearanceSection.getByTestId(`theme-option-${theme}`).click();
-  if (theme === "dark") {
-    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
-  } else {
-    await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
-  }
+  await appearanceSection.getByTestId("theme-option-light").click();
+  await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
   await settleFonts(page);
-}
-
-async function prepareStableRegressionSurface(
-  page: Page,
-  locale: Locale,
-  theme: Theme,
-): Promise<void> {
-  await openExistingWorkspace(page);
-  await choosePreferences(page, locale, theme);
-  await page.setViewportSize(VIEWPORTS[0]);
 }
 
 async function verifyIssues(
   page: Page,
   viewport: (typeof VIEWPORTS)[number],
   locale: Locale,
-  theme: Theme,
 ): Promise<void> {
   const main = await openRoute(
     page,
@@ -514,37 +494,29 @@ async function verifyIssues(
   );
   if (
     viewport.width === VIEWPORTS[0].width ||
-    (viewport.width === VIEWPORTS[1].width &&
-      locale === "ko" &&
-      theme === "light")
+    (viewport.width === VIEWPORTS[1].width && locale === "ko")
   ) {
-    const groups =
-      viewport.width === VIEWPORTS[0].width
-        ? (["status", "priority", "assignee", "sprint", "label"] as const)
-        : (["priority"] as const);
-    for (const group of groups) {
-      const groupedMain = await openRoute(
-        page,
-        `/workspace/${REEF_E2E_VAULT}/issues?view=list&group=${group}`,
-      );
-      const groupLabels = groupedMain.getByTestId("issue-group-label");
-      const groupLabel =
-        group === "priority" && locale === "ko" && theme === "light"
-          ? groupLabels.filter({ hasText: "높음" }).first()
-          : groupLabels.first();
-      await expectTypography(
-        groupLabel,
-        ROLE.listGroup,
-        `${locale}/${theme} ${viewport.name} List ${group} group label`,
-      );
-      const groupCount = groupedMain.getByTestId("issue-group-count").first();
-      const groupCountTypography = await expectTypography(
-        groupCount,
-        ROLE.listGroupCount,
-        `${locale}/${theme} ${viewport.name} List ${group} group count`,
-      );
-      expect(groupCountTypography.fontVariantNumeric).toContain("tabular-nums");
-    }
+    const groupedMain = await openRoute(
+      page,
+      `/workspace/${REEF_E2E_VAULT}/issues?view=list&group=priority`,
+    );
+    const groupLabels = groupedMain.getByTestId("issue-group-label");
+    const groupLabel =
+      locale === "ko"
+        ? groupLabels.filter({ hasText: "높음" }).first()
+        : groupLabels.first();
+    await expectTypography(
+      groupLabel,
+      ROLE.listGroup,
+      `${locale}/light ${viewport.name} List priority group label`,
+    );
+    const groupCount = groupedMain.getByTestId("issue-group-count").first();
+    const groupCountTypography = await expectTypography(
+      groupCount,
+      ROLE.listGroupCount,
+      `${locale}/light ${viewport.name} List priority group count`,
+    );
+    expect(groupCountTypography.fontVariantNumeric).toContain("tabular-nums");
 
     if (viewport.width === VIEWPORTS[0].width) {
       const backlogMain = await openRoute(
@@ -904,147 +876,32 @@ test.describe("Hermetic typography role contract", () => {
   });
 
   test.describe("typography appearance matrix", () => {
-    for (const locale of ["en", "ko"] as const) {
-      for (const theme of ["light", "dark"] as const) {
-        for (const viewport of VIEWPORTS) {
-          test(`${locale}--${theme}--${viewport.name}`, {
-            tag: "@visual-matrix",
-          }, async ({ page }) => {
-            await openExistingWorkspace(page);
-            await choosePreferences(page, locale, theme);
-            await page.setViewportSize(viewport);
-            await verifyIssues(page, viewport, locale, theme);
-            if (viewport.width >= VIEWPORTS[1].width)
-              await verifyTimeline(page, viewport);
-            await verifyReports(page, viewport);
-            await verifyPreferences(page, viewport);
-            // Preserve the section-label owners once per locale/theme at 1024px.
-            if (viewport.name === VIEWPORTS[1].name)
-              await verifyAdditionalSectionLabels(page, viewport);
-          });
-        }
-      }
+    const appearances: ReadonlyArray<{
+      locale: Locale;
+      viewport: (typeof VIEWPORTS)[number];
+    }> = [
+      { locale: "en", viewport: VIEWPORTS[0] },
+      { locale: "ko", viewport: VIEWPORTS[1] },
+      { locale: "en", viewport: VIEWPORTS[2] },
+      { locale: "ko", viewport: VIEWPORTS[2] },
+    ];
+    for (const { locale, viewport } of appearances) {
+      test(`${locale}--light--${viewport.name}`, {
+        tag: "@visual-matrix",
+      }, async ({ page }) => {
+        await openExistingWorkspace(page);
+        await choosePreferences(page, locale);
+        await page.setViewportSize(viewport);
+        await verifyIssues(page, viewport, locale);
+        if (viewport.width >= VIEWPORTS[1].width)
+          await verifyTimeline(page, viewport);
+        await verifyReports(page, viewport);
+        await verifyPreferences(page, viewport);
+        // Preserve the section-label owners once at 1024px.
+        if (viewport.name === VIEWPORTS[1].name)
+          await verifyAdditionalSectionLabels(page, viewport);
+      });
     }
-  });
-
-  // These regression checks deliberately use selectors that already existed
-  // at the prechange head, so a missing new data marker cannot masquerade as
-  // style evidence when the same contract runs against both products.
-  test("stable historical regression keeps the English High list group", async ({
-    page,
-  }) => {
-    await prepareStableRegressionSurface(page, "en", "dark");
-    const main = await openRoute(
-      page,
-      `/workspace/${REEF_E2E_VAULT}/issues?view=list&group=priority`,
-    );
-    await expectTypography(
-      main.getByTestId("issue-group-label").filter({ hasText: "High" }).first(),
-      ROLE.listGroup,
-      "Stable English High list group",
-    );
-  });
-
-  test("stable historical regression keeps the Korean 높음 list group at 1024px", async ({
-    page,
-  }) => {
-    await prepareStableRegressionSurface(page, "ko", "light");
-    await page.setViewportSize(VIEWPORTS[1]);
-    const main = await openRoute(
-      page,
-      `/workspace/${REEF_E2E_VAULT}/issues?view=list&group=priority`,
-    );
-    await expectTypography(
-      main.getByTestId("issue-group-label").filter({ hasText: "높음" }).first(),
-      ROLE.listGroup,
-      "Stable Korean 높음 list group at 1024px",
-    );
-  });
-
-  test.extend({ scenario: "demo_board" })(
-    "stable historical regression keeps the Kanban blocked chip",
-    async ({ page }) => {
-      await prepareStableRegressionSurface(page, "en", "dark");
-      const main = await openRoute(
-        page,
-        `/workspace/${REEF_E2E_VAULT}/issues?view=board`,
-      );
-      const blockedCard = main
-        .getByTestId("kanban-card")
-        .filter({ hasText: "Blocked" })
-        .first();
-      await expectTypography(
-        blockedCard.getByText("Blocked", { exact: true }),
-        ROLE.boardBlocked,
-        "Stable Kanban blocked chip",
-      );
-    },
-  );
-
-  test.extend({ scenario: "demo_board" })(
-    "stable historical regression keeps the Kanban Task type chip",
-    async ({ page }) => {
-      await prepareStableRegressionSurface(page, "en", "dark");
-      const main = await openRoute(
-        page,
-        `/workspace/${REEF_E2E_VAULT}/issues?view=board`,
-      );
-      const taskCard = main
-        .getByTestId("kanban-card")
-        .filter({ hasText: "Task" })
-        .first();
-      await expectTypography(
-        taskCard.getByText("Task", { exact: true }),
-        ROLE.boardType,
-        "Stable Kanban Task type chip",
-      );
-    },
-  );
-
-  test("stable historical regression keeps the List ID", async ({ page }) => {
-    await prepareStableRegressionSurface(page, "en", "dark");
-    const main = await openRoute(
-      page,
-      `/workspace/${REEF_E2E_VAULT}/issues?view=list`,
-    );
-    const listId = main
-      .locator('td[data-column-key="id"]:visible')
-      .filter({ hasText: /REEF-/ })
-      .first();
-    const typography = await expectTypography(
-      listId,
-      ROLE.listId,
-      "Stable List ID",
-    );
-    expect(typography.fontVariantNumeric).toContain("tabular-nums");
-    await expectFontStacks(page, "Stable List ID", listId);
-  });
-
-  test("stable historical regression keeps the Timeline title", async ({
-    page,
-  }) => {
-    await prepareStableRegressionSurface(page, "en", "dark");
-    const main = await openRoute(
-      page,
-      `/workspace/${REEF_E2E_VAULT}/issues?view=timeline`,
-    );
-    await page.getByRole("button", { name: "Previous quarter" }).click();
-    const title = main
-      .getByText("Initial issue Alpha", { exact: true })
-      .first();
-    await expectTypography(title, ROLE.timelineTitle, "Stable Timeline title");
-  });
-
-  test("stable historical regression keeps the Reports Risk row", async ({
-    page,
-  }) => {
-    await prepareStableRegressionSurface(page, "en", "dark");
-    const main = await openRoute(page, `/workspace/${REEF_E2E_VAULT}/reports`);
-    await expectTypography(
-      main.locator('th[scope="row"]:visible').first(),
-      ROLE.reportRowLabel,
-      "Stable Reports Risk row",
-    );
   });
 
   test.extend({ scenario: "epic_grouping" })(

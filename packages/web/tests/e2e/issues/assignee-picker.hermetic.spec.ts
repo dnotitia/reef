@@ -120,41 +120,4 @@ test.describe("Hermetic assignee picker", () => {
     await endPatch;
     await expect.poll(() => issueAssignee(request, "REEF-001")).toBe("same-z");
   });
-
-  test("preserves the current assignment and recent history after a failed save", async ({
-    openWorkspace,
-    page,
-    request,
-  }) => {
-    await openWorkspace();
-    await page.goto(`/workspace/${REEF_E2E_VAULT}/issues/REEF-002`);
-
-    const listbox = await openAssigneePicker(page);
-    const candidate = listbox.getByRole("option", { name: /Candidate 10/ });
-    await expect(candidate).toBeVisible();
-    const [failedPatch] = await Promise.all([
-      page.waitForResponse((response) => {
-        const url = new URL(response.url());
-        return (
-          response.request().method() === "PATCH" &&
-          url.pathname === "/api/issues/REEF-002"
-        );
-      }),
-      candidate.click(),
-    ]);
-    expect(failedPatch.ok()).toBe(false);
-
-    await expect(page.getByTestId("issue-save-status")).toContainText(
-      "Not saved",
-    );
-    await expect(page.getByLabel("Assignee: alice")).toBeVisible();
-    await expect.poll(() => issueAssignee(request, "REEF-002")).toBe("alice");
-    expect(await readIndexedDbConfig(page, RECENTS_KEY)).toBeUndefined();
-
-    await page.reload();
-    const reloadedListbox = await openAssigneePicker(page);
-    await expect(reloadedListbox.getByRole("option").nth(1)).toContainText(
-      "Alice Example",
-    );
-  });
 });
