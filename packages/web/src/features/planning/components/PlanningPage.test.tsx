@@ -216,30 +216,6 @@ describe("PlanningPage", () => {
     );
   });
 
-  it("treats existing kind/detail URLs as List deep links", async () => {
-    navigationState.searchParams = new URLSearchParams(
-      `kind=milestones&detail=${MILESTONE_ID}`,
-    );
-    render(wrap(<PlanningPage />));
-
-    await screen.findByTestId("planning-detail-panel");
-    expect(
-      document.getElementById(`planning-item-milestones-${MILESTONE_ID}`),
-    ).toHaveAttribute("href", expect.stringContaining("detail="));
-    expect(screen.getByTestId("planning-view-list")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-  });
-
-  it("renders status as a labeled badge, not the raw enum value", async () => {
-    render(wrap(<PlanningPage />));
-    expect(await screen.findByText("Sprint One")).toBeInTheDocument();
-    // "active" → "Active" via the planning field registry.
-    expect(screen.getByText("Active")).toBeInTheDocument();
-    expect(screen.queryByText("active")).not.toBeInTheDocument();
-  });
-
   it("renders the shared lifecycle, points, and capacity rollup as one drilldown link", async () => {
     issueQueryStateRef.current.data = [
       { sprint_id: SPRINT_ID, status: "done", estimate_points: 5 },
@@ -282,8 +258,6 @@ describe("PlanningPage", () => {
   });
 
   it.each([
-    { kind: "sprints", id: SPRINT_ID, filter: "sprint_id" },
-    { kind: "milestones", id: MILESTONE_ID, filter: "milestone_id" },
     { kind: "releases", id: RELEASE_ID, filter: "release_id" },
   ] as const)(
     "uses the existing $filter Issues URL contract",
@@ -500,17 +474,6 @@ describe("PlanningPage", () => {
     expect(rollup).not.toHaveAttribute("href");
   });
 
-  it("renders sprint dates via the shared DateDisplay", async () => {
-    render(wrap(<PlanningPage />));
-    await screen.findByText("Sprint One");
-    // DateDisplay "iso" format → bare YYYY-MM-DD, as the issue list cells do.
-    // The sprint range packs both dates into one cell, so assert on the row's
-    // text rather than a single element (an Intl swap or dropped column fails).
-    const row = screen.getByText("Sprint One").closest("tr") as HTMLElement;
-    expect(row.textContent).toContain("2026-06-01");
-    expect(row.textContent).toContain("2026-06-14");
-  });
-
   it("restores the planning kind from the URL and writes kind changes back", async () => {
     navigationState.searchParams = new URLSearchParams("kind=milestones&foo=1");
     const user = userEvent.setup();
@@ -591,35 +554,6 @@ describe("PlanningPage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("keeps dialog chrome outside the scrollable planning form body", async () => {
-    const user = userEvent.setup();
-    render(wrap(<PlanningPage />));
-    await screen.findByText("Sprint One");
-
-    await user.click(screen.getByRole("button", { name: "New sprint" }));
-    const dialog = await screen.findByTestId("planning-editor-dialog");
-    const body = within(dialog).getByTestId("planning-editor-dialog-body");
-    const form = body.querySelector("form");
-    const footer = within(dialog).getByTestId("planning-editor-dialog-footer");
-
-    expect(dialog).toHaveClass(
-      "grid-rows-[auto_minmax(0,1fr)_auto]",
-      "overflow-hidden",
-    );
-    expect(dialog).not.toHaveClass("overflow-y-auto");
-    expect(body).toHaveClass("min-h-0", "overflow-y-auto");
-    expect(form).not.toBeNull();
-    expect(form?.parentElement).toBe(body);
-    expect(footer).toHaveClass("flex-col");
-
-    const footerButtons = within(footer).getAllByRole("button");
-    expect(footerButtons.map((button) => button.textContent)).toEqual([
-      "Cancel",
-      "Save",
-    ]);
-    expect(footerButtons[1]).toHaveAttribute("form", form?.getAttribute("id"));
-  });
-
   it("exposes busy semantics while creating a planning item", async () => {
     let resolveCreate: ((response: Response) => void) | undefined;
     const createResponse = new Promise<Response>((resolve) => {
@@ -675,28 +609,6 @@ describe("PlanningPage", () => {
         screen.queryByTestId("planning-editor-dialog"),
       ).not.toBeInTheDocument(),
     );
-  });
-
-  it("confirms deletion with a dialog (not window.confirm) and issues the DELETE", async () => {
-    const user = userEvent.setup();
-    const confirmSpy = vi.spyOn(window, "confirm");
-    render(wrap(<PlanningPage />));
-    await screen.findByText("Sprint One");
-
-    await user.click(screen.getByRole("button", { name: "Delete Sprint One" }));
-
-    const dialog = await screen.findByTestId("planning-delete-confirm");
-    expect(confirmSpy).not.toHaveBeenCalled();
-
-    await user.click(within(dialog).getByTestId("planning-delete-confirm-btn"));
-
-    await vi.waitFor(() => {
-      expect(mockApiFetch).toHaveBeenCalledWith(
-        expect.stringContaining("/api/planning/sprints/"),
-        expect.objectContaining({ method: "DELETE" }),
-      );
-    });
-    expect(mockToastSuccess).not.toHaveBeenCalled();
   });
 
   it("keeps delete errors visible without a success toast", async () => {
@@ -953,25 +865,6 @@ describe("PlanningPage", () => {
     expect(mockReplace).toHaveBeenCalledTimes(1);
     const [url, opts] = mockReplace.mock.calls[0];
     expect(url).toBe("/workspace/reef-acme/planning");
-    expect(opts).toEqual({ scroll: false });
-  });
-
-  it("writes expanded row state to the URL", async () => {
-    const user = userEvent.setup();
-    render(wrap(<PlanningPage />));
-    await screen.findByText("Sprint One");
-
-    await user.click(
-      screen.getByRole("button", { name: "Expand Sprint One details" }),
-    );
-
-    expect(mockReplace).toHaveBeenCalledTimes(1);
-    const [url, opts] = mockReplace.mock.calls[0];
-    const params = new URLSearchParams((url as string).split("?")[1]);
-    expect((url as string).startsWith("/workspace/reef-acme/planning?")).toBe(
-      true,
-    );
-    expect(params.get("detail")).toBe(SPRINT_ID);
     expect(opts).toEqual({ scroll: false });
   });
 

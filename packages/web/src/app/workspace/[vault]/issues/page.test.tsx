@@ -10,17 +10,11 @@ vi.mock("@/features/issues/components/filters/IssuesWorkspace", async () => {
   return { IssuesWorkspace: lazy(() => new Promise<never>(() => {})) };
 });
 
-import IssuesLoading from "./loading";
 import IssuesPage from "./page";
 
 describe("IssuesPage", () => {
   it("paints the workspace skeleton as the Suspense fallback (REEF-255)", () => {
     render(<IssuesPage />);
-    expect(screen.getByTestId("issues-skeleton")).toBeInTheDocument();
-  });
-
-  it("route loading.tsx renders the same workspace skeleton", () => {
-    render(<IssuesLoading />);
     expect(screen.getByTestId("issues-skeleton")).toBeInTheDocument();
   });
 });

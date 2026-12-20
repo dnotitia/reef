@@ -216,16 +216,6 @@ describe("ReportsPage", () => {
     });
   });
 
-  it('renders the "pick a workspace" CTA when no vault is selected', () => {
-    mockUseActiveVault.mockReturnValue({
-      vault: "",
-      isLoading: false,
-      refetch: () => Promise.resolve(),
-    });
-    render(wrap(<ReportsPage />));
-    expect(screen.getByText(/Choose a workspace/i)).toBeInTheDocument();
-  });
-
   it("names the active workspace in the Reports header subtitle, like its peer pages (REEF-260)", async () => {
     mockApi(issues);
 
@@ -462,32 +452,6 @@ describe("ReportsPage", () => {
 
     fireEvent.click(trigger);
 
-    expect(useViewStore.getState().newIssueDialogOpen).toBe(true);
-  });
-
-  it("opens the header New issue CTA from Enter and Space", async () => {
-    mockApi([]);
-    const user = userEvent.setup();
-
-    render(wrap(<ReportsPage />));
-
-    const header = (
-      await screen.findByRole("heading", {
-        name: "Reports",
-        level: 1,
-      })
-    ).closest('[data-slot="page-header"]');
-    const trigger = await within(header as HTMLElement).findByRole("button", {
-      name: "New issue",
-    });
-
-    trigger.focus();
-    await user.keyboard("{Enter}");
-    expect(useViewStore.getState().newIssueDialogOpen).toBe(true);
-
-    useViewStore.getState().closeNewIssueDialog();
-    trigger.focus();
-    await user.keyboard(" ");
     expect(useViewStore.getState().newIssueDialogOpen).toBe(true);
   });
 

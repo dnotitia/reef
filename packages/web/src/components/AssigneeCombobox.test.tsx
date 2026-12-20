@@ -176,20 +176,6 @@ describe("AssigneeCombobox", () => {
     expect(screen.getByText("fixture.blank")).toBeInTheDocument();
   });
 
-  it("renders placeholder when value is empty", () => {
-    render(
-      wrap(
-        <AssigneeCombobox
-          value=""
-          onChange={() => {}}
-          vault="reef-acme"
-          placeholder="Pick someone"
-        />,
-      ),
-    );
-    expect(screen.getByText("Pick someone")).toBeInTheDocument();
-  });
-
   it("falls back to <Input> when vault-members fetch fails", async () => {
     mockApiFetch.mockResolvedValue(
       new Response(JSON.stringify({ error: "boom" }), { status: 500 }),

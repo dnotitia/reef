@@ -105,13 +105,6 @@ async function createView(
 }
 
 describe("MyViewControl", () => {
-  it("uses the shared inactive chip chrome and exposes My Views", () => {
-    renderControl();
-    const trigger = screen.getByTestId("my-view-trigger");
-    expect(trigger).toHaveAttribute("aria-label", "My Views menu");
-    expect(trigger).toHaveTextContent("My Views");
-  });
-
   it("saves, applies, marks changed, updates, renames, duplicates, and deletes a view", async () => {
     const user = userEvent.setup();
     useIssueStore.setState({

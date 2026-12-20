@@ -23,10 +23,6 @@ describe("resolveGroundingGitHubAdapter", () => {
       { kind: "adapter", adapter },
     ],
     [
-      { kind: "adapter", adapter, source: "server-pat" },
-      { kind: "adapter", adapter },
-    ],
-    [
       {
         kind: "session_invalid",
         response: Response.json({ error: "expired" }, { status: 401 }),
@@ -37,7 +33,6 @@ describe("resolveGroundingGitHubAdapter", () => {
       { kind: "github_app_error", error },
       { kind: "degraded", reason: "github_app_error", error },
     ],
-    [{ kind: "no_credential" }, { kind: "degraded", reason: "no_credential" }],
   ] satisfies Array<[ResolveGitHubAdapterResult, object]>)(
     "maps resolver outcome %j to grounding outcome",
     async (resolved, expected) => {

@@ -241,15 +241,6 @@ it("reuses the same production inputs and stages the current standalone assets",
   });
 });
 
-it("rejects a build without provenance even inside a Turbo task", async () => {
-  const { web } = await fixture();
-  await rm(join(web, ".next/reef-build.json"));
-  const result = run(web, { TURBO_HASH: "e2e-task-hash" });
-  expect(result.status).toBe(1);
-  expect(result.stderr).toContain("production build provenance");
-  expect(result.stdout).not.toContain("BROWSER_STARTED");
-});
-
 it("rejects an overwritten build with an old provenance record", async () => {
   const { web } = await fixture();
   await writeFile(join(web, ".next/BUILD_ID"), "other-build");

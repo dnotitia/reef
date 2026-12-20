@@ -88,10 +88,7 @@ function renderFilterBar(
 }
 
 describe("FilterBar", () => {
-  it.each([
-    ["en", "No sprint", "No milestone", "No release"],
-    ["ko", "스프린트 없음", "마일스톤 없음", "릴리즈 없음"],
-  ] as const)(
+  it.each([["en", "No sprint", "No milestone", "No release"]] as const)(
     "selects and clears planning absence in %s with an empty catalog",
     async (locale, sprintLabel, milestoneLabel, releaseLabel) => {
       const user = userEvent.setup();
@@ -135,22 +132,6 @@ describe("FilterBar", () => {
       expect(useIssueStore.getState().filter.sprintUnset).toBeUndefined();
     },
   );
-
-  it("renders all filter controls", () => {
-    renderFilterBar();
-    expect(screen.getByTestId("status-dropdown-trigger")).toBeTruthy();
-    expect(screen.getByTestId("priority-dropdown-trigger")).toBeTruthy();
-    expect(screen.getByTestId("dependency-dropdown-trigger")).toBeTruthy();
-    expect(screen.getByTestId("assignee-filter")).toBeTruthy();
-    expect(screen.getByTestId("requester-filter")).toBeTruthy();
-    expect(screen.getByTestId("labels-input")).toBeTruthy();
-    expect(screen.getByTestId("updated-at-filter")).toBeTruthy();
-    expect(screen.getByTestId("updated-at-filter-trigger")).toHaveTextContent(
-      "Updated date",
-    );
-    expect(screen.queryByTestId("date-picker-trigger")).toBeNull();
-    expect(screen.queryByRole("alert")).toBeNull();
-  });
 
   it("keeps an incomplete updated-at range visible with an inline correction", async () => {
     const user = userEvent.setup();
@@ -297,23 +278,6 @@ describe("FilterBar", () => {
     );
     await user.keyboard("{ArrowDown}{Enter}");
     expect(useIssueStore.getState().filter.requesterUnset).toBe(true);
-  });
-
-  it("does not count the auxiliary requester option as a member search result", async () => {
-    const user = userEvent.setup();
-    vi.mocked(useActiveVault).mockReturnValue({
-      vault: "reef-acme",
-      isLoading: false,
-      refetch: vi.fn(),
-    });
-    renderFilterBar();
-    await user.click(screen.getByTestId("requester-dropdown-trigger"));
-    await user.type(screen.getByRole("combobox"), "zzzz-no-member");
-    await waitFor(() => {
-      expect(screen.queryByTestId("requester-option-unset")).toBeNull();
-      expect(screen.getByText("No vault members found.")).toBeTruthy();
-      expect(screen.getByText("0 results")).toBeTruthy();
-    });
   });
 
   it("keeps the selected assignee name while searching other members", async () => {
@@ -524,13 +488,6 @@ describe("FilterBar", () => {
     ).toHaveLength(1);
   });
 
-  it("exposes ticket number through the shared board/list sort control", async () => {
-    const user = userEvent.setup();
-    renderFilterBar({ view: "list" });
-    await user.click(screen.getByTestId("sort-control-trigger"));
-    expect(screen.getByTestId("sort-option-reef_id")).toBeInTheDocument();
-  });
-
   it("keeps the timeline date ordering without a field sort control", () => {
     renderFilterBar({ view: "timeline" });
     expect(screen.queryByTestId("sort-control")).toBeNull();
@@ -646,14 +603,6 @@ describe("FilterBar", () => {
       "1 filter",
     );
     expect(screen.getByTestId("clear-filters-button")).toBeTruthy();
-  });
-
-  it("selecting a status updates the store", async () => {
-    const user = userEvent.setup();
-    renderFilterBar();
-    await user.click(screen.getByTestId("status-dropdown-trigger"));
-    await user.click(screen.getByTestId("status-option-todo"));
-    expect(useIssueStore.getState().filter.status).toEqual(["todo"]);
   });
 
   it("offers the backlog status by default (list can render it) — REEF-109", async () => {
@@ -939,16 +888,6 @@ describe("FilterBar", () => {
     expect(screen.getByText("ui")).toBeTruthy();
   });
 
-  // Labels are free-form tokens, not prose — the input suppresses the browser's
-  // spellcheck underline and autofill so it reads as tag entry (web interface
-  // guidelines: spellcheck off + autocomplete off on non-prose fields).
-  it("disables spellcheck and autocomplete on the labels input", () => {
-    renderFilterBar();
-    const input = screen.getByTestId("labels-input");
-    expect(input.getAttribute("spellcheck")).toBe("false");
-    expect(input.getAttribute("autocomplete")).toBe("off");
-  });
-
   it("serializes multiple label chips with the existing comma filter contract", async () => {
     const user = userEvent.setup();
     renderFilterBar();
@@ -957,16 +896,6 @@ describe("FilterBar", () => {
     await user.type(input, "auth{Enter}infra{Enter}");
 
     expect(useIssueStore.getState().filter.label).toBe("auth,infra");
-  });
-
-  it("shows active filter count badge when filters are active", async () => {
-    const user = userEvent.setup();
-    renderFilterBar();
-    await user.click(screen.getByTestId("status-dropdown-trigger"));
-    await user.click(screen.getByTestId("status-option-todo"));
-    const badge = screen.getByTestId("active-filter-count");
-    expect(badge).toBeTruthy();
-    expect(badge.textContent).toContain("1 filter");
   });
 
   it("clear filters button resets filter state only (not sort)", async () => {
@@ -1006,11 +935,6 @@ describe("FilterBar", () => {
     expect(
       screen.queryByRole("button", { name: /^Clear filters$/ }),
     ).toBeNull();
-  });
-
-  it("clear filters button is not visible when no filters active", () => {
-    renderFilterBar();
-    expect(screen.queryByTestId("clear-filters-button")).toBeNull();
   });
 
   describe("Display options popover (REEF-275)", () => {

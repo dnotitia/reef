@@ -38,32 +38,6 @@ describe("TemplatesSection", () => {
     );
   });
 
-  it("requests /api/templates?vault={vault}", async () => {
-    render(wrap(<TemplatesSection />));
-    await screen.findByTestId("templates-section-empty");
-    expect(mockApiFetch).toHaveBeenCalledWith("/api/templates?vault=reef-acme");
-  });
-
-  it("opens a labeled template editor with shared issue-form label input", async () => {
-    const user = userEvent.setup();
-    render(wrap(<TemplatesSection />));
-
-    await user.click(await screen.findByTestId("templates-new-button"));
-
-    expect(screen.getByText("Basics")).toBeInTheDocument();
-    expect(screen.getByText("Defaults")).toBeInTheDocument();
-    expect(screen.getByLabelText("Default labels")).toBeInTheDocument();
-    expect(screen.getByTestId("templates-labels-input")).toHaveAttribute(
-      "placeholder",
-      "Add a label and press Enter…",
-    );
-    expect(
-      screen.queryByText("Default labels (comma-separated)"),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText(/Filename stem/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/_reef\/templates/i)).not.toBeInTheDocument();
-  });
-
   it("does not show issue-only metadata fields in the template editor", async () => {
     const user = userEvent.setup();
     render(wrap(<TemplatesSection />));

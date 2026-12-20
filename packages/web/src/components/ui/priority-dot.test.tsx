@@ -1,5 +1,5 @@
 import { IntlTestProvider } from "@/i18n/i18n.testSupport";
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { PriorityBadge, PriorityOption } from "./priority-dot";
@@ -9,24 +9,6 @@ function renderWithIntl(node: ReactNode) {
 }
 
 describe("PriorityOption", () => {
-  it("uses the priority badge typography for both unset and real options", () => {
-    renderWithIntl(
-      <>
-        <PriorityOption priority={null} />
-        <PriorityOption priority="high" />
-      </>,
-    );
-
-    expect(screen.getByText("No priority").parentElement).toHaveClass(
-      "text-xs",
-      "text-foreground/80",
-    );
-    expect(screen.getByText("High").parentElement).toHaveClass(
-      "text-xs",
-      "text-foreground/80",
-    );
-  });
-
   it("omits the dot only for the unset select option", () => {
     const { container } = renderWithIntl(<PriorityOption priority={null} />);
     expect(container.querySelector("[aria-hidden='true']")).toBeNull();

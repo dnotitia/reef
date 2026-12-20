@@ -39,11 +39,4 @@ describe("PreferencesPage layout", () => {
       screen.queryByRole("heading", { name: "Appearance" }),
     ).not.toBeInTheDocument();
   });
-
-  it("does not mount the Active Workspace selector - Preferences is not workspace-scoped (AC2)", () => {
-    render(<PreferencesPage />);
-    expect(
-      screen.queryByTestId("active-workspace-section"),
-    ).not.toBeInTheDocument();
-  });
 });

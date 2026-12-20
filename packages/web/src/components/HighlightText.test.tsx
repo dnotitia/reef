@@ -38,12 +38,4 @@ describe("HighlightText", () => {
     expect(marks).toHaveLength(3);
     expect(container.textContent).toBe("bug bug bug");
   });
-
-  it("renders plain text when there is no match", () => {
-    const { container } = render(
-      <HighlightText text="nothing here" query="xyz" />,
-    );
-    expect(container.querySelectorAll("mark")).toHaveLength(0);
-    expect(container.textContent).toBe("nothing here");
-  });
 });

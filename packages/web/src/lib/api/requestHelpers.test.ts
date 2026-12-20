@@ -52,25 +52,6 @@ describe("resolveOptionalActor", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("falls back to /auth/me when the token carries no username claim", async () => {
-    vi.stubEnv("AKB_BACKEND_URL", "https://akb.test");
-    const fetchMock = vi.fn(
-      async () =>
-        new Response(JSON.stringify({ username: "bob" }), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        }),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-
-    // exp claim — no username claim to decode.
-    const jwt = makeJwt({ exp: FUTURE_EXP });
-    const actor = await resolveOptionalActor(requestWithSession(jwt));
-
-    expect(actor).toBe("bob");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
-
   it("ignores a sub/preferred_username-only token and resolves the canonical /auth/me actor", async () => {
     // A `sub` (opaque UUID) or SSO `preferred_username` need NOT equal the akb
     // username stored in `assigned_to`, so the fast path should not use them —
@@ -105,18 +86,6 @@ describe("resolveOptionalActor", () => {
 
     const req = new Request("https://reef.test/api/issues?vault=reef-acme");
     expect(await resolveOptionalActor(req)).toBeNull();
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("returns null when the session cookie is expired", async () => {
-    const fetchMock = vi.fn(() => {
-      throw new Error("resolveOptionalActor should not hit the network");
-    });
-    vi.stubGlobal("fetch", fetchMock);
-
-    expect(
-      await resolveOptionalActor(requestWithSession(EXPIRED_JWT)),
-    ).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

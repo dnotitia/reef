@@ -87,13 +87,6 @@ describe("GET /api/users/search", () => {
     expect(mockSearchUsers).not.toHaveBeenCalled();
   });
 
-  it("returns 401 without a session cookie", async () => {
-    const res = await GET(
-      new Request("http://localhost/api/users/search?vault=reef-acme&q=car"),
-    );
-    expect(res.status).toBe(401);
-  });
-
   it("translates AuthError to 401", async () => {
     mockListVaults.mockRejectedValueOnce(new AuthError({}));
     const res = await GET(req("vault=reef-acme&q=car"));

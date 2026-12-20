@@ -26,28 +26,6 @@ describe("KeyboardShortcutsDialog", () => {
     }
   });
 
-  it("does not render content when closed", () => {
-    render(<KeyboardShortcutsDialog />);
-    expect(
-      screen.queryByTestId("keyboard-shortcuts-dialog"),
-    ).not.toBeInTheDocument();
-  });
-
-  it("lists the palette, shortcuts, new issue, and Ask AI entries when open", () => {
-    useShortcutsStore.setState({ isOpen: true });
-    render(<KeyboardShortcutsDialog />);
-    const rows = screen.getAllByTestId("shortcut-row");
-    const labels = rows.map((el) => el.getAttribute("data-shortcut-label"));
-    expect(labels).toEqual(
-      expect.arrayContaining([
-        "palette.open",
-        "shortcuts.open",
-        "issue.new",
-        "ai.toggle",
-      ]),
-    );
-  });
-
   it("renders macOS key glyphs when the user agent looks like a Mac", () => {
     Object.defineProperty(window.navigator, "userAgent", {
       value:
@@ -58,20 +36,6 @@ describe("KeyboardShortcutsDialog", () => {
     render(<KeyboardShortcutsDialog />);
     // ⌘ should appear at least once (mod key).
     expect(screen.getAllByText("⌘").length).toBeGreaterThan(0);
-  });
-
-  it("renders Ctrl when the user agent is non-Mac", () => {
-    Object.defineProperty(window.navigator, "userAgent", {
-      value: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-      configurable: true,
-    });
-    Object.defineProperty(window.navigator, "platform", {
-      value: "Win32",
-      configurable: true,
-    });
-    useShortcutsStore.setState({ isOpen: true });
-    render(<KeyboardShortcutsDialog />);
-    expect(screen.getAllByText("Ctrl").length).toBeGreaterThan(0);
   });
 
   it("renders the Ask AI Period chord from the shared catalog", () => {

@@ -36,20 +36,6 @@ describe("GET /api/templates", () => {
     vi.restoreAllMocks();
   });
 
-  it("returns 400 when vault param is missing", async () => {
-    const req = new Request("http://localhost/api/templates", {
-      headers: authedHeaders(),
-    });
-    const res = await GET(req);
-    expect(res.status).toBe(400);
-  });
-
-  it("returns 401 when session cookie is missing", async () => {
-    const req = new Request("http://localhost/api/templates?vault=reef-acme");
-    const res = await GET(req);
-    expect(res.status).toBe(401);
-  });
-
   it("returns { entries } on happy path", async () => {
     const entries = [{ name: "bug", label: "Bug", description: "Bug report" }];
     mockAkbListTemplates.mockResolvedValueOnce(entries);

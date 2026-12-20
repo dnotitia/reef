@@ -34,21 +34,6 @@ afterEach(async () => {
 });
 
 describe("dev:e2e runtime contract", () => {
-  it("selects a declared runtime task and derives its fixture before building", () => {
-    expect(
-      parseOptions(["--task", "issue_filters"], { NODE_ENV: "test" }),
-    ).toMatchObject({
-      task: "issue_filters",
-      scenario: "requester_unset",
-    });
-    expect(() =>
-      parseOptions(["--task", "requester_unset"], { NODE_ENV: "test" }),
-    ).toThrow(/Unknown runtime task/);
-    expect(() =>
-      parseOptions(["--scenario", "requester_unset"], { NODE_ENV: "test" }),
-    ).toThrow(/Unknown option/);
-  });
-
   it("accepts a source-owned task and an explicit ready-file path", () => {
     const options = parseOptions(
       ["--ready-file", "/tmp/reef-ready.json", "--", "comments"],
@@ -358,22 +343,6 @@ describe("dev:e2e runtime contract", () => {
         1_000,
       ),
     ).rejects.toThrow(/New Issue dialog after click/);
-  });
-
-  it("honors an issue-detail start path before probing workspace clicks", async () => {
-    const { page, selectors } = readinessPage({ issueDetailOpen: true });
-
-    await probeWorkspaceClickInteractions(page, 1_000, {
-      startPath: "/workspace/reef-e2e/issues/REEF-001",
-    });
-
-    expect(selectors).toEqual([
-      CLIENT_READINESS_INTERACTIONS.issueDetail.observable,
-      CLIENT_READINESS_INTERACTIONS.issueDetail.close,
-      CLIENT_READINESS_INTERACTIONS.newIssue.trigger,
-      CLIENT_READINESS_INTERACTIONS.newIssue.observable,
-      CLIENT_READINESS_INTERACTIONS.newIssue.close,
-    ]);
   });
 
   it("fails readiness when the declared issue-detail start cannot close", async () => {

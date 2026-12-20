@@ -19,13 +19,6 @@ describe("PageHeader", () => {
     ).not.toHaveAttribute("translate");
   });
 
-  it("uses the canonical page-title role without an inline tracking override", () => {
-    render(<PageHeader title="Issues" />);
-    const heading = screen.getByRole("heading", { name: "Issues", level: 1 });
-    expect(heading).toHaveClass("type-page-title");
-    expect(heading).not.toHaveAttribute("style");
-  });
-
   it("renders a title-adjacent control outside the right action slot", () => {
     render(
       <PageHeader
@@ -83,18 +76,6 @@ describe("PageHeader", () => {
     );
 
     expect(screen.getByRole("banner")).toHaveClass("h-auto", "min-h-12");
-  });
-
-  it("uses the established py-2 rhythm below wrapped action rows", () => {
-    render(
-      <PageHeader
-        title="Planning"
-        titleAdjacent={<button type="button">Overview</button>}
-        actions={<button type="button">New sprint</button>}
-      />,
-    );
-
-    expect(screen.getByRole("banner")).toHaveClass("py-2");
   });
 
   it("keeps non-interactive loading chrome visible before hydration", () => {

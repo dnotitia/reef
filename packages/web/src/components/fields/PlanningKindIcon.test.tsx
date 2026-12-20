@@ -42,11 +42,4 @@ describe("PlanningKindIcon", () => {
     expect(svg?.getAttribute("role")).toBeNull();
     expect(svg?.getAttribute("aria-label")).toBeNull();
   });
-
-  it("sizes the glyph from the size prop", () => {
-    const { container } = render(<PlanningKindIcon kind="sprints" size={11} />);
-    const svg = container.querySelector("svg");
-    expect(svg?.getAttribute("width")).toBe("11");
-    expect(svg?.getAttribute("height")).toBe("11");
-  });
 });

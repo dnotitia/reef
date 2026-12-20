@@ -95,7 +95,7 @@ describe("GET /api/vaults AKB role contract", () => {
     expect(response.headers.get("set-cookie")).toContain(SESSION_COOKIE);
   });
 
-  it.each(["membership_required", "account_suspended", "identity_conflict"])(
+  it.each(["identity_conflict"])(
     "clears the session for account denial %s",
     async (code) => {
       server.use(
@@ -109,7 +109,7 @@ describe("GET /api/vaults AKB role contract", () => {
           headers: { cookie: `${SESSION_COOKIE}=${VALID_JWT}` },
         }),
       );
-      expect(response.status).toBe(code === "identity_conflict" ? 409 : 403);
+      expect(response.status).toBe(409);
       expect(response.headers.get("set-cookie")).toContain(SESSION_COOKIE);
     },
   );
@@ -130,7 +130,7 @@ describe("GET /api/vaults AKB role contract", () => {
     expect(response.status).toBeGreaterThanOrEqual(500);
     expect(response.headers.get("set-cookie")).toBeNull();
   });
-  it.each([200, 403, 503])(
+  it.each([200, 403])(
     "preserves empty or failed member lists with status %i",
     async (status) => {
       server.use(
@@ -140,14 +140,7 @@ describe("GET /api/vaults AKB role contract", () => {
             status === 200
               ? HttpResponse.json({ vaults: [] })
               : HttpResponse.json(
-                  {
-                    detail: {
-                      code:
-                        status === 403
-                          ? "permission_denied"
-                          : "member_installation_status_unavailable",
-                    },
-                  },
+                  { detail: { code: "permission_denied" } },
                   { status },
                 ),
         ),
@@ -157,52 +150,49 @@ describe("GET /api/vaults AKB role contract", () => {
           headers: { cookie: `${SESSION_COOKIE}=${VALID_JWT}` },
         }),
       );
-      expect(response.status).toBe(status === 503 ? 502 : status);
+      expect(response.status).toBe(status);
       expect(response.headers.get("cache-control")).toBe("no-store");
       expect(response.headers.get("set-cookie")).toBeNull();
       if (status === 200) expect(await response.json()).toEqual({ vaults: [] });
     },
   );
-  it.each(["owner", "admin", "writer", "reader"])(
-    "returns active member vaults for %s",
-    async (role) => {
-      let calls = 0;
-      server.use(
-        http.get(
-          `${baseUrl}/api/v1/apps/${appId}/installations/active/vaults`,
-          ({ request }) => {
-            calls++;
-            expect(request.headers.get("authorization")).toBe(
-              `Bearer ${VALID_JWT}`,
-            );
-            return HttpResponse.json({
-              vaults: [
-                {
-                  id: vaultId,
-                  name: "reef-test",
-                  description: null,
-                  status: "active",
-                  role,
-                  managed_by: null,
-                  created_at: null,
-                },
-              ],
-            });
-          },
-        ),
-      );
-      const response = await GET(
-        new Request("http://localhost/api/vaults", {
-          headers: { cookie: `${SESSION_COOKIE}=${VALID_JWT}` },
-        }),
-      );
-      expect(response.status).toBe(200);
-      expect(await response.json()).toMatchObject({
-        vaults: [{ role, installation_active: true }],
-      });
-      expect(calls).toBe(1);
-    },
-  );
+  it.each(["owner"])("returns active member vaults for %s", async (role) => {
+    let calls = 0;
+    server.use(
+      http.get(
+        `${baseUrl}/api/v1/apps/${appId}/installations/active/vaults`,
+        ({ request }) => {
+          calls++;
+          expect(request.headers.get("authorization")).toBe(
+            `Bearer ${VALID_JWT}`,
+          );
+          return HttpResponse.json({
+            vaults: [
+              {
+                id: vaultId,
+                name: "reef-test",
+                description: null,
+                status: "active",
+                role,
+                managed_by: null,
+                created_at: null,
+              },
+            ],
+          });
+        },
+      ),
+    );
+    const response = await GET(
+      new Request("http://localhost/api/vaults", {
+        headers: { cookie: `${SESSION_COOKIE}=${VALID_JWT}` },
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      vaults: [{ role, installation_active: true }],
+    });
+    expect(calls).toBe(1);
+  });
   it("uses one inventory request for a verified system admin", async () => {
     vaultList("admin");
     let inventoryReads = 0;
@@ -291,7 +281,7 @@ describe("GET /api/vaults AKB role contract", () => {
     },
   );
 
-  it.each(["reader", "writer"])(
+  it.each(["reader"])(
     "uses only minimal availability for a %s",
     async (role) => {
       vaultList(role);

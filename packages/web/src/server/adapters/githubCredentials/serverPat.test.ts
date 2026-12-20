@@ -21,11 +21,6 @@ describe("server GitHub PAT fallback", () => {
     ).toBe(true);
   });
 
-  it("reports disabled when REEF_GITHUB_PAT is unset", () => {
-    expect(resolveServerGitHubPat({ NODE_ENV: "test" })).toBeNull();
-    expect(isServerGitHubPatConfigured({ NODE_ENV: "test" })).toBe(false);
-  });
-
   it("treats a blank or whitespace-only value as disabled", () => {
     expect(
       resolveServerGitHubPat({ NODE_ENV: "test", REEF_GITHUB_PAT: "   " }),

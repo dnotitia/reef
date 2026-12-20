@@ -3,16 +3,6 @@ import { buildIssueQuery } from "./buildIssueQuery";
 import { filterForIssueScope, hasScopeFilters } from "./scopeFilter";
 
 describe("issue scope projection", () => {
-  it("limits Active queries to workflow statuses", () => {
-    expect(buildIssueQuery({}, "", "active").status).toEqual([
-      "todo",
-      "in_progress",
-      "in_review",
-      "done",
-      "closed",
-    ]);
-  });
-
   it("pins Backlog queries and neutralizes hidden facets", () => {
     const projected = filterForIssueScope(
       {

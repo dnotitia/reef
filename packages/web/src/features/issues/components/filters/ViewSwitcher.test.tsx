@@ -89,34 +89,6 @@ describe("ViewSwitcher", () => {
     expect(opts).toEqual({ scroll: false });
   });
 
-  it("preserves the group parameter when switching views", async () => {
-    navigationState.searchParams = new URLSearchParams(
-      "view=list&group=label&status=todo",
-    );
-    const user = userEvent.setup();
-    render(<ViewSwitcher activeLayout="list" scope="active" />);
-
-    await user.click(screen.getByTestId("view-switcher-board"));
-
-    const [url] = mockPush.mock.calls[0] ?? [];
-    const params = new URLSearchParams((url as string).split("?")[1]);
-    expect(params.get("view")).toBe("board");
-    expect(params.get("group")).toBe("label");
-    expect(params.get("status")).toBe("todo");
-  });
-
-  // The pending-transition feedback can be observed live in a browser (a
-  // jsdom transition resolves synchronously, so `isPending` does not settle true).
-  // Assert instead that the wiring is present: the group declares an `aria-busy`
-  // state (AC2) and the dim it toggles is gated on `motion-safe` so reduced
-  // motion gets the state without the fade (AC4).
-  it("declares an aria-busy state and a motion-safe pending transition", () => {
-    render(<ViewSwitcher activeLayout="board" scope="active" />);
-    const group = screen.getByTestId("view-switcher");
-    expect(group).toHaveAttribute("aria-busy", "false");
-    expect(group.className).toContain("motion-safe:transition-opacity");
-  });
-
   it("does not navigate when the active view is re-selected", async () => {
     const user = userEvent.setup();
     render(<ViewSwitcher activeLayout="board" scope="active" />);

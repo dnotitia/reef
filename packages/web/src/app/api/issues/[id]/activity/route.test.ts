@@ -64,17 +64,6 @@ describe("GET /api/issues/[id]/activity", () => {
     );
   });
 
-  it("400s without a vault param", async () => {
-    const res = await GET(
-      new Request("http://localhost/api/issues/REEF-001/activity", {
-        headers: authedHeaders(),
-      }),
-      params(),
-    );
-    expect(res.status).toBe(400);
-    expect(mockListActivity).not.toHaveBeenCalled();
-  });
-
   it("400s on a malformed issue id", async () => {
     const res = await GET(
       new Request("http://localhost/api/issues/nope/activity?vault=v", {

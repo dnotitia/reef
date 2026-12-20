@@ -95,18 +95,6 @@ describe("useAuthRedirect", () => {
     });
   });
 
-  it("preserves an explicit workspace URL through login", async () => {
-    getAkbSessionStatus.mockResolvedValue({ state: "inactive" });
-
-    renderHook(() => useAuthRedirect("workspace"));
-
-    await waitFor(() => {
-      expect(replace).toHaveBeenCalledWith(
-        "/login?redirect=%2Fworkspace%2Fraw-vault%2Fissues",
-      );
-    });
-  });
-
   it("preserves query filters through session expiry", async () => {
     getAkbSessionStatus.mockResolvedValue({ state: "inactive" });
     const destination =

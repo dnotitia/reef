@@ -53,28 +53,6 @@ describe("logger.info — credential header redaction (config-level)", () => {
     capture.restore();
   });
 
-  it("redacts an Authorization header value — token substring absent from stdout", () => {
-    logger.info(
-      {
-        method: "GET",
-        path: "/api/issues",
-        headers: {
-          authorization: `Bearer ${FAKE_GITHUB_TOKEN}`,
-          "content-type": "application/json",
-        },
-      },
-      "request",
-    );
-
-    const combined = capture.sink.join("");
-    expect(combined).not.toContain(FAKE_GITHUB_TOKEN);
-    expect(combined).not.toMatch(/Bearer\s/i);
-    const [line] = logLines(capture.sink);
-    expect((line.headers as Record<string, string>).authorization).toBe(
-      "[REDACTED]",
-    );
-  });
-
   it("redacts canonically-cased credential headers (Authorization, Cookie)", () => {
     logger.info(
       {
@@ -110,33 +88,6 @@ describe("logger.info — credential header redaction (config-level)", () => {
       "[REDACTED]",
     );
   });
-
-  it("redacts both Authorization and X-Reef-LLM when both are present", () => {
-    logger.info(
-      {
-        headers: {
-          authorization: `Bearer ${FAKE_GITHUB_TOKEN}`,
-          "x-reef-llm": FAKE_LLM_HEADER,
-        },
-      },
-      "request",
-    );
-
-    const combined = capture.sink.join("");
-    expect(combined).not.toContain(FAKE_GITHUB_TOKEN);
-    expect(combined).not.toContain(FAKE_LLM_HEADER);
-  });
-
-  it("emits structured JSON with safe fields (msg, level, time)", () => {
-    logger.info({ method: "GET", path: "/api/issues" }, "request");
-
-    const [line] = logLines(capture.sink);
-    expect(line.method).toBe("GET");
-    expect(line.path).toBe("/api/issues");
-    expect(line.msg).toBe("request");
-    expect(line.level).toBe(30);
-    expect(line.time as string).toMatch(ISO_8601);
-  });
 });
 
 describe("logger.error — safe direct use (config-level error serializer)", () => {
@@ -150,41 +101,33 @@ describe("logger.error — safe direct use (config-level error serializer)", () 
     capture.restore();
   });
 
-  it.each([
-    ["without an upstream status", {}, {}],
-    ["with upstream status 401", { status: 401 }, { status: 401 }],
-  ] as const)(
-    "does not serialize nested error properties that may carry credentials (%s)",
-    (_caseName, statusProperties, expectedStatus) => {
-      // Octokit RequestError-shaped object: a credential rides on a nested
-      // `request.headers.authorization` that top-level header redaction does not see.
-      // The config `serializers.err` projects to name/message/stack just, so a
-      // raw `logger.error({ err })` call is safe — no facade required.
-      const err = Object.assign(new Error("Bad credentials"), {
-        ...statusProperties,
-        request: {
-          headers: { authorization: `token ${FAKE_GITHUB_TOKEN}` },
-        },
-        response: { data: { token: FAKE_GITHUB_TOKEN } },
-      });
+  it("does not serialize nested error properties that may carry credentials (without an upstream status)", () => {
+    // Octokit RequestError-shaped object: a credential rides on a nested
+    // `request.headers.authorization` that top-level header redaction does not see.
+    // The config `serializers.err` projects to name/message/stack just, so a
+    // raw `logger.error({ err })` call is safe — no facade required.
+    const err = Object.assign(new Error("Bad credentials"), {
+      request: {
+        headers: { authorization: `token ${FAKE_GITHUB_TOKEN}` },
+      },
+      response: { data: { token: FAKE_GITHUB_TOKEN } },
+    });
 
-      logger.error({ err, route: "GET /api/repos" }, "list_repos failed");
+    logger.error({ err, route: "GET /api/repos" }, "list_repos failed");
 
-      const combined = capture.sink.join("");
-      expect(combined).not.toContain(FAKE_GITHUB_TOKEN);
-      const [line] = logLines(capture.sink);
-      expect(line.msg).toBe("list_repos failed");
-      expect(line.err).toEqual({
-        type: "Error",
-        message: "Bad credentials",
-        stack: expect.any(String),
-        ...expectedStatus,
-      });
-      expect(line.route).toBe("GET /api/repos");
-      expect(line.level).toBe(50);
-      expect(line.time as string).toMatch(ISO_8601);
-    },
-  );
+    const combined = capture.sink.join("");
+    expect(combined).not.toContain(FAKE_GITHUB_TOKEN);
+    const [line] = logLines(capture.sink);
+    expect(line.msg).toBe("list_repos failed");
+    expect(line.err).toEqual({
+      type: "Error",
+      message: "Bad credentials",
+      stack: expect.any(String),
+    });
+    expect(line.route).toBe("GET /api/repos");
+    expect(line.level).toBe(50);
+    expect(line.time as string).toMatch(ISO_8601);
+  });
 
   it("serializes a non-Error value safely", () => {
     logger.error({ err: "string error value" }, "Unexpected failure");

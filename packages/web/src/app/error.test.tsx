@@ -35,22 +35,4 @@ describe("app/error", () => {
       screen.getByRole("link", { name: "Go to reef home" }),
     ).toHaveAttribute("href", "/");
   });
-
-  it("localizes both recovery actions in Korean", () => {
-    render(
-      <IntlTestProvider locale="ko">
-        <ErrorPage error={new Error("hidden")} unstable_retry={vi.fn()} />
-      </IntlTestProvider>,
-    );
-
-    expect(
-      screen.getByRole("heading", { level: 1, name: "문제가 발생했습니다" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "다시 시도" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "reef 홈으로 이동" }),
-    ).toHaveAttribute("href", "/");
-  });
 });

@@ -99,18 +99,6 @@ describe("accountDenialClient", () => {
     expect(peekPendingAkbAccountError()).toBe("account_suspended");
   });
 
-  it("broadcasts the exact denial token cleared by a successful probe", () => {
-    const handler = vi.fn();
-    const unsubscribe = subscribeAkbAccountDenialCleared(handler);
-    recordAkbAccountDenial("membership_required");
-    const snapshot = snapshotPendingAkbAccountError();
-
-    consumePendingAkbAccountErrorIfUnchanged(snapshot);
-
-    expect(handler).toHaveBeenCalledWith(snapshot);
-    unsubscribe();
-  });
-
   it("broadcasts a fresh snapshot when storage cannot replace stale state", () => {
     recordAkbAccountDenial("membership_required");
     const stale = snapshotPendingAkbAccountError();

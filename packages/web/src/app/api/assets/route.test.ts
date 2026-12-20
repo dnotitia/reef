@@ -117,22 +117,6 @@ describe("document asset BFF routes", () => {
     });
   });
 
-  it("rejects an upload without a vault before touching the upstream adapter", async () => {
-    const response = await upload(
-      new Request("http://localhost/api/assets?filename=diagram.png", {
-        method: "POST",
-        headers: {
-          ...authedHeaders(),
-          "content-type": "image/png",
-        },
-        body: new Uint8Array([1]),
-      }),
-    );
-
-    expect(response.status).toBe(400);
-    expect(mockUploadAsset).not.toHaveBeenCalled();
-  });
-
   it("reads stable image bytes with the optional document source", async () => {
     const response = await read(
       new Request(

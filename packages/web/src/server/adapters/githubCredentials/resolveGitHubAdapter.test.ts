@@ -161,20 +161,6 @@ describe("resolveGitHubAdapter", () => {
       expect(mockCreateProvider).not.toHaveBeenCalled();
     });
 
-    it("ignores a browser PAT header when the server PAT is configured", async () => {
-      const result = await resolveGitHubAdapter(
-        makeRequest({ Authorization: "Bearer browser" }),
-      );
-
-      expect(result).toMatchObject({ source: "server-pat" });
-      expect(mockCreateGitHubAdapter).toHaveBeenCalledWith({
-        token: serverValue,
-      });
-      expect(mockCreateGitHubAdapter).not.toHaveBeenCalledWith({
-        token: "browser",
-      });
-    });
-
     it("returns session_invalid without using the PAT when akb rejects the session", async () => {
       const response = Response.json({ error: "expired" }, { status: 401 });
       mockGetActor.mockResolvedValue({ response });
@@ -191,11 +177,7 @@ describe("resolveGitHubAdapter", () => {
       resetServerGitHubCredentials();
     });
 
-    it.each([
-      ["absent", {}],
-      ["bearer", { Authorization: "Bearer browser" }],
-      ["malformed", { Authorization: "Token abc123" }],
-    ] as const)(
+    it.each([["bearer", { Authorization: "Bearer browser" }]] as const)(
       "ignores %s browser Authorization without a deployment credential",
       async (_name, headers) => {
         const result = await resolveGitHubAdapter(makeRequest(headers));

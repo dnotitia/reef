@@ -374,11 +374,6 @@ describe("NewIssueDialog", () => {
       });
   }
 
-  it("renders nothing visible when dialog is closed", () => {
-    render(wrap(<NewIssueDialog />));
-    expect(screen.queryByText(/Create issue/i)).not.toBeInTheDocument();
-  });
-
   it("renders the dialog form when open", async () => {
     mockViewStore.state.newIssueDialogOpen = true;
     render(wrap(<NewIssueDialog />));
@@ -588,46 +583,6 @@ describe("NewIssueDialog", () => {
     ).toBeInTheDocument();
   });
 
-  it("keeps one scrollable form body and reflows header actions", async () => {
-    mockViewStore.state.newIssueDialogOpen = true;
-    render(wrap(<NewIssueDialog />));
-
-    await screen.findByText("New Issue");
-    const dialog = screen.getByTestId("new-issue-dialog");
-    const header = screen.getByTestId("new-issue-dialog-header");
-    const actions = screen.getByTestId("new-issue-dialog-actions");
-    const body = screen.getByTestId("new-issue-dialog-body");
-    const footer = screen.getByTestId("new-issue-dialog-footer");
-
-    expect(dialog).toHaveClass(
-      "grid",
-      "min-h-0",
-      "grid-rows-[auto_minmax(0,1fr)_auto]",
-      "max-h-[calc(100dvh-2rem)]",
-      "overflow-hidden",
-      "pb-[calc(1.25rem+env(safe-area-inset-bottom))]",
-    );
-    expect(dialog.querySelectorAll(".overflow-y-auto")).toHaveLength(1);
-    expect(body).toHaveClass(
-      "min-w-0",
-      "min-h-0",
-      "overflow-y-auto",
-      "overscroll-contain",
-    );
-    expect(header).toHaveClass("min-w-0");
-    expect(actions).toHaveClass(
-      "w-full",
-      "min-w-0",
-      "flex-wrap",
-      "sm:w-auto",
-      "sm:shrink-0",
-    );
-    expect(footer).toHaveClass("items-center", "sm:flex-row", "sm:justify-end");
-    expect(
-      body.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-  });
-
   it("passes the unified reference search config to the issue body editor", async () => {
     mockViewStore.state.newIssueDialogOpen = true;
     render(wrap(<NewIssueDialog />));
@@ -649,11 +604,6 @@ describe("NewIssueDialog", () => {
       wysiwyg: "Describe the issue or type / to insert a block…",
       source: "Describe the issue…",
     },
-    {
-      locale: "ko" as const,
-      wysiwyg: "이슈를 설명하거나 /를 입력해 블록을 추가하세요…",
-      source: "이슈를 설명하세요…",
-    },
   ])(
     "passes separate localized WYSIWYG and Source placeholders ($locale)",
     async ({ locale, wysiwyg, source }) => {
@@ -664,7 +614,7 @@ describe("NewIssueDialog", () => {
         </IntlTestProvider>,
       );
 
-      await screen.findByText(locale === "en" ? "New Issue" : "새 이슈");
+      await screen.findByText("New Issue");
       expect(
         screen.getByTestId("markdown-wysiwyg-placeholder"),
       ).toHaveTextContent(wysiwyg);

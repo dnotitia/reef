@@ -9,7 +9,6 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Locale } from "@/i18n/locales";
 import { IssueContextMenu } from "./IssueContextMenu";
 
 const mocks = vi.hoisted(() => ({
@@ -64,12 +63,12 @@ const planningCatalog: PlanningCatalog = {
   rollover_resumes: [],
 };
 
-function renderMenu({ locale = "en" as Locale, archived = false } = {}) {
+function renderMenu({ archived = false } = {}) {
   const nextIssue = archived
     ? { ...issue, archived_at: "2026-01-02T00:00:00.000Z" }
     : issue;
   return render(
-    <IntlTestProvider locale={locale}>
+    <IntlTestProvider locale="en">
       <IssueContextMenu
         issue={nextIssue}
         vault="reef-test"
@@ -351,19 +350,6 @@ describe("IssueContextMenu", () => {
         id: issue.id,
         vault: "reef-test",
       }),
-    );
-  });
-
-  it("uses translated menu copy", async () => {
-    renderMenu({ locale: "ko" });
-    await openMenu();
-
-    expect(screen.getByRole("menuitem", { name: "상태" })).toBeInTheDocument();
-    expect(
-      screen.getByTestId("issue-context-menu-copy-link"),
-    ).toHaveTextContent("링크 복사");
-    expect(screen.getByTestId("issue-context-menu-copy-id")).toHaveTextContent(
-      "ID 복사",
     );
   });
 });

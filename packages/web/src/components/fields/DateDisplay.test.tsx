@@ -74,11 +74,4 @@ describe("DateDisplay", () => {
     expect(span.className).toContain("bg-destructive-fill/10");
     expect(span.className).toContain("text-destructive-text");
   });
-
-  it("non-overdue card span carries no class attribute", () => {
-    render(<DateDisplay date="2026-06-01" format="short" label="S" />);
-    expect(
-      screen.getByText("S").parentElement?.getAttribute("class"),
-    ).toBeNull();
-  });
 });

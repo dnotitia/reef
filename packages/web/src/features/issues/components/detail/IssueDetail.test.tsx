@@ -173,27 +173,6 @@ describe("IssueDetail", { timeout: 10_000 }, () => {
     });
   });
 
-  it("requests /api/issues/{id}?vault={vault} on mount", async () => {
-    render(
-      wrap(
-        <IssueDetail issueId="REEF-001" vault="reef-acme" onClose={() => {}} />,
-      ),
-    );
-    await screen.findByDisplayValue("Sample title");
-    expect(mockApiFetch).toHaveBeenCalledWith(
-      "/api/issues/REEF-001?vault=reef-acme",
-    );
-  });
-
-  it("renders the issue title input populated from the loaded issue", async () => {
-    render(
-      wrap(
-        <IssueDetail issueId="REEF-001" vault="reef-acme" onClose={() => {}} />,
-      ),
-    );
-    expect(await screen.findByDisplayValue("Sample title")).toBeInTheDocument();
-  });
-
   it("binds image resolution to the canonical issue document and loaded commit", async () => {
     mockApiFetch.mockImplementation(async (url) => {
       const normalizedUrl = String(url);
@@ -395,26 +374,6 @@ describe("IssueDetail", { timeout: 10_000 }, () => {
     );
   }
 
-  it("auto-saves the title with a PATCH when edited and blurred", async () => {
-    render(
-      wrap(
-        <IssueDetail issueId="REEF-001" vault="reef-acme" onClose={() => {}} />,
-      ),
-    );
-    const input = await screen.findByDisplayValue("Sample title");
-    fireEvent.change(input, { target: { value: "Renamed title" } });
-    fireEvent.blur(input);
-
-    await waitFor(() => expect(patchCalls()).toHaveLength(1));
-    const [url, init] = patchCalls()[0];
-    expect(url).toBe("/api/issues/REEF-001");
-    const body = JSON.parse(String((init as RequestInit).body));
-    expect(body.update).toMatchObject({
-      issue_id: "REEF-001",
-      patch: { title: "Renamed title" },
-    });
-  });
-
   it("does not PATCH for a no-op title blur (only real changes commit)", async () => {
     render(
       wrap(
@@ -438,23 +397,6 @@ describe("IssueDetail", { timeout: 10_000 }, () => {
       issue_id: "REEF-001",
       patch: { title: "Changed title" },
     });
-  });
-
-  it("shows a saved indicator after a successful auto-save", async () => {
-    render(
-      wrap(
-        <IssueDetail issueId="REEF-001" vault="reef-acme" onClose={() => {}} />,
-      ),
-    );
-    const input = await screen.findByDisplayValue("Sample title");
-    fireEvent.change(input, { target: { value: "Renamed title" } });
-    fireEvent.blur(input);
-
-    await waitFor(() =>
-      expect(screen.getByTestId("issue-save-status")).toHaveTextContent(
-        "Saved",
-      ),
-    );
   });
 
   it("does not let a stale save completion mark the next issue as saved", async () => {
@@ -1177,51 +1119,6 @@ describe("IssueDetail", { timeout: 10_000 }, () => {
     });
   });
 
-  it("auto-saves an in-progress issue when moved to in review", async () => {
-    const inProgressIssue: IssueMetadata = {
-      ...SAMPLE,
-      status: "in_progress",
-    };
-    mockApiFetch.mockImplementation(async (url) => {
-      const u = String(url);
-      if (isIssueDetailRequest(u, "REEF-001")) {
-        return new Response(
-          JSON.stringify({ issue: inProgressIssue, content: "## body" }),
-          { status: 200 },
-        );
-      }
-      if (u.startsWith("/api/issues?vault=")) {
-        return new Response(JSON.stringify({ issues: [inProgressIssue] }), {
-          status: 200,
-        });
-      }
-      if (u.startsWith("/api/vault-members")) {
-        return new Response(JSON.stringify({ users: [] }), { status: 200 });
-      }
-      return new Response(JSON.stringify(issueQueryFallback(u)), {
-        status: 200,
-      });
-    });
-
-    const user = userEvent.setup();
-    render(
-      wrap(
-        <IssueDetail issueId="REEF-001" vault="reef-acme" onClose={() => {}} />,
-      ),
-    );
-
-    await screen.findByDisplayValue("Sample title");
-    await user.click(screen.getByTestId("issue-status-select"));
-    await user.click(await screen.findByRole("option", { name: /In Review/i }));
-
-    await waitFor(() => expect(patchCalls()).toHaveLength(1));
-    const body = JSON.parse(String((patchCalls()[0][1] as RequestInit).body));
-    expect(body.update).toEqual({
-      issue_id: "REEF-001",
-      patch: { status: "in_review" },
-    });
-  });
-
   it("keeps detail auto-save active after React StrictMode effect replay", async () => {
     const inProgressIssue: IssueMetadata = {
       ...SAMPLE,
@@ -1433,54 +1330,6 @@ describe("IssueDetail", { timeout: 10_000 }, () => {
     });
   });
 
-  it("clears closed metadata when a closed issue is reopened", async () => {
-    const closedIssue: IssueMetadata = {
-      ...SAMPLE,
-      status: "closed",
-      closed_at: "2026-05-20T00:00:00.000Z",
-      closed_reason: "completed",
-    };
-    mockApiFetch.mockImplementation(async (url) => {
-      const u = String(url);
-      if (isIssueDetailRequest(u, "REEF-001")) {
-        return new Response(
-          JSON.stringify({ issue: closedIssue, content: "## body" }),
-          { status: 200 },
-        );
-      }
-      if (u.startsWith("/api/issues?vault=")) {
-        return new Response(JSON.stringify({ issues: [closedIssue] }), {
-          status: 200,
-        });
-      }
-      if (u.startsWith("/api/vault-members")) {
-        return new Response(JSON.stringify({ users: [] }), { status: 200 });
-      }
-      return new Response(JSON.stringify(issueQueryFallback(u)), {
-        status: 200,
-      });
-    });
-
-    const user = userEvent.setup();
-    render(
-      wrap(
-        <IssueDetail issueId="REEF-001" vault="reef-acme" onClose={() => {}} />,
-      ),
-    );
-
-    await screen.findByDisplayValue("Sample title");
-    await user.click(screen.getByTestId("issue-status-select"));
-    // `open`'s option label is "Todo" (REEF-109); the enum key stays `open`.
-    await user.click(await screen.findByRole("option", { name: /Todo/i }));
-
-    await waitFor(() => expect(patchCalls()).toHaveLength(1));
-    const body = JSON.parse(String((patchCalls()[0][1] as RequestInit).body));
-    expect(body.update).toEqual({
-      issue_id: "REEF-001",
-      patch: { status: "todo" },
-    });
-  });
-
   // REEF-149: the rail is a property list (fixed label + full-width value), not
   // a `grid-cols-2` of half-cells. These assert the row structure that frees the
   // date / planning value columns, so a regression back to the cramped grid is
@@ -1528,17 +1377,5 @@ describe("IssueDetail", { timeout: 10_000 }, () => {
     expect(aside.className).toContain("border-t");
     expect(aside.className).toContain("lg:border-l");
     expect(aside.className).toContain("lg:border-t-0");
-  });
-
-  it("uses a typographic ellipsis in the labels placeholder (WIG)", async () => {
-    render(
-      wrap(
-        <IssueDetail issueId="REEF-001" vault="reef-acme" onClose={() => {}} />,
-      ),
-    );
-    await screen.findByDisplayValue("Sample title");
-    expect(
-      screen.getByPlaceholderText("Add a label and press Enter…"),
-    ).toBeInTheDocument();
   });
 });

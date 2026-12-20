@@ -262,14 +262,6 @@ describe("IssueListTable", () => {
     );
   });
 
-  it("navigates to the issue detail route when a row is clicked", async () => {
-    const user = userEvent.setup();
-    render(wrap(<IssueListTable vault="reef-acme" />));
-
-    await user.click(await screen.findByText("First task"));
-    expect(mockPush).toHaveBeenCalledWith("/workspace/reef-acme/issues/REEF-1");
-  });
-
   it("preserves the current ?view= and filters when opening an issue (REEF-222)", async () => {
     navigationState.searchParams = new URLSearchParams("view=list&status=todo");
     const user = userEvent.setup();

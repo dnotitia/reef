@@ -66,20 +66,6 @@ function rosterLoaded() {
 afterEach(() => vi.clearAllMocks());
 
 describe("MembersSection (REEF-179)", () => {
-  it("AC1: lists every member with @login and role", () => {
-    rosterLoaded();
-    mockUseCurrentUserLogin.mockReturnValue("dana");
-    render(<MembersSection vault="reef-acme" canManage={true} />, {
-      wrapper: IntlTestProvider,
-    });
-
-    for (const u of ["alice", "dana", "sam", "min"]) {
-      expect(screen.getByTestId(`member-row-${u}`)).toBeInTheDocument();
-    }
-    expect(screen.getByText("@alice")).toBeInTheDocument();
-    expect(screen.getByTestId("member-role-alice")).toHaveTextContent("owner");
-  });
-
   it("AC3/AC5 (admin): other members are manageable; owner and self are read-only", () => {
     rosterLoaded();
     mockUseCurrentUserLogin.mockReturnValue("dana"); // the admin is signed in

@@ -213,33 +213,6 @@ describe("PlanningOverview", () => {
     }
   });
 
-  it("keeps long planning names on one line with a full accessible value", () => {
-    const longName =
-      "A planning target with a deliberately long name that must stay on one line";
-    const milestone = catalog.milestones[0];
-    if (!milestone) throw new Error("Expected a milestone fixture");
-
-    renderOverview({
-      catalog: {
-        ...catalog,
-        milestones: [{ ...milestone, name: longName }],
-      },
-    });
-
-    const link = screen.getByRole("link", {
-      name: `Open ${longName} in the Planning list`,
-    });
-    expect(link).toHaveClass("flex-1", "truncate", "whitespace-nowrap");
-    expect(link).toHaveAttribute("title", longName);
-    expect(link).toHaveAttribute(
-      "aria-label",
-      `Open ${longName} in the Planning list`,
-    );
-    const name = link.querySelector("span");
-    expect(name).not.toBeNull();
-    expect(name).toHaveClass("block", "truncate");
-  });
-
   it("keeps section-level empty states visible when one planning kind has no items", () => {
     renderOverview({
       catalog: {

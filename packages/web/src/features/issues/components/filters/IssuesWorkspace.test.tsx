@@ -710,12 +710,6 @@ describe("IssuesWorkspace", () => {
     expect(screen.queryByTestId("sort-control")).toBeNull();
   });
 
-  it("falls back to the board view for an unrecognized ?view=", async () => {
-    navigationState.searchParams = new URLSearchParams("view=bogus");
-    render(wrap(<IssuesWorkspace />));
-    expect(await screen.findByTestId("board-body")).toBeInTheDocument();
-  });
-
   it("shows the shared pick-workspace empty state and no toolbar/body when no vault", () => {
     mockUseActiveVault.mockReturnValue({
       vault: "",
@@ -726,19 +720,6 @@ describe("IssuesWorkspace", () => {
     expect(screen.getByTestId("empty-workspace-notice")).toBeInTheDocument();
     expect(screen.queryByTestId("filter-toolbar")).toBeNull();
     expect(screen.queryByTestId("board-body")).toBeNull();
-  });
-
-  it("initializes issue filters from URL params (via useIssueUrlSync)", async () => {
-    navigationState.searchParams = new URLSearchParams(
-      "view=list&status=todo&priority=high&q=auth",
-    );
-    render(wrap(<IssuesWorkspace />));
-
-    await waitFor(() => {
-      expect(useIssueStore.getState().filter.status).toEqual(["todo"]);
-    });
-    expect(useIssueStore.getState().filter.priority).toEqual(["high"]);
-    expect(useIssueStore.getState().searchQuery).toBe("auth");
   });
 
   it("persists a URL-applied filter as the last-used filter (REEF-009)", async () => {
@@ -770,24 +751,5 @@ describe("IssuesWorkspace", () => {
         priority: ["high"],
       });
     });
-  });
-
-  it("mirrors a restored personal filter onto the URL via replace (REEF-010)", async () => {
-    // Workspace-level wiring exercises the same hook: a clean pristine restore
-    // (saved filter, no URL params, no concurrent edit) should reach router.replace
-    // — the path that would crash if the next/navigation mock lacked `replace`.
-    await setPersistedIssueFilter("reef-acme", { status: ["todo"] });
-
-    render(wrap(<IssuesWorkspace />));
-
-    await waitFor(() => {
-      expect(mockReplace).toHaveBeenCalledWith(
-        "/workspace/reef-acme/issues?status=todo",
-        {
-          scroll: false,
-        },
-      );
-    });
-    expect(mockPush).not.toHaveBeenCalled();
   });
 });

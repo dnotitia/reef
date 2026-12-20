@@ -3,14 +3,6 @@ import { authoringLanguageDirective } from "./authoringLanguage";
 import { buildEnrichmentSystemPrompt } from "./enrichment";
 
 describe("authoringLanguageDirective", () => {
-  it("emits a directive naming the configured language", () => {
-    const directive = authoringLanguageDirective("ko");
-    expect(directive).toContain("WRITING LANGUAGE:");
-    expect(directive).toContain("Korean");
-    // Symbols should be preserved, not translated.
-    expect(directive.toLowerCase()).toContain("code identifiers");
-  });
-
   it("returns an empty string when unset or unknown (no language forced)", () => {
     expect(authoringLanguageDirective(null)).toBe("");
     expect(authoringLanguageDirective(undefined)).toBe("");

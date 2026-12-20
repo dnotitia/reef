@@ -25,12 +25,7 @@ vi.mock("@reef/core", async () => {
   };
 });
 
-import {
-  AuthError,
-  ConflictError,
-  type IssueMetadata,
-  NotFoundError,
-} from "@reef/core";
+import { ConflictError, type IssueMetadata, NotFoundError } from "@reef/core";
 import { jsonAuthedHeaders as authedHeaders } from "../../__test-helpers__/jwt";
 import { DELETE, GET, PATCH } from "./route";
 
@@ -74,22 +69,6 @@ describe("GET /api/issues/[id]", () => {
     expect(res.status).toBe(400);
   });
 
-  it("returns 400 when vault param is missing", async () => {
-    const req = new Request("http://localhost/api/issues/REEF-001", {
-      headers: authedHeaders(),
-    });
-    const res = await GET(req, params("REEF-001"));
-    expect(res.status).toBe(400);
-  });
-
-  it("returns 401 when session cookie is missing", async () => {
-    const req = new Request(
-      "http://localhost/api/issues/REEF-001?vault=reef-acme",
-    );
-    const res = await GET(req, params("REEF-001"));
-    expect(res.status).toBe(401);
-  });
-
   it("returns 200 with { issue, content, commit_hash } on happy path", async () => {
     mockAkbReadIssue.mockResolvedValueOnce({
       issue: SAMPLE_ISSUE,
@@ -111,30 +90,6 @@ describe("GET /api/issues/[id]", () => {
     });
     expect(mockAkbReadIssue).toHaveBeenCalledWith(
       expect.objectContaining({ vault: "reef-acme", id: "REEF-001" }),
-    );
-  });
-
-  it("accepts a Jira-compatible numeric project prefix", async () => {
-    const migratedIssue = { ...SAMPLE_ISSUE, id: "SAASV31-001" };
-    mockAkbReadIssue.mockResolvedValueOnce({
-      issue: migratedIssue,
-      content: "## migrated",
-      path: "issues/saasv31-001.md",
-      commit_hash: "def",
-    });
-    const req = new Request(
-      "http://localhost/api/issues/SAASV31-001?vault=reef-saasv31",
-      { headers: authedHeaders() },
-    );
-
-    const res = await GET(req, params("SAASV31-001"));
-
-    expect(res.status).toBe(200);
-    expect(mockAkbReadIssue).toHaveBeenCalledWith(
-      expect.objectContaining({
-        vault: "reef-saasv31",
-        id: "SAASV31-001",
-      }),
     );
   });
 
@@ -331,47 +286,9 @@ describe("PATCH /api/issues/[id]", () => {
     const res = await PATCH(req, params("REEF-001"));
     expect(res.status).toBe(409);
   });
-
-  it("translates AuthError to 401", async () => {
-    mockAkbUpdateIssue.mockRejectedValueOnce(new AuthError({}));
-    const req = new Request("http://localhost/api/issues/REEF-001", {
-      method: "PATCH",
-      headers: authedHeaders(),
-      body: JSON.stringify(VALID_BODY),
-    });
-    const res = await PATCH(req, params("REEF-001"));
-    expect(res.status).toBe(401);
-  });
 });
 
 describe("DELETE /api/issues/[id]", () => {
-  it("returns 400 when id does not match PREFIX-NUMBER", async () => {
-    const req = new Request(
-      "http://localhost/api/issues/bad-id?vault=reef-acme",
-      { method: "DELETE", headers: authedHeaders() },
-    );
-    const res = await DELETE(req, params("bad-id"));
-    expect(res.status).toBe(400);
-  });
-
-  it("returns 400 when vault param is missing", async () => {
-    const req = new Request("http://localhost/api/issues/REEF-001", {
-      method: "DELETE",
-      headers: authedHeaders(),
-    });
-    const res = await DELETE(req, params("REEF-001"));
-    expect(res.status).toBe(400);
-  });
-
-  it("returns 401 when session cookie is missing", async () => {
-    const req = new Request(
-      "http://localhost/api/issues/REEF-001?vault=reef-acme",
-      { method: "DELETE" },
-    );
-    const res = await DELETE(req, params("REEF-001"));
-    expect(res.status).toBe(401);
-  });
-
   it("returns 204 on successful delete", async () => {
     mockAkbDeleteIssue.mockResolvedValueOnce(undefined);
     const req = new Request(

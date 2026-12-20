@@ -13,7 +13,6 @@ import {
   CBX_TRIGGER_CHIP_ACTIVE,
   CBX_TRIGGER_CHIP_INACTIVE,
 } from "@/components/ui/comboboxChrome";
-import { IntlTestProvider } from "@/i18n/i18n.testSupport";
 import { useIssueStore } from "../../stores/useIssueStore";
 import { SortControl } from "./SortControl";
 
@@ -71,20 +70,6 @@ describe("SortControl", () => {
       "ring-1",
       "ring-brand-focus/30",
     );
-  });
-
-  it("names the current direction in the button label and tooltip", () => {
-    useIssueStore.setState({
-      filter: { sortField: "priority", sortOrder: "desc" },
-    });
-    render(<SortControl />);
-
-    const direction = screen.getByTestId("sort-direction-toggle");
-    expect(direction).toHaveAttribute(
-      "aria-label",
-      expect.stringContaining("High → Low"),
-    );
-    expect(direction).toHaveAttribute("title", "Direction: High → Low");
   });
 
   it("keeps the current direction tooltip through hover re-entry and toggles", async () => {
@@ -165,15 +150,6 @@ describe("SortControl", () => {
     expect(sortOrder).toBe("asc"); // naturalSortOrder(due_date) → soonest
   });
 
-  it("selecting title lands on A→Z (asc)", async () => {
-    const user = userEvent.setup();
-    render(<SortControl />);
-    await user.click(screen.getByTestId("sort-control-trigger"));
-    await user.click(screen.getByTestId("sort-option-title"));
-    expect(useIssueStore.getState().filter.sortField).toBe("title");
-    expect(useIssueStore.getState().filter.sortOrder).toBe("asc");
-  });
-
   it("offers ticket number as a shared sort option with newest number first", async () => {
     const user = userEvent.setup();
     render(<SortControl />);
@@ -231,23 +207,6 @@ describe("SortControl", () => {
   // REEF-169 — on the backlog the pristine state is `rank` order, and
   // this control is the single place that names it.
   describe("backlog rank order (supportsRankOrder)", () => {
-    it("keeps Rank 기준 as the shared label and 드래그 as backlog-only copy", async () => {
-      const user = userEvent.setup();
-      render(
-        <IntlTestProvider locale="ko">
-          <SortControl supportsRankOrder showsBacklogReorderHint />
-        </IntlTestProvider>,
-      );
-
-      expect(screen.getByTestId("sort-control-trigger")).toHaveTextContent(
-        "Rank 기준",
-      );
-      await user.click(screen.getByTestId("sort-control-trigger"));
-      expect(screen.getByTestId("sort-option-rank")).toHaveTextContent(
-        "드래그",
-      );
-    });
-
     it("shows Rank order — not the muted Priority default — when pristine", () => {
       render(<SortControl supportsRankOrder showsBacklogReorderHint />);
       const trigger = screen.getByTestId("sort-control-trigger");
@@ -271,17 +230,6 @@ describe("SortControl", () => {
       // The single shared clearSort wipes BOTH halves (REEF-169 / REEF-057).
       expect(useIssueStore.getState().filter.sortField).toBeUndefined();
       expect(useIssueStore.getState().filter.sortOrder).toBeUndefined();
-    });
-
-    it("omits the separate Reset item — Rank order is the reset", async () => {
-      useIssueStore.setState({
-        filter: { sortField: "due_date", sortOrder: "asc" },
-      });
-      const user = userEvent.setup();
-      render(<SortControl supportsRankOrder showsBacklogReorderHint />);
-      await user.click(screen.getByTestId("sort-control-trigger"));
-      expect(screen.queryByTestId("sort-reset")).toBeNull();
-      expect(screen.getByTestId("sort-option-rank")).toBeInTheDocument();
     });
   });
 

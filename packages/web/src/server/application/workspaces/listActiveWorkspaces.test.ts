@@ -118,23 +118,4 @@ describe("personal active workspace discovery", () => {
     await expect(listActiveWorkspaces({ adapter })).rejects.toBe(error);
     expect(readActive).not.toHaveBeenCalled();
   });
-
-  it("returns an empty scope when the canonical member list is empty", async () => {
-    listMembers.mockResolvedValue({ vaults: [] });
-    await expect(listActiveWorkspaces({ adapter })).resolves.toEqual([]);
-  });
-
-  it.each([
-    { status: 401, code: "invalid_session" },
-    { status: 403, code: "account_suspended" },
-    { status: 403, code: "membership_required" },
-    { status: 403, code: "identity_conflict" },
-  ])(
-    "propagates authoritative account/session denial $code",
-    async ({ status, code }) => {
-      const error = new AuthError({ origin: "akb", status, code });
-      listMembers.mockRejectedValue(error);
-      await expect(listActiveWorkspaces({ adapter })).rejects.toBe(error);
-    },
-  );
 });

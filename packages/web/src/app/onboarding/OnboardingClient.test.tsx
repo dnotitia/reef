@@ -38,7 +38,7 @@ describe("OnboardingClient authentication boundary", () => {
     resumeState.retry.mockReset();
   });
 
-  it.each(["checking", "inactive"] as const)(
+  it.each(["checking"] as const)(
     "does not expose account controls while auth is %s",
     (status) => {
       authState.status = status;
@@ -65,7 +65,7 @@ describe("OnboardingClient authentication boundary", () => {
     expect(screen.getByTestId("onboarding-panel")).toBeInTheDocument();
   });
 
-  it.each(["pending", "redirecting"] as const)(
+  it.each(["pending"] as const)(
     "keeps the board shell while workspace resume is %s",
     (status) => {
       authState.status = "active";

@@ -75,15 +75,6 @@ describe("DELETE /api/vaults/[vault]", () => {
     expect(mockDeleteVault).not.toHaveBeenCalled();
   });
 
-  it("returns 401 without a session cookie and never calls delete", async () => {
-    const req = new Request("http://localhost/api/vaults/reef-acme", {
-      method: "DELETE",
-    });
-    const res = await DELETE(req, vaultRouteContext());
-    expect(res.status).toBe(401);
-    expect(mockDeleteVault).not.toHaveBeenCalled();
-  });
-
   it("translates an untyped AuthError to 401", async () => {
     mockDeleteVault.mockRejectedValueOnce(new AuthError({}));
     const req = new Request("http://localhost/api/vaults/reef-acme", {

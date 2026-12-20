@@ -7,16 +7,6 @@ afterEach(() => {
 });
 
 describe("useIssueNavStack (REEF-270)", () => {
-  it("drill pushes the issue left behind and tracks the target as current", () => {
-    useIssueNavStack.getState().drill("REEF-A", "REEF-B");
-    expect(useIssueNavStack.getState().trail).toEqual(["REEF-A"]);
-    expect(useIssueNavStack.getState().currentId).toBe("REEF-B");
-
-    useIssueNavStack.getState().drill("REEF-B", "REEF-C");
-    expect(useIssueNavStack.getState().trail).toEqual(["REEF-A", "REEF-B"]);
-    expect(useIssueNavStack.getState().currentId).toBe("REEF-C");
-  });
-
   it("back unwinds one hop and returns the previous issue (A→B→C→back→B)", () => {
     const store = useIssueNavStack.getState();
     store.drill("REEF-A", "REEF-B");
@@ -36,13 +26,6 @@ describe("useIssueNavStack (REEF-270)", () => {
     expect(useIssueNavStack.getState().back()).toBeNull();
     expect(useIssueNavStack.getState().trail).toEqual([]);
     expect(useIssueNavStack.getState().currentId).toBe("REEF-A");
-  });
-
-  it("reconcile keeps the trail when the id matches the expected current", () => {
-    useIssueNavStack.setState({ trail: ["REEF-A"], currentId: "REEF-B" });
-    useIssueNavStack.getState().reconcile("REEF-B");
-    expect(useIssueNavStack.getState().trail).toEqual(["REEF-A"]);
-    expect(useIssueNavStack.getState().currentId).toBe("REEF-B");
   });
 
   it("reconcile is idempotent for a matching id (safe under StrictMode)", () => {

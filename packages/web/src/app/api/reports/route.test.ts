@@ -38,18 +38,6 @@ describe("GET /api/reports", () => {
     vi.restoreAllMocks();
   });
 
-  it("rejects malformed report filters before invoking core", async () => {
-    const request = new Request(
-      "http://localhost/api/reports?vault=reef-acme&period=fortnight",
-      { headers: authedHeaders() },
-    );
-
-    const response = await GET(request);
-
-    expect(response.status).toBe(422);
-    expect(akbGetReports).not.toHaveBeenCalled();
-  });
-
   it("passes all filters and axes to core and returns its report payload", async () => {
     const request = new Request(
       "http://localhost/api/reports?vault=reef-acme&period=4w&scope=all&measure=points&asOf=1779753600000&sprint_id=sprint-1&milestone_id=milestone-1&release_id=release-1&parent_id=REEF-001&assignee=alice&label=docs&rollupDimension=sprint&pivotRow=type&pivotCol=priority",

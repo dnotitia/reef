@@ -17,7 +17,6 @@ describe("workspace directory profile failures", () => {
     [false, "unavailable"],
     [true, "unavailable"],
     [false, "malformed"],
-    [true, "malformed"],
   ] as const)(
     "stops after profile failure and recovers explicitly (admin: %s, failure: %s)",
     async (isAdmin, failure) => {

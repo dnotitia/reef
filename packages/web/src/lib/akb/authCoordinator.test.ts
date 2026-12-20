@@ -100,29 +100,6 @@ describe("auth coordinator", () => {
     timeoutSpy.mockRestore();
   });
 
-  it("retries an unavailable probe once and keeps the retry count finite", async () => {
-    vi.useFakeTimers();
-    const probe = vi
-      .fn()
-      .mockResolvedValueOnce(unavailable)
-      .mockResolvedValueOnce(unavailable);
-    const unsubscribe = subscribeAuthCoordinator(() => {}, probe);
-
-    bootstrapAuthSession(probe);
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(probe).toHaveBeenCalledTimes(1);
-
-    await vi.advanceTimersByTimeAsync(AUTH_PROBE_RETRY_DELAY_MS);
-    await Promise.resolve();
-    await Promise.resolve();
-
-    expect(probe).toHaveBeenCalledTimes(2);
-    expect(getAuthCoordinatorSnapshot().status).toBe("unavailable");
-    expect(hasEstablishedAuthSession()).toBe(false);
-    unsubscribe();
-  });
-
   it("turns AUTH_CHANGED_EVENT into an immediate inactive transition", async () => {
     const probe = vi.fn(async () => active);
     const states: string[] = [];

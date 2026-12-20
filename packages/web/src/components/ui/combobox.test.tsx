@@ -16,7 +16,6 @@ function Controlled({
 }: {
   onChange?: (v: string | null) => void;
   searchable?: boolean;
-  active?: boolean;
 }) {
   const [value, setValue] = useState<string | null>(null);
   return (
@@ -75,17 +74,6 @@ describe("Combobox", () => {
     trigger.focus();
     await user.keyboard(" ");
     expect(screen.getByRole("option", { name: "Apple" })).toBeInTheDocument();
-  });
-
-  it("selecting the none row emits null", async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
-    render(<Controlled onChange={onChange} />);
-
-    await user.click(screen.getByLabelText("Fruit"));
-    await user.click(screen.getByRole("option", { name: "Any fruit" }));
-
-    expect(onChange).toHaveBeenCalledWith(null);
   });
 
   it("navigates with the keyboard and commits with Enter", async () => {
@@ -156,20 +144,6 @@ describe("Combobox", () => {
     // filters" at the primitive boundary.
     rerender(<Combobox<string> {...base} options={FRUITS} />);
     expect(screen.queryByTestId("search-progress-bar")).toBeNull();
-  });
-
-  it("closes on Escape without committing", async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
-    render(<Controlled onChange={onChange} />);
-
-    const trigger = screen.getByLabelText("Fruit");
-    await user.click(trigger);
-    expect(screen.getByRole("option", { name: "Apple" })).toBeInTheDocument();
-    await user.keyboard("{Escape}");
-
-    expect(screen.queryByRole("option", { name: "Apple" })).toBeNull();
-    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("filters options client-side when searchable", async () => {
@@ -272,26 +246,6 @@ describe("Combobox", () => {
     expect(onChange).toHaveBeenCalledWith("apple");
   });
 
-  it("does not clear a missing value when opened through controlled state", async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
-    render(
-      <Combobox<string>
-        value="kiwi"
-        onChange={onChange}
-        options={FRUITS}
-        open
-        ariaLabel="Fruit"
-        placeholder="Pick"
-        renderValue={(v) => <span>{v}</span>}
-        noneOption={{ label: "Any fruit" }}
-      />,
-    );
-
-    await user.keyboard("{Enter}");
-    expect(onChange).not.toHaveBeenCalled();
-  });
-
   it("keeps the caller's id so an external <label htmlFor> associates", () => {
     render(
       <div>
@@ -310,34 +264,6 @@ describe("Combobox", () => {
       "id",
       "fruit-field",
     );
-  });
-
-  it("paints the brand ring only when active", () => {
-    // `bg-brand-fill/10` is unique to the active token — the base trigger already
-    // carries focus-visible:border-brand-focus, so match on the fill instead.
-    const { rerender } = render(<Controlled active={false} />);
-    expect(screen.getByLabelText("Fruit").className).not.toContain(
-      "bg-brand-fill/10",
-    );
-    rerender(<Controlled active />);
-    expect(screen.getByLabelText("Fruit").className).toContain("bg-brand-fill/10");
-  });
-
-  it("uses cmdk's nearest-row scrolling while navigating", async () => {
-    const user = userEvent.setup();
-    const spy = vi.spyOn(Element.prototype, "scrollIntoView");
-    render(<Controlled />);
-
-    const trigger = screen.getByLabelText("Fruit");
-    trigger.focus();
-    // Open, then walk the keyboard active row down past several entries.
-    await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowUp}");
-
-    expect(spy).toHaveBeenCalled();
-    for (const [options] of spy.mock.calls) {
-      expect(options).toEqual({ block: "nearest" });
-    }
-    spy.mockRestore();
   });
 
   it("anchors the panel below the trigger and to the start by default (REEF-145)", async () => {

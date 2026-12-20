@@ -55,13 +55,6 @@ describe("LanguageSection", () => {
     ).toBeInTheDocument();
   });
 
-  it("resolves its heading through the provider's ko catalog when active (AC3)", () => {
-    renderWithMessages("ko", <LanguageSection />);
-    expect(
-      screen.getByRole("heading", { name: "언어", level: 3 }),
-    ).toBeInTheDocument();
-  });
-
   it("marks the active locale via aria-checked", () => {
     localeRef.current = "ko";
     renderWithMessages("ko", <LanguageSection />);

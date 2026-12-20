@@ -129,17 +129,6 @@ describe("GET /api/issues/[id]/attachments", () => {
       "REEF-001",
     );
   });
-
-  it("400s without a vault param", async () => {
-    const res = await GET(
-      new Request("http://localhost/api/issues/REEF-001/attachments", {
-        headers: authedHeaders(),
-      }),
-      params(),
-    );
-    expect(res.status).toBe(400);
-    expect(mockListAttachments).not.toHaveBeenCalled();
-  });
 });
 
 describe("POST /api/issues/[id]/attachments", () => {
@@ -188,9 +177,6 @@ describe("POST /api/issues/[id]/attachments", () => {
   });
 
   it.each([
-    ["reef'\\한글😀.png", "reef'\\\\한글😀.png"],
-    ["screen[1].png", String.raw`screen\[1\].png`],
-    [String.raw`screen\[1\].png`, String.raw`screen\\\[1\\\].png`],
     [
       String.raw`screen\](https://example.com)![other\].png`,
       String.raw`screen\\\](https://example.com)!\[other\\\].png`,

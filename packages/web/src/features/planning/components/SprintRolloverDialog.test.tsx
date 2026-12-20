@@ -270,7 +270,6 @@ describe("SprintRolloverDialog", () => {
       "Close date",
       "Enter a valid close date on or after the sprint start date.",
     ],
-    ["ko", "종료일", "스프린트 시작일 이후의 올바른 종료일을 입력하세요."],
   ] as const)(
     "shows the localized source-date error in %s",
     async (locale, label, expected) => {
@@ -291,11 +290,6 @@ describe("SprintRolloverDialog", () => {
 
   it.each([
     ["en", "New sprint end", "A new sprint needs a valid start and end date."],
-    [
-      "ko",
-      "새 스프린트 종료일",
-      "새 스프린트에는 올바른 시작일과 종료일이 필요합니다.",
-    ],
   ] as const)(
     "shows the localized target-date error when the new target end is empty in %s",
     async (locale, label, expected) => {

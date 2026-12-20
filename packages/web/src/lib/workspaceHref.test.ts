@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { WORKSPACE_PREFIX, withVault } from "./workspaceHref";
+import { withVault } from "./workspaceHref";
 
 describe("withVault (REEF-315)", () => {
   it("prefixes a dashboard path with the workspace segment", () => {
@@ -9,12 +9,6 @@ describe("withVault (REEF-315)", () => {
     );
     expect(withVault("reef-acme", "/settings/workspace")).toBe(
       "/workspace/reef-acme/settings/workspace",
-    );
-  });
-
-  it("carries a query string through unchanged", () => {
-    expect(withVault("reef-acme", "/issues?view=list&status=todo")).toBe(
-      "/workspace/reef-acme/issues?view=list&status=todo",
     );
   });
 
@@ -29,9 +23,5 @@ describe("withVault (REEF-315)", () => {
     expect(withVault("/issues", "issues")).toBe("/onboarding");
     expect(withVault("Bad_Vault", "/issues")).toBe("/onboarding");
     expect(withVault("has space", "/issues")).toBe("/onboarding");
-  });
-
-  it("exposes the fixed prefix constant", () => {
-    expect(WORKSPACE_PREFIX).toBe("/workspace");
   });
 });

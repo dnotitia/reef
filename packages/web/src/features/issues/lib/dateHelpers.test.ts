@@ -9,12 +9,10 @@ import {
   formatDisplayDate,
   formatMonthYear,
   formatTimestampMonthDay,
-  isValidIsoDate,
   parseIsoDate,
   shiftDays,
   shiftMonths,
   weekdayLabels,
-  ymdToIso,
 } from "./dateHelpers";
 
 describe("parseIsoDate", () => {
@@ -37,18 +35,6 @@ describe("parseIsoDate", () => {
     expect(parseIsoDate("2026-02-30")).toBeNull();
     expect(parseIsoDate("2026-13-01")).toBeNull();
   });
-
-  it("isValidIsoDate mirrors parseIsoDate", () => {
-    expect(isValidIsoDate("2026-06-09")).toBe(true);
-    expect(isValidIsoDate("2026-02-30")).toBe(false);
-  });
-});
-
-describe("ymdToIso", () => {
-  it("formats a 0-based month triple, zero-padding", () => {
-    expect(ymdToIso({ year: 2026, month: 0, day: 1 })).toBe("2026-01-01");
-    expect(ymdToIso({ year: 2026, month: 11, day: 31 })).toBe("2026-12-31");
-  });
 });
 
 describe("addMonths", () => {
@@ -64,14 +50,6 @@ describe("shiftDays / shiftMonths", () => {
       year: 2026,
       month: 1,
       day: 1,
-    });
-  });
-
-  it("steps whole months", () => {
-    expect(shiftMonths({ year: 2026, month: 5, day: 15 }, 1)).toEqual({
-      year: 2026,
-      month: 6,
-      day: 15,
     });
   });
 

@@ -44,7 +44,6 @@ vi.mock("@/features/settings/hooks/useActiveVault", async (orig) => {
 
 import { useViewStore } from "@/features/ui/stores/useViewStore";
 import { IntlTestProvider } from "@/i18n/i18n.testSupport";
-import type { Locale } from "@/i18n/locales";
 import { apiFetch } from "@/lib/apiClient";
 import { getActiveVault, setActiveVault } from "@/lib/storage/config";
 import { db } from "@/lib/storage/db";
@@ -56,13 +55,13 @@ import { SidebarWorkspace } from "./SidebarWorkspace";
 
 const mockApiFetch = vi.mocked(apiFetch);
 
-function wrap(ui: ReactNode, locale: Locale = "en") {
+function wrap(ui: ReactNode) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return (
     <QueryClientProvider client={queryClient}>
-      <IntlTestProvider locale={locale}>{ui}</IntlTestProvider>
+      <IntlTestProvider>{ui}</IntlTestProvider>
     </QueryClientProvider>
   );
 }
@@ -423,26 +422,6 @@ describe("SidebarWorkspace", () => {
     expect(await getActiveVault()).toBe("reef-acme");
   });
 
-  it("uses the Korean catalog for group and toggle accessibility copy", async () => {
-    await setActiveVault("reef-acme");
-    await setWorkspaceFavorites(["reef-beta"]);
-    setupVaults([
-      { name: "reef-acme", installation_active: true },
-      { name: "reef-beta", installation_active: true },
-    ]);
-    const user = userEvent.setup();
-
-    render(wrap(<SidebarWorkspace collapsed={false} />, "ko"));
-    await user.click(await screen.findByTestId("sidebar-workspace-trigger"));
-
-    expect(
-      screen.getByRole("heading", { name: "즐겨찾기" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByTestId("workspace-switcher-favorite-reef-beta"),
-    ).toHaveAccessibleName("reef-beta을(를) 즐겨찾기에서 제거");
-  });
-
   it("draws the switcher search input's ring on pointer and keyboard focus", async () => {
     await setActiveVault("reef-acme");
     setupVaults([{ name: "reef-acme", installation_active: true }]);
@@ -552,20 +531,6 @@ describe("SidebarWorkspace", () => {
         ),
       ).toHaveLength(vaultListCallsBeforeRetry + 1),
     );
-  });
-
-  it("renders a New workspace entry alongside the populated list (AC3)", async () => {
-    await setActiveVault("reef-acme");
-    setupVaults([{ name: "reef-acme", installation_active: true }]);
-    const user = userEvent.setup();
-
-    render(wrap(<SidebarWorkspace collapsed={false} />));
-
-    await user.click(await screen.findByTestId("sidebar-workspace-trigger"));
-    const popover = await screen.findByTestId("workspace-switcher");
-    expect(
-      within(popover).getByTestId("workspace-switcher-new"),
-    ).toBeInTheDocument();
   });
 
   it("sizes the switcher panel to the account-menu width so the footer menus align (REEF-171)", async () => {

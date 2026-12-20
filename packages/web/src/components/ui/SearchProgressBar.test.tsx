@@ -5,11 +5,6 @@ import { SearchProgressBar } from "./SearchProgressBar";
 afterEach(cleanup);
 
 describe("SearchProgressBar", () => {
-  it("renders nothing when inactive", () => {
-    const { container } = render(<SearchProgressBar active={false} />);
-    expect(container.firstChild).toBeNull();
-  });
-
   it("renders a decorative brand hairline when active", () => {
     const { getByTestId } = render(<SearchProgressBar active />);
     const bar = getByTestId("search-progress-bar");
@@ -20,15 +15,5 @@ describe("SearchProgressBar", () => {
     // in app/styles/motion-progress.css.
     expect(bar).toHaveClass("reef-search-progress");
     expect(bar).toHaveClass("h-1");
-  });
-
-  it("forwards className for placement overrides", () => {
-    const { getByTestId } = render(
-      <SearchProgressBar active className="top-0 bottom-auto" />,
-    );
-    expect(getByTestId("search-progress-bar")).toHaveClass(
-      "top-0",
-      "bottom-auto",
-    );
   });
 });

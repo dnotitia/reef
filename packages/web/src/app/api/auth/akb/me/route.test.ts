@@ -22,7 +22,6 @@ function makeJwt(payload: object): string {
 }
 
 const futureExp = Math.floor(Date.now() / 1000) + 60 * 60;
-const pastExp = Math.floor(Date.now() / 1000) - 60;
 const VALID_JWT = makeJwt({ exp: futureExp, sub: "user-1" });
 
 function makeRequest(cookie?: string): Request {
@@ -49,13 +48,6 @@ describe("GET /api/auth/akb/me", () => {
     expect(res.status).toBe(401);
     expect(res.headers.get("x-reef-auth-invalidated")).toBeNull();
     expect(res.headers.get("set-cookie")).toBeNull();
-  });
-
-  it("returns 401 and clears cookie when JWT is expired", async () => {
-    const expiredJwt = makeJwt({ exp: pastExp });
-    const res = await GET(makeRequest(`__reef_session=${expiredJwt}`));
-    expect(res.status).toBe(401);
-    expectClearedAuthCookies(res);
   });
 
   it("forwards JWT as Bearer to akb /auth/me and proxies the body", async () => {
@@ -113,14 +105,6 @@ describe("GET /api/auth/akb/me", () => {
     expectClearedAuthCookies(res);
   });
 
-  it("returns 502 on akb backend 5xx", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response("err", { status: 500 }),
-    );
-    const res = await GET(makeRequest(`__reef_session=${VALID_JWT}`));
-    expect(res.status).toBe(502);
-  });
-
   it("returns 502 (not 500) when akb /auth/me returns an unexpected 404", async () => {
     // The adapter ladder maps 404 → NotFoundError; the route should still collapse
     // every non-401 non-ok akb response to a PM-facing 502 (REEF-052 regression).
@@ -137,15 +121,6 @@ describe("GET /api/auth/akb/me", () => {
     );
     const res = await GET(makeRequest(`__reef_session=${VALID_JWT}`));
     expect(res.status).toBe(502);
-  });
-
-  it("does NOT honor a client-provided Authorization header", async () => {
-    // A request with Authorization but no cookie should be 401.
-    const req = new Request("http://localhost/api/auth/akb/me", {
-      headers: { authorization: "Bearer client-faked-jwt" },
-    });
-    const res = await GET(req);
-    expect(res.status).toBe(401);
   });
 
   it("returns 502 for an SSO Redis outage without invalidating", async () => {

@@ -35,16 +35,6 @@ describe("clearAuthScopedClientCache", () => {
     expect(window.localStorage.getItem("reef:etag:older:list")).toBeNull();
     expect(window.localStorage.getItem("reef:other:keep-me")).toBe("untouched");
   });
-
-  it("dispatches AUTH_CHANGED_EVENT so the in-memory QueryClient can react", () => {
-    const handler = vi.fn();
-    window.addEventListener(AUTH_CHANGED_EVENT, handler);
-
-    clearAuthScopedClientCache();
-
-    expect(handler).toHaveBeenCalledTimes(1);
-    window.removeEventListener(AUTH_CHANGED_EVENT, handler);
-  });
 });
 
 /**

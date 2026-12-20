@@ -13,24 +13,12 @@ describe("useViewStore", () => {
     });
   });
 
-  it("initial state: sidebar is expanded", () => {
-    const collapsed = useViewStore.getInitialState().sidebarCollapsed;
-    expect(collapsed).toBe(false);
-  });
-
   it("toggleSidebar toggles multiple times correctly", () => {
     expect(useViewStore.getState().sidebarCollapsed).toBe(false);
     useViewStore.getState().toggleSidebar();
     expect(useViewStore.getState().sidebarCollapsed).toBe(true);
     useViewStore.getState().toggleSidebar();
     expect(useViewStore.getState().sidebarCollapsed).toBe(false);
-  });
-
-  it("openNewIssueDialog flips newIssueDialogOpen to true", () => {
-    expect(useViewStore.getState().newIssueDialogOpen).toBe(false);
-    useViewStore.getState().openNewIssueDialog();
-    expect(useViewStore.getState().newIssueDialogOpen).toBe(true);
-    expect(useViewStore.getState().newIssueDialogContext).toBeNull();
   });
 
   it("openNewIssueDialog stores optional create context", () => {
@@ -56,21 +44,5 @@ describe("useViewStore", () => {
         labels: ["ui"],
       },
     });
-  });
-
-  it("closeNewIssueDialog flips newIssueDialogOpen to false and clears context", () => {
-    useViewStore.getState().openNewIssueDialog({
-      kind: "subIssue",
-      parent: { id: "REEF-1", title: "Parent issue" },
-      defaults: {
-        priority: null,
-        sprintId: null,
-        milestoneId: null,
-        labels: [],
-      },
-    });
-    useViewStore.getState().closeNewIssueDialog();
-    expect(useViewStore.getState().newIssueDialogOpen).toBe(false);
-    expect(useViewStore.getState().newIssueDialogContext).toBeNull();
   });
 });

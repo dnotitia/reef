@@ -78,25 +78,11 @@ describe("requestCompletionFromSpan", () => {
     ).toBe(41.8);
   });
 
-  it("returns null for the outer proxy span (no http.route — dedupe)", () => {
-    expect(
-      requestCompletionFromSpan(
-        fakeSpan({ method: "GET", status: 200, name: "GET" }),
-      ),
-    ).toBeNull();
-  });
-
   it("returns null for non-request spans", () => {
     expect(
       requestCompletionFromSpan(
         fakeSpan({ spanType: "AppRender.fetch", route: "/api/x" }),
       ),
-    ).toBeNull();
-  });
-
-  it("returns null for non-/api matched routes (page navigations)", () => {
-    expect(
-      requestCompletionFromSpan(fakeSpan({ route: "/board", method: "GET" })),
     ).toBeNull();
   });
 
@@ -216,10 +202,6 @@ describe("RequestLogSpanProcessor", () => {
 });
 
 describe("slowRequestThresholdMs — env-tunable slow-request promotion", () => {
-  it("defaults to 1000ms when unset", () => {
-    expect(slowRequestThresholdMs(undefined)).toBe(1000);
-  });
-
   it("reads a positive numeric REEF_SLOW_REQUEST_MS", () => {
     expect(slowRequestThresholdMs("250")).toBe(250);
   });

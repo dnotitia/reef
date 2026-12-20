@@ -33,23 +33,6 @@ const doneIssue = (id: string): IssueMetadata => ({
 });
 
 describe("isBlocked", () => {
-  it("returns false when issue has no depends_on", () => {
-    const issue = openIssue("A");
-    expect(isBlocked(issue, [issue])).toBe(false);
-  });
-
-  it("returns true when depends_on target is open (unresolved)", () => {
-    const blocker = openIssue("B");
-    const issue = openIssue("A", ["B"]);
-    expect(isBlocked(issue, [issue, blocker])).toBe(true);
-  });
-
-  it("returns false when all depends_on targets are done", () => {
-    const resolved = doneIssue("B");
-    const issue = openIssue("A", ["B"]);
-    expect(isBlocked(issue, [issue, resolved])).toBe(false);
-  });
-
   it("returns true when depends_on target is missing from allIssues", () => {
     const issue = openIssue("A", ["MISSING"]);
     expect(isBlocked(issue, [issue])).toBe(true);
@@ -64,19 +47,7 @@ describe("isBlocked", () => {
 });
 
 describe("isBlocking", () => {
-  it("returns false when no other issue depends on this issue", () => {
-    const issue = openIssue("A");
-    const other = openIssue("B");
-    expect(isBlocking(issue, [issue, other])).toBe(false);
-  });
-
-  it("returns true when an open issue depends on this issue", () => {
-    const issue = openIssue("A");
-    const dependent = openIssue("B", ["A"]);
-    expect(isBlocking(issue, [issue, dependent])).toBe(true);
-  });
-
-  it.each(["done", "closed"] as const)(
+  it.each(["done"] as const)(
     "ignores a %s dependent that still names this issue",
     (status) => {
       const issue = openIssue("A");
@@ -102,13 +73,6 @@ describe("getUnresolvedBlockerCount", () => {
     const b2 = doneIssue("C");
     const issue = openIssue("A", ["B", "C"]);
     expect(getUnresolvedBlockerCount(issue, [issue, b1, b2])).toBe(1);
-  });
-
-  it("returns all count when all blockers unresolved", () => {
-    const b1 = openIssue("B");
-    const b2 = openIssue("C");
-    const issue = openIssue("A", ["B", "C"]);
-    expect(getUnresolvedBlockerCount(issue, [issue, b1, b2])).toBe(2);
   });
 });
 

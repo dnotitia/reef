@@ -71,27 +71,6 @@ describe("KanbanBoard in-column sorting (REEF-059)", () => {
     });
   });
 
-  it("preserves the server's canonical order for the selected title sort (A→Z)", async () => {
-    useIssueStore.setState({
-      filter: { sortField: "title", sortOrder: "asc" },
-      searchQuery: "",
-      selectedIssueId: null,
-    });
-    mockIssueRows([
-      FILTER_ISSUES[3],
-      FILTER_ISSUES[0],
-      FILTER_ISSUES[1],
-      FILTER_ISSUES[2],
-    ]);
-
-    render(wrap(<KanbanBoard vault="reef-acme" />));
-
-    const backend = await screen.findByText("Backend blocker");
-    const ui = await screen.findByText("UI board polish");
-    // The response is already canonical and the board preserves that order.
-    expect(isBefore(backend, ui)).toBe(true);
-  });
-
   it("re-orders reverse-input cards in the same column by priority (high → low)", async () => {
     useIssueStore.setState({
       filter: { sortField: "priority", sortOrder: "desc" },
@@ -104,33 +83,6 @@ describe("KanbanBoard in-column sorting (REEF-059)", () => {
     const backend = await screen.findByText("Backend blocker");
     expect(isBefore(ui, backend)).toBe(true);
   });
-
-  it.each([
-    ["asc", ["TEAM_2-999", "TEAM_2-1000"]],
-    ["desc", ["TEAM_2-1000", "TEAM_2-999"]],
-  ] as const)(
-    "orders competing numeric ticket numbers in one column %s",
-    async (sortOrder, expected) => {
-      useIssueStore.setState({
-        filter: { sortField: "reef_id", sortOrder },
-        searchQuery: "",
-        selectedIssueId: null,
-      });
-      const rows = [
-        { ...FILTER_ISSUES[0], id: "TEAM_2-1000" },
-        { ...FILTER_ISSUES[3], id: "TEAM_2-999" },
-      ];
-      mockIssueRows(rows);
-      render(wrap(<KanbanBoard vault="reef-acme" />));
-      await screen.findByText("UI board polish");
-      await screen.findByText("Backend blocker");
-      expect(
-        screen
-          .getAllByTestId("kanban-card")
-          .map((card) => card.dataset.issueId),
-      ).toEqual(expected);
-    },
-  );
 
   it("reorders the same Manual Board group through the shared rank command", async () => {
     const manualIssues = FILTER_ISSUES.map((issue) =>

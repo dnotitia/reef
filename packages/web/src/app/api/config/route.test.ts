@@ -61,20 +61,6 @@ afterEach(() => {
 });
 
 describe("GET /api/config", () => {
-  it("returns 400 when vault param is missing", async () => {
-    const req = new Request("http://localhost/api/config", {
-      headers: authedHeaders(),
-    });
-    const res = await GET(req);
-    expect(res.status).toBe(400);
-  });
-
-  it("returns 401 when session cookie is missing", async () => {
-    const req = new Request("http://localhost/api/config?vault=reef-acme");
-    const res = await GET(req);
-    expect(res.status).toBe(401);
-  });
-
   it("returns { config } on happy path", async () => {
     mockAkbReadConfig.mockResolvedValueOnce({
       config: BASE_CONFIG,

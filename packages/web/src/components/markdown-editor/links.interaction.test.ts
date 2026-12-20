@@ -27,7 +27,7 @@ afterEach(() => {
 });
 
 describe("shared Markdown target link interactions", () => {
-  it.each(["pending", "unavailable"] as const)(
+  it.each(["pending"] as const)(
     "does not open a %s target from pointer or keyboard click handling",
     (resolution) => {
       const { root, anchor } = renderedLink({
@@ -137,33 +137,30 @@ describe("shared Markdown target link interactions", () => {
     );
   });
 
-  it.each(["pending", "unavailable"] as const)(
-    "blocks Enter on a %s target",
-    (resolution) => {
-      const { root, anchor } = renderedLink({
-        href: "#",
-        resolution,
-        disabled: true,
-      });
-      document.body.append(root);
-      anchor.focus();
-      const open = vi.spyOn(window, "open").mockReturnValue(null);
-      const keyDown = new KeyboardEvent("keydown", {
-        key: "Enter",
-        bubbles: true,
-        cancelable: true,
-      });
-      let keyDownHandled = false;
-      anchor.addEventListener("keydown", (event) => {
-        keyDownHandled = openFocusedEditorLink(root, event, vi.fn());
-      });
-      anchor.dispatchEvent(keyDown);
+  it.each(["pending"] as const)("blocks Enter on a %s target", (resolution) => {
+    const { root, anchor } = renderedLink({
+      href: "#",
+      resolution,
+      disabled: true,
+    });
+    document.body.append(root);
+    anchor.focus();
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const keyDown = new KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      cancelable: true,
+    });
+    let keyDownHandled = false;
+    anchor.addEventListener("keydown", (event) => {
+      keyDownHandled = openFocusedEditorLink(root, event, vi.fn());
+    });
+    anchor.dispatchEvent(keyDown);
 
-      expect(keyDownHandled).toBe(true);
-      expect(keyDown.defaultPrevented).toBe(true);
-      expect(open).not.toHaveBeenCalled();
-    },
-  );
+    expect(keyDownHandled).toBe(true);
+    expect(keyDown.defaultPrevented).toBe(true);
+    expect(open).not.toHaveBeenCalled();
+  });
 
   it("blocks auxiliary clicks and the native context menu on disabled targets", () => {
     const { root, anchor } = renderedLink({

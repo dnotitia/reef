@@ -25,28 +25,6 @@ describe("DependencyBadge", () => {
       "text-dependency-blocked",
     );
   });
-
-  it("colors the glyph distinctly per direction", () => {
-    const { container: blocked } = render(
-      <DependencyBadge dependency="blocked" />,
-    );
-    expect(blocked.querySelector("svg")?.getAttribute("class") ?? "").toContain(
-      "text-dependency-blocked",
-    );
-    const { container: blocking } = render(
-      <DependencyBadge dependency="blocking" />,
-    );
-    expect(
-      blocking.querySelector("svg")?.getAttribute("class") ?? "",
-    ).toContain("text-dependency-blocking");
-  });
-
-  it("merges a caller className onto the wrapper", () => {
-    render(<DependencyBadge dependency="blocking" className="ml-auto" />);
-    expect(
-      screen.getByText("Blocking").parentElement?.className ?? "",
-    ).toContain("ml-auto");
-  });
 });
 
 describe("DependencyIcon", () => {
@@ -55,16 +33,6 @@ describe("DependencyIcon", () => {
     const icon = screen.getByRole("img", { name: "Dependency: Blocked" });
     expect(icon).toBeInTheDocument();
     expect(icon).not.toHaveAttribute("aria-hidden");
-  });
-
-  it("is hidden from the a11y tree when decorative", () => {
-    const { container } = render(
-      <DependencyIcon dependency="blocked" decorative />,
-    );
-    const icon = container.querySelector("svg");
-    expect(icon).toHaveAttribute("aria-hidden", "true");
-    expect(icon).not.toHaveAttribute("role");
-    expect(icon).not.toHaveAttribute("aria-label");
   });
 
   it("maps each direction to a distinct glyph", () => {

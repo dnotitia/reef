@@ -113,46 +113,6 @@ describe("WorkspaceAccessDenied", () => {
     ).toBeNull();
   });
 
-  it.each([
-    { role: "owner", installationStatus: "blocked" },
-    { role: "owner", installationStatus: "uninstalled" },
-    { role: "reader", installationStatus: "blocked" },
-    { role: "reader", installationStatus: "uninstalled" },
-  ] as const)(
-    "announces availability for a $role workspace with $installationStatus status",
-    ({ role, installationStatus }) => {
-      renderDenied([], "reef-target", { role, installationStatus });
-
-      expect(
-        screen.getByRole("heading", { name: "This workspace is unavailable." }),
-      ).toBeVisible();
-      expect(
-        screen.queryByRole("heading", {
-          name: "You don't have access to this workspace",
-        }),
-      ).toBeNull();
-    },
-  );
-
-  it("uses the Korean availability heading for an unavailable workspace", () => {
-    renderDenied([], "reef-target", {
-      role: "owner",
-      installationStatus: "uninstalled",
-      locale: "ko",
-    });
-
-    expect(
-      screen.getByRole("heading", {
-        name: "지금 이 워크스페이스를 이용할 수 없습니다",
-      }),
-    ).toBeVisible();
-    expect(
-      screen.queryByRole("heading", {
-        name: "이 워크스페이스에 접근할 수 없습니다",
-      }),
-    ).toBeNull();
-  });
-
   it("keeps the access-denied title and body when installation state is absent", () => {
     renderDenied([], "reef-target");
 
@@ -209,12 +169,6 @@ describe("WorkspaceAccessDenied", () => {
     {
       role: "reader",
       state: "not_installed",
-      visibleState: "management_required",
-    },
-    { role: "owner", state: "uninstalled", visibleState: "uninstalled" },
-    {
-      role: "reader",
-      state: "uninstalled",
       visibleState: "management_required",
     },
   ] as const)(

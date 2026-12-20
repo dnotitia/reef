@@ -117,18 +117,6 @@ describe("readWorkspaceInstallationState", () => {
     expect(JSON.stringify(state)).not.toContain("secret-release");
   });
 
-  it("keeps an inactive canonical member installation behind the management gate", async () => {
-    mockAkbCheckWorkspaceReadiness.mockResolvedValueOnce({ state: "inactive" });
-
-    const state = await readWorkspaceInstallationState({
-      adapter: { request: vi.fn() } as never,
-      vault,
-    });
-
-    expect(state).toEqual({ installation_status: "management_required" });
-    expect(mockAkbInitializeReefWorkspace).not.toHaveBeenCalled();
-  });
-
   it("reduces every non-ready member lifecycle to management_required", async () => {
     mockAkbCheckWorkspaceReadiness.mockResolvedValueOnce({
       state: "blocked",

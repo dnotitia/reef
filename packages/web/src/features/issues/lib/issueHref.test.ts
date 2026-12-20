@@ -10,15 +10,6 @@ describe("buildOpenIssueHref", () => {
     );
   });
 
-  it("preserves filter/sort params alongside view, like ViewSwitcher", () => {
-    const query = new URLSearchParams(
-      "view=list&status=in_progress&sort=priority",
-    );
-    expect(buildOpenIssueHref("reef-acme", "REEF-1", query)).toBe(
-      "/workspace/reef-acme/issues/REEF-1?view=list&status=in_progress&sort=priority",
-    );
-  });
-
   it("emits a bare vault-scoped path with no params so the hard-nav deep link is unchanged", () => {
     expect(
       buildOpenIssueHref("reef-acme", "REEF-9", new URLSearchParams()),

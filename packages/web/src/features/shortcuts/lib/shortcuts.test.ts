@@ -3,12 +3,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { APP_ACTION_CATALOG } from "@/features/commands/lib/appActionCatalog";
 import {
-  SHORTCUT_GROUPS,
   type ShortcutBinding,
   dispatchShortcut,
   formatKey,
-  formatShortcut,
-  getShortcutKeys,
   isEditableShortcutTarget,
   isInteractiveShortcutTarget,
   matchesShortcutKey,
@@ -31,72 +28,9 @@ describe("formatKey", () => {
     expect(formatKey("enter", false)).toBe("Enter");
   });
 
-  it("passes literal keys through unchanged", () => {
-    expect(formatKey("K", true)).toBe("K");
-    expect(formatKey("?", false)).toBe("?");
-    expect(formatKey("Esc", true)).toBe("Esc");
-  });
-
   it("renders arrow tokens as platform-neutral glyphs", () => {
     expect(formatKey("arrowUp", true)).toBe("↑");
     expect(formatKey("arrowDown", false)).toBe("↓");
-  });
-});
-
-describe("formatShortcut", () => {
-  it("joins formatted key tokens in display order", () => {
-    expect(formatShortcut(["mod", "I"], true)).toBe("⌘+I");
-    expect(formatShortcut(["mod", "I"], false)).toBe("Ctrl+I");
-  });
-});
-
-describe("SHORTCUT_GROUPS", () => {
-  it("declares the shortcuts the shell binds", () => {
-    const flat = SHORTCUT_GROUPS.flatMap((g) =>
-      g.shortcuts.map((s) => s.labelKey),
-    );
-    expect(flat).toEqual(
-      expect.arrayContaining([
-        "openPalette",
-        "showKeyboardShortcuts",
-        "issues",
-        "myWork",
-        "reports",
-        "backlog",
-        "newIssue",
-        "focusNextIssue",
-        "focusPreviousIssue",
-        "openFocusedIssue",
-        "editStatus",
-        "editAssignee",
-        "editPriority",
-        "editLabels",
-        "toggleAskAi",
-      ]),
-    );
-  });
-
-  it("uses a browser-safe chord for the new issue action", () => {
-    const newIssue = SHORTCUT_GROUPS.flatMap((g) => g.shortcuts).find(
-      (s) => s.id === "issue.new",
-    );
-    expect(newIssue?.keys).toEqual(["mod", "I"]);
-    expect(newIssue?.firefoxKeys).toEqual(["mod", "alt", "N"]);
-  });
-
-  it("keeps the Firefox fallback off the primary declaration by default", () => {
-    const newIssue = SHORTCUT_GROUPS.flatMap((g) => g.shortcuts).find(
-      (s) => s.id === "issue.new",
-    );
-    expect(newIssue ? getShortcutKeys(newIssue) : []).toEqual(["mod", "I"]);
-  });
-
-  it("every shortcut declares at least one key", () => {
-    for (const g of SHORTCUT_GROUPS) {
-      for (const s of g.shortcuts) {
-        expect(s.keys.length).toBeGreaterThan(0);
-      }
-    }
   });
 });
 
@@ -341,29 +275,6 @@ describe("shortcut dispatch", () => {
     ).toBe(true);
     expect(blocked).not.toHaveBeenCalled();
     expect(allowed).toHaveBeenCalledTimes(1);
-  });
-
-  it("allows issue shortcut surfaces to receive list and board bindings", () => {
-    const surface = document.createElement("div");
-    surface.setAttribute("role", "button");
-    surface.setAttribute("data-shortcut-surface", "issue-card");
-    const handler = vi.fn();
-
-    expect(
-      dispatchShortcut(
-        event("j", {}, surface),
-        [
-          {
-            labelKey: "focusNextIssue",
-            scope: "board",
-            keys: [{ key: "j" }],
-            handler,
-          },
-        ],
-        "board",
-      ).handled,
-    ).toBe(true);
-    expect(handler).toHaveBeenCalledTimes(1);
   });
 
   it("ignores IME composition events", () => {

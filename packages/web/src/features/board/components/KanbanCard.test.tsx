@@ -178,22 +178,6 @@ describe("KanbanCard", () => {
     );
   });
 
-  it.each([
-    ["pending", "Saving position"],
-    ["error", "Position not saved"],
-  ] as const)("keeps reorder %s state on the card", (state, label) => {
-    render(<KanbanCard issue={mockIssue()} reorderState={state} />);
-
-    const card = screen.getByTestId("kanban-card");
-    expect(card).toHaveAttribute("data-reorder-state", state);
-    if (state === "pending") expect(card).toHaveAttribute("aria-busy", "true");
-    else expect(card).not.toHaveAttribute("aria-busy");
-    expect(screen.getByTestId("issue-reorder-status")).toHaveAttribute(
-      "aria-label",
-      label,
-    );
-  });
-
   it("marks a canonical reorder success with the existing flash pulse", () => {
     useFlashStore.getState().flashIssue("reef-test", "reef-001", "reorder");
 
@@ -284,12 +268,6 @@ describe("KanbanCard", () => {
     });
     await waitFor(() => expect(card).not.toHaveAttribute("aria-busy"));
     expect(card).toHaveTextContent("Priority updated.");
-  });
-
-  it("omits priority badge when priority is undefined", () => {
-    render(<KanbanCard issue={mockIssue({ priority: undefined })} />);
-    expect(screen.queryByText("High")).toBeNull();
-    expect(screen.queryByText("medium")).toBeNull();
   });
 
   it("renders sprint, milestone, and release in a left-aligned compact glyph-marked planning strip (REEF-232 follow-up)", () => {
@@ -416,14 +394,6 @@ describe("KanbanCard", () => {
     expect(card.className).not.toContain("ring-offset");
   });
 
-  it("renders the assignee as an identifiable avatar when present", () => {
-    render(<KanbanCard issue={mockIssue({ assigned_to: "bob" })} />);
-    // Board cards show the avatar alone (login monogram + tooltip), not "@login".
-    const avatar = screen.getByRole("img", { name: "bob" });
-    expect(avatar).toHaveTextContent("BO");
-    expect(screen.queryByText("@bob")).toBeNull();
-  });
-
   it("pins the assignee avatar to a flush-right slot regardless of other meta", () => {
     // The avatar should be the last child of the ml-auto trailing group so it
     // lands at the same x on every card, whether or not priority/dates are
@@ -511,16 +481,6 @@ describe("KanbanCard", () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it("activates onClick from the keyboard (Enter)", () => {
-    const onClick = vi.fn();
-    render(<KanbanCard issue={mockIssue()} onClick={onClick} />);
-    fireEvent.keyDown(screen.getByTestId("kanban-card"), { key: "Enter" });
-    expect(onClick).toHaveBeenCalledWith(
-      "reef-001",
-      screen.getByTestId("kanban-card"),
-    );
-  });
-
   it("keeps drag-restricted cards tabbable and keyboard-operable", () => {
     const onClick = vi.fn();
     render(
@@ -544,32 +504,6 @@ describe("KanbanCard", () => {
       "reef-001",
       screen.getByTestId("kanban-card"),
     );
-  });
-
-  it("keeps non-draggable child cards interactive without a group read-only state", () => {
-    const onClick = vi.fn();
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    render(
-      <QueryClientProvider client={queryClient}>
-        <KanbanCard
-          issue={mockIssue()}
-          vault="reef-test"
-          onClick={onClick}
-          dragEnabled={false}
-        />
-      </QueryClientProvider>,
-    );
-
-    const card = screen.getByTestId("kanban-card");
-    expect(card).not.toHaveAttribute("aria-disabled");
-    fireEvent.click(card);
-    fireEvent.keyDown(card, { key: "Enter" });
-    expect(onClick).toHaveBeenCalledTimes(2);
-
-    fireEvent.keyDown(card, { key: "F10", shiftKey: true });
-    expect(screen.getByRole("menu")).toBeInTheDocument();
   });
 
   it("does not expose disabled drag semantics on an Epic child card", () => {

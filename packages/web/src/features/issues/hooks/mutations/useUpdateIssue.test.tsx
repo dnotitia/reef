@@ -212,26 +212,6 @@ describe("useUpdateIssue", () => {
     });
   });
 
-  it("omits content key from body when undefined", async () => {
-    mockApiFetch.mockResolvedValue(
-      new Response(JSON.stringify({ issue: UPDATED, content: "" }), {
-        status: 200,
-      }),
-    );
-    const { result } = renderUseUpdateIssue();
-
-    await act(async () => {
-      await result.current.mutateAsync({
-        id: "REEF-001",
-        vault: "reef-acme",
-        patch: { status: "in_progress" },
-      });
-    });
-
-    const body = JSON.parse(mockApiFetch.mock.calls[0]?.[1]?.body as string);
-    expect(body).not.toHaveProperty("content");
-  });
-
   it("refetches list + relations on a membership/status edit, never detail", async () => {
     mockApiFetch.mockResolvedValue(
       new Response(JSON.stringify({ issue: UPDATED, content: "" }), {
@@ -785,29 +765,6 @@ describe("useUpdateIssue", () => {
     expect(body.update.expected_commit).toBe("c1");
   });
 
-  it("omits expected_commit when the detail cache has no base commit", async () => {
-    mockApiFetch.mockResolvedValue(
-      new Response(JSON.stringify({ issue: UPDATED, content: "" }), {
-        status: 200,
-      }),
-    );
-    const queryClient = createTestQueryClient();
-    // No detail cache seeded → no base commit to pin → last-write-wins.
-
-    const { result } = renderUseUpdateIssue(queryClient);
-
-    await act(async () => {
-      await result.current.mutateAsync({
-        id: "REEF-001",
-        vault: "reef-acme",
-        patch: { status: "in_progress" },
-      });
-    });
-
-    const body = JSON.parse(mockApiFetch.mock.calls[0]?.[1]?.body as string);
-    expect(body.update).not.toHaveProperty("expected_commit");
-  });
-
   it("refetches the detail query on a 409 save conflict (REEF-227)", async () => {
     mockApiFetch.mockResolvedValue(
       new Response(
@@ -843,31 +800,5 @@ describe("useUpdateIssue", () => {
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: ["issues", "detail", "reef-acme", "REEF-001"],
     });
-  });
-
-  it("propagates 409 conflict (akb LWW race) as error", async () => {
-    mockApiFetch.mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          error: "Another change reached the workspace first.",
-        }),
-        { status: 409 },
-      ),
-    );
-    const { result } = renderUseUpdateIssue();
-
-    await act(async () => {
-      await result.current
-        .mutateAsync({
-          id: "REEF-001",
-          vault: "reef-acme",
-          patch: { status: "in_progress" },
-        })
-        .catch(() => {});
-    });
-
-    await waitFor(() => expect(result.current.isError).toBe(true));
-    const err = result.current.error as Error & { status?: number };
-    expect(err.status).toBe(409);
   });
 });

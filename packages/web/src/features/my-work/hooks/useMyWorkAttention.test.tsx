@@ -67,19 +67,4 @@ describe("useMyWorkAttention", () => {
 
     expect(result.current).toEqual({ attention: 0, overdue: 0, dueSoon: 0 });
   });
-
-  it("ignores archived work", () => {
-    setIssues([
-      makeIssue({ id: "A", due_date: iso(-DAY) }),
-      makeIssue({
-        id: "B",
-        due_date: iso(-DAY),
-        archived_at: "2026-05-01T00:00:00.000Z",
-      }),
-    ]);
-
-    const { result } = renderHook(() => useMyWorkAttention());
-
-    expect(result.current).toEqual({ attention: 1, overdue: 1, dueSoon: 0 });
-  });
 });

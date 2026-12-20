@@ -6,15 +6,6 @@ import {
   useDebouncedQuery,
 } from "./useDebouncedQuery";
 
-describe("useDebouncedQuery tier constants (REEF-370)", () => {
-  it("exposes the warm tier at 150ms and the cold tier at 300ms", () => {
-    // AC2 (warm ~150) + AC3 (cold unified 300). The cadence is a named tier, not
-    // a magic number scattered per surface.
-    expect(SEARCH_DEBOUNCE_WARM).toBe(150);
-    expect(SEARCH_DEBOUNCE_COLD).toBe(300);
-  });
-});
-
 describe("useDebouncedQuery", () => {
   beforeEach(() => {
     vi.useFakeTimers();

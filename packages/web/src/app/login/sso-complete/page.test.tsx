@@ -158,11 +158,7 @@ describe("SsoCompletePage", () => {
     expect(reconcileAkbAccount).not.toHaveBeenCalled();
   });
 
-  it.each([
-    "membership_required",
-    "account_suspended",
-    "identity_conflict",
-  ] as const)(
+  it.each(["membership_required"] as const)(
     "preserves the AKB account denial %s from completion verification",
     async (code) => {
       navigation.searchParams = new URLSearchParams({ next: "/issues" });

@@ -297,19 +297,6 @@ describe("NotificationInboxPage", () => {
     );
   });
 
-  it("localizes the issue-body mention label in Korean", () => {
-    mocks.inboxState.notifications = [
-      makeNotification("mention-ko", "read", "REEF-004", {
-        event_type: "issue_body_mentions_change",
-      }),
-    ];
-    renderPage("ko");
-
-    expect(
-      screen.getByText("이슈 본문에서 멘션되었습니다"),
-    ).toBeInTheDocument();
-  });
-
   it("does not navigate when marking an unread notification read fails", async () => {
     mocks.inboxState.notifications = [
       makeNotification("failed", "unread", "REEF-005"),

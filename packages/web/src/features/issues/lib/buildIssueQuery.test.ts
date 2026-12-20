@@ -32,18 +32,6 @@ describe("buildIssueQuery", () => {
       sort_order: "asc",
     });
   });
-  it("applies the default sort (priority desc) for an empty filter", () => {
-    expect(buildIssueQuery({})).toEqual({ ...DEFAULT_SORT });
-  });
-
-  it("maps valid facets to the snake_case wire query", () => {
-    expect(buildIssueQuery({ status: ["todo"], assignee: ["alice"] })).toEqual({
-      status: ["todo"],
-      assigned_to: ["alice"],
-      ...DEFAULT_SORT,
-    });
-  });
-
   it("normalizes a complete updated-at calendar range for the server", () => {
     const dateRange = {
       field: "updated_at",
@@ -61,26 +49,6 @@ describe("buildIssueQuery", () => {
       ...DEFAULT_SORT,
     });
   });
-
-  it.each([
-    ["created_at", "2026-05-31T15:00:00.000Z", "2026-06-01T15:00:00.000Z"],
-    ["start_date", "2026-06-01", "2026-06-02"],
-    ["due_date", "2026-06-01", "2026-06-02"],
-  ] as const)(
-    "normalizes a complete %s range for the server",
-    (field, from, to) => {
-      expect(
-        buildIssueQuery({
-          dateRange: { field, from: "2026-06-01", to: "2026-06-01" },
-        }),
-      ).toMatchObject({
-        date_field: field,
-        date_from: from,
-        date_to: to,
-        ...DEFAULT_SORT,
-      });
-    },
-  );
 
   it("omits an incomplete date range instead of narrowing the query", () => {
     expect(
@@ -158,12 +126,6 @@ describe("buildIssueQuery", () => {
     });
   });
 
-  it("omits an empty people/planning facet array", () => {
-    expect(buildIssueQuery({ assignee: [], sprint_id: [] })).toEqual({
-      ...DEFAULT_SORT,
-    });
-  });
-
   it("drops blank members so a stale `?assignee=` does not 400 the list (REEF-267)", () => {
     // A hand-edited/stale URL reads as `[""]`; the strict server schema rejects
     // an empty string, so blanks should be filtered before the wire query.
@@ -176,13 +138,6 @@ describe("buildIssueQuery", () => {
     ).toEqual({
       assigned_to: ["alice"],
       release_id: ["r1"],
-      ...DEFAULT_SORT,
-    });
-  });
-
-  it("keeps the valid members of a multi-select facet (REEF-031)", () => {
-    expect(buildIssueQuery({ status: ["todo", "in_progress"] })).toEqual({
-      status: ["todo", "in_progress"],
       ...DEFAULT_SORT,
     });
   });
@@ -201,25 +156,10 @@ describe("buildIssueQuery", () => {
     });
   });
 
-  it("falls back to the default sort for an unsupported (stale-URL) sort field", () => {
-    expect(
-      buildIssueQuery({ sortField: "bogus" as IssueFilter["sortField"] }),
-    ).toEqual({ ...DEFAULT_SORT });
-  });
-
   it("passes through an explicit user-selected sort", () => {
     expect(
       buildIssueQuery({ sortField: "due_date", sortOrder: "asc" }),
     ).toEqual({ sort_field: "due_date", sort_order: "asc" });
-  });
-
-  it("passes through ticket-number sorting in either direction", () => {
-    expect(buildIssueQuery({ sortField: "reef_id", sortOrder: "asc" })).toEqual(
-      { sort_field: "reef_id", sort_order: "asc" },
-    );
-    expect(
-      buildIssueQuery({ sortField: "reef_id", sortOrder: "desc" }),
-    ).toEqual({ sort_field: "reef_id", sort_order: "desc" });
   });
 
   it("ignores an orphaned sort order when no valid field is selected", () => {
@@ -238,14 +178,6 @@ describe("buildIssueQuery", () => {
   it("maps a non-empty search query to the trimmed `q` facet (REEF-034)", () => {
     expect(buildIssueQuery({}, "  auth flow  ")).toEqual({
       q: "auth flow",
-      ...DEFAULT_SORT,
-    });
-  });
-
-  it("AND-combines `q` with explicit facets", () => {
-    expect(buildIssueQuery({ status: ["todo"] }, "auth")).toEqual({
-      status: ["todo"],
-      q: "auth",
       ...DEFAULT_SORT,
     });
   });

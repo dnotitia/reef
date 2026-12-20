@@ -5,61 +5,9 @@ import {
 import { SchemaValidationError } from "@reef/core";
 import { describe, expect, it, vi } from "vitest";
 import { makeTestAkbAdapter } from "../__test-helpers__/fetchMock";
-import {
-  createIssueAuthoringToolset,
-  createRepoReadToolset,
-  createWorkspaceReadToolset,
-} from "./index";
+import { createIssueAuthoringToolset, createRepoReadToolset } from "./index";
 
 describe("agent toolsets", () => {
-  it("builds workspaceRead with optional assignee discovery", () => {
-    const adapter = makeTestAkbAdapter();
-
-    expect(
-      Object.keys(
-        createWorkspaceReadToolset({
-          adapter,
-          vault: "reef-test",
-          includeAssignees: false,
-        }),
-      ).sort(),
-    ).toEqual(["read_issue", "search_issues"]);
-
-    expect(
-      Object.keys(
-        createWorkspaceReadToolset({
-          adapter,
-          vault: "reef-test",
-        }),
-      ).sort(),
-    ).toEqual(["list_assignees", "read_issue", "search_issues"]);
-  });
-
-  it("includes search_documents only when opted in (REEF-361)", () => {
-    const adapter = makeTestAkbAdapter();
-
-    // Default: no document search — keeps issue-just read-toolset consumers
-    // (e.g. the issue-enrichment semantic linker) unchanged.
-    expect(
-      Object.keys(createWorkspaceReadToolset({ adapter, vault: "reef-test" })),
-    ).not.toContain("search_documents");
-
-    expect(
-      Object.keys(
-        createWorkspaceReadToolset({
-          adapter,
-          vault: "reef-test",
-          includeDocuments: true,
-        }),
-      ).sort(),
-    ).toEqual([
-      "list_assignees",
-      "read_issue",
-      "search_documents",
-      "search_issues",
-    ]);
-  });
-
   it("builds repoRead as allowlist-scoped unbound or closure-bound to the selected repo", () => {
     const githubAdapter = createGitHubAdapter({ token: "test-token" });
 

@@ -166,11 +166,6 @@ describe("GlobalSearchDialog", () => {
     paletteActionsMock.mockReturnValue([]);
   });
 
-  it("does not render content when closed", () => {
-    renderDialog();
-    expect(screen.queryByTestId("global-search-input")).toBeNull();
-  });
-
   it("previews recent issues from the server when open with no query", () => {
     useGlobalSearchStore.setState({ isOpen: true });
     renderDialog();
@@ -384,21 +379,6 @@ describe("GlobalSearchDialog", () => {
       expect(screen.getByText("No matching issues.")).toBeInTheDocument(),
     );
     expect(screen.queryByTestId("global-search-item")).toBeNull();
-  });
-
-  it("keeps a typed id-search bounded with a `limit` (no unbounded scan)", async () => {
-    useGlobalSearchStore.setState({ isOpen: true });
-    renderDialog();
-    const user = userEvent.setup();
-    await user.type(screen.getByTestId("global-search-input"), "REEF-001");
-    // Even an id-shaped query is capped — a short id prefix can substring-match
-    // many ids, so the hot path stays bounded.
-    await waitFor(() =>
-      expect(useIssueListMock).toHaveBeenCalledWith(
-        "reef-acme",
-        expect.objectContaining({ q: "REEF-001", limit: "20" }),
-      ),
-    );
   });
 
   it("fetches a complete id directly when the bounded page omits it", async () => {
@@ -693,16 +673,6 @@ describe("GlobalSearchDialog", () => {
     expect(
       screen.getByRole("combobox", { name: "Search issues" }),
     ).toBeInTheDocument();
-  });
-
-  it("disables autocomplete and spellcheck on the search input", () => {
-    // cmdk's CommandInput hardcodes these; lock the behavior so a future swap
-    // that drops them is caught here.
-    useGlobalSearchStore.setState({ isOpen: true });
-    renderDialog();
-    const input = screen.getByTestId("global-search-input");
-    expect(input).toHaveAttribute("autocomplete", "off");
-    expect(input).toHaveAttribute("spellcheck", "false");
   });
 
   it("groups the search icon and input under wrapper-owned focus chrome", () => {

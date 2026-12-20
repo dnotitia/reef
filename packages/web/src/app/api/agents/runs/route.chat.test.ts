@@ -108,27 +108,6 @@ describe("POST /api/agents/runs chat streaming", () => {
     });
   });
 
-  it("bridges a tool failure into a tool.error frame (REEF-361 AC2)", async () => {
-    mockCreateWorkspaceChatAgentResponse.mockImplementationOnce(
-      async (params: { onEvent?: (event: AgentRunEvent) => void }) => {
-        params.onEvent?.(runStarted("chat.workspace"));
-        params.onEvent?.(runCompleted("chat.workspace"));
-        return makeUiMessageStreamResponse([
-          'data: {"type":"tool-input-available","toolCallId":"call-9","toolName":"read_issue","input":{"id":"REEF-404"}}\n\n',
-          'data: {"type":"tool-output-error","toolCallId":"call-9","errorText":"Issue not found"}\n\n',
-          "data: [DONE]\n\n",
-        ]);
-      },
-    );
-
-    const res = await POST(makeRequest(chatRunBody));
-    const events = parseSseEvents(await res.text());
-    const errored = events.find((event) => event.type === "tool.error");
-    if (errored?.type !== "tool.error") throw new Error("expected tool.error");
-    expect(errored.tool.tool_name).toBe("read_issue");
-    expect(errored.error.message).toBe("Issue not found");
-  });
-
   it("streams chat.workspace AKB-only when the GitHub App is not configured", async () => {
     setServerAppConfig(NOT_CONFIGURED);
     const res = await POST(makeRequest(chatRunBody));

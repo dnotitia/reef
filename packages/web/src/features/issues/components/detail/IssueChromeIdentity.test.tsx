@@ -156,13 +156,6 @@ describe("IssueChromeIdentity", () => {
       );
     });
 
-    it("falls back to an id-only accessible name when the title is unresolved", () => {
-      setup({ parentId: PARENT_ID, allIssues: [] });
-      expect(
-        screen.getByTestId("issue-parent-breadcrumb"),
-      ).toHaveAccessibleName("Parent issue REEF-182");
-    });
-
     it("orders the parent crumb before the current issue id (trail order)", () => {
       setup({ parentId: PARENT_ID, allIssues: [parent] });
       const crumb = screen.getByTestId("issue-parent-breadcrumb");

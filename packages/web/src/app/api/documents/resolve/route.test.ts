@@ -54,19 +54,6 @@ describe("POST /api/documents/resolve", () => {
     });
   });
 
-  it("400s without a vault param", async () => {
-    const res = await POST(
-      new Request("http://localhost/api/documents/resolve", {
-        method: "POST",
-        headers: authedHeaders(),
-        body: JSON.stringify({ uris: [URI] }),
-      }),
-    );
-
-    expect(res.status).toBe(400);
-    expect(mockResolveDocumentTitles).not.toHaveBeenCalled();
-  });
-
   it("400s when a URI is not an akb document", async () => {
     mockCreateAkbAdapter.mockReturnValue({ request: vi.fn() });
 

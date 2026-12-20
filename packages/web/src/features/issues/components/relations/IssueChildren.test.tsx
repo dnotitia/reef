@@ -129,14 +129,6 @@ const other = makeIssue({
 const ALL = [other, childDone, childInProgress, childOpen];
 
 describe("IssueChildren", () => {
-  it("lists only issues whose parent_id is the current issue", () => {
-    render(<IssueChildren issueId={PARENT} allIssues={ALL} />);
-    expect(screen.getByText("REEF-101")).toBeTruthy();
-    expect(screen.getByText("REEF-102")).toBeTruthy();
-    expect(screen.getByText("REEF-103")).toBeTruthy();
-    expect(screen.queryByText("REEF-200")).toBeNull();
-  });
-
   it("renders an empty state and keeps the add action with the Sub-issues section", () => {
     render(
       <IssueChildren
@@ -345,48 +337,6 @@ describe("IssueChildren", () => {
     expect(ownAvatar).toHaveClass("bg-brand-fill");
     expect(otherAvatar?.className).toMatch(/\bbg-av-\d\b/);
     expect(unassignedAvatar).toHaveClass("border-dashed");
-  });
-
-  it("keeps assignee typography, tracks, and focus rings consistent with issue rows", () => {
-    render(
-      <IssueChildren
-        issueId={PARENT}
-        allIssues={[
-          makeIssue({
-            id: "REEF-101",
-            title: "Assigned child",
-            parent_id: PARENT,
-            assigned_to: "alice",
-          }),
-          makeIssue({
-            id: "REEF-102",
-            title: "Unassigned child",
-            parent_id: PARENT,
-            assigned_to: null,
-          }),
-        ]}
-        members={members}
-      />,
-    );
-
-    const assigned = screen.getByTestId("issue-child-assignee-REEF-101");
-    const unassigned = screen.getByTestId("issue-child-assignee-REEF-102");
-    expect(assigned.className).toContain("w-32");
-    expect(unassigned.className).toContain("w-32");
-    expect(assigned.className).toContain("shrink-0");
-    expect(unassigned.className).toContain("shrink-0");
-    expect(assigned.className).toContain("justify-start");
-    expect(unassigned.className).toContain("justify-start");
-    expect(assigned.className).toContain("text-sm");
-    expect(unassigned.className).toContain("text-sm");
-    expect(screen.getByText("Assigned child").className).toContain("text-sm");
-    expect(screen.getByText("Unassigned child").className).toContain("text-sm");
-    expect(assigned.className).toContain("focus-visible:ring-2");
-    expect(unassigned.className).toContain("focus-visible:ring-2");
-
-    for (const link of screen.getAllByRole("link")) {
-      expect(link.className).toContain("focus-visible:ring-2");
-    }
   });
 
   it("keeps the assignee's full name available in its own tooltip", async () => {

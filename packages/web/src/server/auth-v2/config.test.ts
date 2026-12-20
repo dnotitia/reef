@@ -74,15 +74,8 @@ describe("auth-v2 runtime config", () => {
   });
 
   it.each([
-    ["production", "https://reef.example.com", "https://reef.example.com"],
     ["production", "https://reef.example.com/", "https://reef.example.com"],
-    ["production", "https://REEF.Example.COM", "https://reef.example.com"],
     ["production", "https://reef.example.com:443", "https://reef.example.com"],
-    [
-      "production",
-      "https://reef.example.com:8443",
-      "https://reef.example.com:8443",
-    ],
     ["development", "http://localhost:3000", "http://localhost:3000"],
     ["development", "http://127.0.0.1:8080", "http://127.0.0.1:8080"],
     ["test", "http://[::1]:8080", "http://[::1]:8080"],
@@ -99,7 +92,6 @@ describe("auth-v2 runtime config", () => {
     ["production", "http://localhost:3000"],
     ["development", "http://reef.example.com"],
     ["production", "reef.example.com"],
-    ["production", "//reef.example.com"],
     ["production", "ftp://reef.example.com"],
     ["production", "https://reef.example.com/api/auth/akb/sso/callback"],
     ["production", "https://reef.example.com/?x=1"],

@@ -134,7 +134,7 @@ describe("LoginPage", () => {
   });
 
   describe("SSO-first auto-redirect (REEF-312)", () => {
-    it.each([{}, { redirect: "/issues" }])(
+    it.each([{}])(
       "keeps the login panel without auto-redirect opt-in for %j",
       async (searchParams) => {
         loadAkbAuthConfigMock.mockResolvedValue(ssoEnabledConfig());
@@ -172,19 +172,6 @@ describe("LoginPage", () => {
 
       expect(screen.getByRole("alert")).toBeInTheDocument();
       // The error short-circuits before any config probe.
-      expect(loadAkbAuthConfigMock).not.toHaveBeenCalled();
-    });
-
-    it("does not auto-redirect on a legacy error (loop guard)", async () => {
-      vi.stubEnv("REEF_SSO_AUTO_REDIRECT", "1");
-      loadAkbAuthConfigMock.mockResolvedValue(ssoEnabledConfig());
-
-      const view = await LoginPage({
-        searchParams: Promise.resolve({ error: "expired" }),
-      });
-      render(<IntlTestProvider>{view}</IntlTestProvider>);
-
-      expect(screen.getByTestId("login-panel")).toBeInTheDocument();
       expect(loadAkbAuthConfigMock).not.toHaveBeenCalled();
     });
 

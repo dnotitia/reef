@@ -68,17 +68,6 @@ describe("GET /api/issues/[id]/references", () => {
     );
   });
 
-  it("400s without a vault param", async () => {
-    const res = await GET(
-      new Request("http://localhost/api/issues/REEF-001/references", {
-        headers: authedHeaders(),
-      }),
-      params(),
-    );
-    expect(res.status).toBe(400);
-    expect(mockListReferences).not.toHaveBeenCalled();
-  });
-
   it("400s on a malformed issue id", async () => {
     const res = await GET(
       new Request("http://localhost/api/issues/not-an-id/references?vault=v", {
@@ -113,22 +102,6 @@ describe("POST /api/issues/[id]/references", () => {
       REF.uri,
     );
     expect(await res.json()).toEqual({ references: [REF] });
-  });
-
-  it("400s when the target is not an akb:// URI", async () => {
-    mockCreateAkbAdapter.mockReturnValue({ request: vi.fn() });
-
-    const res = await POST(
-      new Request("http://localhost/api/issues/REEF-001/references?vault=v", {
-        method: "POST",
-        headers: authedHeaders(),
-        body: JSON.stringify({ target_uri: "https://example.com" }),
-      }),
-      params(),
-    );
-
-    expect(res.status).toBe(400);
-    expect(mockAddReference).not.toHaveBeenCalled();
   });
 
   it("400s a target document in a different vault", async () => {

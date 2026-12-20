@@ -241,20 +241,4 @@ describe("computeTargetScrollLeft", () => {
     // todayIndex 2 -> 44px, less than the 273.6px anchor offset.
     expect(computeTargetScrollLeft(1000, 2)).toBe(0);
   });
-
-  it("honors a custom anchor ratio", () => {
-    // anchorRatio 0 pins today to the left edge of the day viewport.
-    expect(computeTargetScrollLeft(1000, 40, { anchorRatio: 0 })).toBe(880);
-  });
-
-  it("honors custom column and label widths", () => {
-    // 50 * 10 - (1000 - 200) * 0.5 = 100; no axis can hide behind the clamp.
-    expect(
-      computeTargetScrollLeft(1000, 50, {
-        dayWidth: 10,
-        labelWidth: 200,
-        anchorRatio: 0.5,
-      }),
-    ).toBe(100);
-  });
 });

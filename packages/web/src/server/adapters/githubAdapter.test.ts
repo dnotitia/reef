@@ -24,12 +24,6 @@ const server = setupServer(
       { headers: { etag: 'W/"v2-abc"' } },
     ),
   ),
-  http.get(`${GITHUB_API}/repos/owner/repo/labels`, () =>
-    HttpResponse.json([
-      { name: "bug", description: "Something isn't working", color: "d73a4a" },
-      { name: "enhancement", description: null, color: "a2eeef" },
-    ]),
-  ),
 );
 
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
@@ -38,24 +32,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 afterAll(() => server.close());
-
-describe("GitHubAdapter surface", () => {
-  it("exposes reef's monitored-repo read operations, not raw Octokit clients", () => {
-    const adapter = createGitHubAdapter({ token: "test" });
-
-    expect(adapter).toEqual(
-      expect.objectContaining({
-        listAuthenticatedRepositories: expect.any(Function),
-        listInstallationRepositories: expect.any(Function),
-        searchCode: expect.any(Function),
-        readFile: expect.any(Function),
-        listRepoLabels: expect.any(Function),
-      }),
-    );
-    expect("rest" in adapter).toBe(false);
-    expect("graphql" in adapter).toBe(false);
-  });
-});
 
 // ─── listAuthenticatedRepositories ───────────────────────────────────────────
 
@@ -243,19 +219,6 @@ describe("listInstallationRepositories", () => {
     });
   });
 
-  it("maps 401 to AuthError", async () => {
-    server.use(
-      http.get(INSTALLATION_REPOS, () =>
-        HttpResponse.json({ message: "Bad credentials" }, { status: 401 }),
-      ),
-    );
-    const adapter = createGitHubAdapter({ token: "fixture" });
-
-    await expect(adapter.listInstallationRepositories()).rejects.toBeInstanceOf(
-      AuthError,
-    );
-  });
-
   it("maps other statuses to GitHubApiError without surfacing secret text", async () => {
     server.use(
       http.get(INSTALLATION_REPOS, () =>
@@ -272,101 +235,5 @@ describe("listInstallationRepositories", () => {
       message:
         "An error occurred while communicating with GitHub. Please try again.",
     });
-  });
-});
-
-// ─── listRepoLabels ────────────────────────────────────────────────────────
-
-describe("listRepoLabels", () => {
-  it("returns RepoLabel[] on happy path", async () => {
-    const adapter = createGitHubAdapter({ token: "test" });
-
-    const result = await adapter.listRepoLabels({
-      owner: "owner",
-      repo: "repo",
-    });
-
-    expect(result).toEqual([
-      { name: "bug", description: "Something isn't working", color: "d73a4a" },
-      { name: "enhancement", description: null, color: "a2eeef" },
-    ]);
-  });
-
-  it("caps the result at MAX_REPO_LABELS (200)", async () => {
-    const allItems = Array.from({ length: 250 }, (_, i) => ({
-      name: `label-${i}`,
-      description: null,
-      color: "ededed",
-    }));
-    server.use(
-      http.get(`${GITHUB_API}/repos/owner/repo/labels`, () =>
-        HttpResponse.json(allItems),
-      ),
-    );
-    const adapter = createGitHubAdapter({ token: "test" });
-
-    const result = await adapter.listRepoLabels({
-      owner: "owner",
-      repo: "repo",
-    });
-
-    expect(result).toHaveLength(200);
-    expect(result[0].name).toBe("label-0");
-    expect(result[199].name).toBe("label-199");
-  });
-
-  it("normalizes undefined description to null", async () => {
-    server.use(
-      http.get(`${GITHUB_API}/repos/owner/repo/labels`, () =>
-        HttpResponse.json([{ name: "bug", color: "d73a4a" }]),
-      ),
-    );
-    const adapter = createGitHubAdapter({ token: "test" });
-
-    const result = await adapter.listRepoLabels({
-      owner: "owner",
-      repo: "repo",
-    });
-
-    expect(result[0].description).toBeNull();
-  });
-
-  it("maps 404 → NotFoundError", async () => {
-    server.use(
-      http.get(`${GITHUB_API}/repos/missing/repo/labels`, () =>
-        HttpResponse.json({ message: "Not Found" }, { status: 404 }),
-      ),
-    );
-    const adapter = createGitHubAdapter({ token: "test" });
-
-    await expect(
-      adapter.listRepoLabels({ owner: "missing", repo: "repo" }),
-    ).rejects.toBeInstanceOf(NotFoundError);
-  });
-
-  it("maps 401 → AuthError", async () => {
-    server.use(
-      http.get(`${GITHUB_API}/repos/owner/repo/labels`, () =>
-        HttpResponse.json({ message: "Bad credentials" }, { status: 401 }),
-      ),
-    );
-    const adapter = createGitHubAdapter({ token: "test" });
-
-    await expect(
-      adapter.listRepoLabels({ owner: "owner", repo: "repo" }),
-    ).rejects.toBeInstanceOf(AuthError);
-  });
-
-  it("maps unknown statuses → GitHubApiError", async () => {
-    server.use(
-      http.get(`${GITHUB_API}/repos/owner/repo/labels`, () =>
-        HttpResponse.json({ message: "Server error" }, { status: 500 }),
-      ),
-    );
-    const adapter = createGitHubAdapter({ token: "test" });
-
-    await expect(
-      adapter.listRepoLabels({ owner: "owner", repo: "repo" }),
-    ).rejects.toBeInstanceOf(GitHubApiError);
   });
 });

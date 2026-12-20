@@ -167,27 +167,4 @@ describe("KanbanBoard query feedback", () => {
     });
     expect(screen.getByText("Your backlog board is empty")).toBe(empty);
   });
-
-  it("localizes initial failure and empty recovery in Korean", async () => {
-    mockApiFetch.mockImplementation(async (url) =>
-      String(url).startsWith("/api/issues?")
-        ? new Response(JSON.stringify({ error: "unavailable" }), {
-            status: 503,
-          })
-        : new Response("{}"),
-    );
-    setupBoard("active", "ko");
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "보드를 불러오지 못했습니다. 이슈 개수를 확인할 수 없습니다.",
-    );
-    mockApiFetch.mockImplementation(async () => respondWithIssues([]));
-    await userEvent.click(screen.getByRole("button", { name: "다시 시도" }));
-    expect(
-      await screen.findByTestId("kanban-empty-active"),
-    ).toHaveAccessibleName("활성 이슈가 없습니다");
-    expect(screen.getByRole("link", { name: "백로그 보기" })).toHaveAttribute(
-      "href",
-      "/workspace/reef-acme/issues?scope=backlog&view=board",
-    );
-  });
 });

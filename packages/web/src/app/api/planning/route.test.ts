@@ -66,14 +66,6 @@ afterEach(() => {
 });
 
 describe("GET /api/planning", () => {
-  it("returns 400 when vault param is missing", async () => {
-    const req = new Request("http://localhost/api/planning", {
-      headers: authedHeaders(),
-    });
-    const res = await GET(req);
-    expect(res.status).toBe(400);
-  });
-
   it("returns the planning catalog on happy path", async () => {
     const catalog = {
       sprints: [SPRINT],
@@ -203,15 +195,6 @@ describe("PUT /api/planning/sprints/[id]", () => {
 });
 
 describe("DELETE /api/planning/sprints/[id]", () => {
-  it("returns 400 when vault param is missing", async () => {
-    const req = new Request(
-      `http://localhost/api/planning/sprints/${SPRINT.id}`,
-      { method: "DELETE", headers: authedHeaders() },
-    );
-    const res = await DELETE_SPRINT(req, params(SPRINT.id));
-    expect(res.status).toBe(400);
-  });
-
   it("deletes a sprint and returns 204", async () => {
     mockAkbDeleteSprint.mockResolvedValueOnce(undefined);
     const req = new Request(

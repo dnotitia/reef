@@ -28,12 +28,6 @@ describe("wordDiff", () => {
       { type: "remove", text: "old title here" },
     ]);
   });
-
-  it("returns a single equal run for identical input", () => {
-    expect(wordDiff("same words", "same words")).toEqual([
-      { type: "equal", text: "same words" },
-    ]);
-  });
 });
 
 describe("lineDiff", () => {

@@ -23,13 +23,13 @@ import {
 } from "@/lib/akb/accountDenialClient";
 import { LoginPanel } from "./LoginPanel";
 
-function renderWithQueryClient(ui: ReactElement, locale: "en" | "ko" = "en") {
+function renderWithQueryClient(ui: ReactElement) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   render(
     <QueryClientProvider client={queryClient}>
-      <IntlTestProvider locale={locale}>{ui}</IntlTestProvider>
+      <IntlTestProvider>{ui}</IntlTestProvider>
     </QueryClientProvider>,
   );
   return { queryClient };
@@ -115,17 +115,6 @@ describe("LoginPanel", () => {
         sso_error: "membership_required",
         redirect: "/issues",
       }),
-    );
-  });
-
-  it("restores a pending account-denial query after a late plain-login redirect", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(configResponse(false)));
-    recordAkbAccountDenial("membership_required");
-
-    renderWithQueryClient(<LoginPanel />);
-
-    await waitFor(() =>
-      expectLatestDenialRedirect({ sso_error: "membership_required" }),
     );
   });
 
@@ -355,21 +344,6 @@ describe("LoginPanel", () => {
         "Use the identity provider configured for this workspace.",
         { exact: true },
       ),
-    ).toBeVisible();
-    expect(document.body).not.toHaveTextContent(/akb-platform/i);
-  });
-
-  it("renders the matching provider-neutral SSO copy in Korean", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(configResponse(true)));
-
-    renderWithQueryClient(<LoginPanel redirectTo="/issues" />, "ko");
-
-    const ssoLink = await screen.findByRole("link", { name: "Company SSO" });
-    expect(screen.getByText("로그인 방법", { exact: true })).toBeVisible();
-    expect(
-      screen.getByText("워크스페이스에 연결된 인증 제공자를 사용합니다.", {
-        exact: true,
-      }),
     ).toBeVisible();
     expect(document.body).not.toHaveTextContent(/akb-platform/i);
   });

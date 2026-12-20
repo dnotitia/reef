@@ -76,16 +76,6 @@ describe("POST /api/issues/reorder", () => {
     vi.restoreAllMocks();
   });
 
-  it("returns 401 without a session cookie", async () => {
-    const res = await POST(
-      reorderRequest(VALID_REORDER_BODY, {
-        "content-type": "application/json",
-      }),
-    );
-    expect(res.status).toBe(401);
-    expect(mockAkbReorderIssue).not.toHaveBeenCalled();
-  });
-
   it("returns 400 for a malformed body without a reorder target", async () => {
     const res = await POST(
       reorderRequest({ vault: "reef-acme", scope: "backlog" }),

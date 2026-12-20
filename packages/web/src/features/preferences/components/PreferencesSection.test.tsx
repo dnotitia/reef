@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Mock the theme hook so each test can drive React state directly.
@@ -25,13 +24,6 @@ describe("PreferencesSection", () => {
     themeRef.current = "system";
   });
 
-  it("renders all three theme options", () => {
-    render(<PreferencesSection />);
-    expect(screen.getByTestId("theme-option-light")).toBeInTheDocument();
-    expect(screen.getByTestId("theme-option-dark")).toBeInTheDocument();
-    expect(screen.getByTestId("theme-option-system")).toBeInTheDocument();
-  });
-
   it("marks the currently-selected option via aria-checked", () => {
     themeRef.current = "dark";
     render(<PreferencesSection />);
@@ -50,19 +42,6 @@ describe("PreferencesSection", () => {
     fireEvent.click(screen.getByTestId("theme-option-dark"));
     await waitFor(() => expect(setThemeMock).toHaveBeenCalledWith("dark"));
   });
-
-  it.each(["{Enter}", " "])(
-    "supports keyboard activation with %j",
-    async (key) => {
-      render(<PreferencesSection />);
-      const light = screen.getByTestId("theme-option-light");
-      const user = userEvent.setup();
-      await user.tab();
-      expect(light).toHaveFocus();
-      await user.keyboard(key);
-      await waitFor(() => expect(setThemeMock).toHaveBeenCalledWith("light"));
-    },
-  );
 
   it("renders a single Appearance heading at level 3 (REEF-151)", () => {
     render(<PreferencesSection />);

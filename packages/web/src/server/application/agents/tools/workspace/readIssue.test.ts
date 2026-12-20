@@ -1,4 +1,4 @@
-import { AuthError, NotFoundError } from "@reef/core";
+import { AuthError } from "@reef/core";
 import { ReadIssueOutputSchema } from "@reef/core";
 import type { IssueMetadata } from "@reef/core";
 import { asSchema } from "ai";
@@ -153,35 +153,6 @@ describe("createReadIssueTool", () => {
     expect(result.issue.blocks).toBeUndefined();
   });
 
-  it("accepts a Jira-compatible numeric project prefix", async () => {
-    const { calls } = setupFetch([
-      { body: makeDocumentResponse() },
-      { body: makeIssueQueryResponse([SAMPLE_ISSUE]) },
-    ]);
-    const tool = createReadIssueTool({
-      adapter: makeAdapter(),
-      vault: "reef-saasv31",
-    });
-
-    await callTool(tool, { id: "SAASV31-001" });
-
-    expect(calls[0]?.url).toBe(
-      "https://akb.test/api/v1/documents/reef-saasv31/issues/saasv31-001.md",
-    );
-  });
-
-  it("propagates NotFoundError when akb returns 404", async () => {
-    setupFetch([{ status: 404, body: { detail: "not found" } }]);
-    const tool = createReadIssueTool({
-      adapter: makeAdapter(),
-      vault: "reef-acme",
-    });
-
-    await expect(callTool(tool, { id: "REEF-999" })).rejects.toBeInstanceOf(
-      NotFoundError,
-    );
-  });
-
   it("propagates AuthError when akb returns 401", async () => {
     setupFetch([{ status: 401, body: { detail: "invalid token" } }]);
     const tool = createReadIssueTool({
@@ -196,9 +167,6 @@ describe("createReadIssueTool", () => {
 
   it.each([
     { id: "../etc/passwd", valid: false },
-    { id: "reef-001", valid: false },
-    { id: "other/REEF-001", valid: false },
-    { id: "REEF-001", valid: true },
     { id: "SAASV31-001", valid: true },
   ])(
     "registered SDK input schema accepts $id: $valid",

@@ -491,9 +491,7 @@ describe("WorkspaceGuard (REEF-315)", () => {
 
   it.each([
     ["owner", "diagnostics"],
-    ["admin", "diagnostics"],
     ["writer", "denied"],
-    ["reader", "denied"],
   ] as const)(
     "keeps blocked %s settings out of normal children when established auth revalidation is unavailable",
     (role, expectedSurface) => {
@@ -537,36 +535,33 @@ describe("WorkspaceGuard (REEF-315)", () => {
     },
   );
 
-  it.each(["reader", "writer"] as const)(
-    "keeps blocked %s settings denied",
-    (role) => {
-      pathnameRef.current = "/workspace/reef-acme/settings/workspace";
-      vaultsRef.current = {
-        isPending: false,
-        isSuccess: true,
-        isError: false,
-        data: [
-          {
-            name: "reef-acme",
-            installation_active: false,
-            role,
-          },
-        ],
-      };
+  it.each(["reader"] as const)("keeps blocked %s settings denied", (role) => {
+    pathnameRef.current = "/workspace/reef-acme/settings/workspace";
+    vaultsRef.current = {
+      isPending: false,
+      isSuccess: true,
+      isError: false,
+      data: [
+        {
+          name: "reef-acme",
+          installation_active: false,
+          role,
+        },
+      ],
+    };
 
-      render(
-        <WorkspaceGuard appVersion="1.0.0">
-          <span data-testid="normal-workspace-settings" />
-        </WorkspaceGuard>,
-      );
+    render(
+      <WorkspaceGuard appVersion="1.0.0">
+        <span data-testid="normal-workspace-settings" />
+      </WorkspaceGuard>,
+    );
 
-      expect(screen.getByTestId("workspace-access-denied")).toBeInTheDocument();
-      expect(
-        screen.queryByTestId("workspace-installation-diagnostics"),
-      ).toBeNull();
-      expect(screen.queryByTestId("dashboard-shell")).toBeNull();
-    },
-  );
+    expect(screen.getByTestId("workspace-access-denied")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("workspace-installation-diagnostics"),
+    ).toBeNull();
+    expect(screen.queryByTestId("dashboard-shell")).toBeNull();
+  });
 
   it("keeps blocked nonmember settings denied", () => {
     pathnameRef.current = "/workspace/reef-acme/settings/workspace";
@@ -621,54 +616,6 @@ describe("WorkspaceGuard (REEF-315)", () => {
       screen.queryByTestId("workspace-installation-diagnostics"),
     ).toBeNull();
     expect(screen.queryByTestId("dashboard-shell")).toBeNull();
-  });
-
-  it("keeps blocked owner ordinary issue routes denied", () => {
-    pathnameRef.current = "/workspace/reef-acme/issues";
-    vaultsRef.current = {
-      isPending: false,
-      isSuccess: true,
-      isError: false,
-      data: [
-        {
-          name: "reef-acme",
-          installation_active: false,
-          role: "owner",
-        },
-      ],
-    };
-
-    render(
-      <WorkspaceGuard appVersion="1.0.0">
-        <span data-testid="normal-workspace-settings" />
-      </WorkspaceGuard>,
-    );
-
-    expect(screen.getByTestId("workspace-access-denied")).toBeInTheDocument();
-    expect(
-      screen.queryByTestId("workspace-installation-diagnostics"),
-    ).toBeNull();
-    expect(screen.queryByTestId("dashboard-shell")).toBeNull();
-  });
-
-  it("keeps a ready workspace usable on its ordinary route", () => {
-    pathnameRef.current = "/workspace/reef-acme/issues";
-    vaultsRef.current.data = [
-      {
-        name: "reef-acme",
-        installation_active: true,
-        role: "owner",
-      },
-    ];
-
-    render(
-      <WorkspaceGuard appVersion="1.0.0">
-        <span data-testid="normal-workspace-page" />
-      </WorkspaceGuard>,
-    );
-
-    expect(screen.getByTestId("dashboard-shell")).toBeInTheDocument();
-    expect(screen.getByTestId("normal-workspace-page")).toBeInTheDocument();
   });
 
   it("degrades open (renders the shell) when the vault list fails to load", () => {

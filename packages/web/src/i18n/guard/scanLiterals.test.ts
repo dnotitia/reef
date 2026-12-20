@@ -31,12 +31,6 @@ describe("scanSource — JSX (REEF-293, unchanged)", () => {
 });
 
 describe("scanSource — toast (REEF-299, AC3)", () => {
-  it("flags a hardcoded toast message literal", () => {
-    expect(texts("a.tsx", 'toast.success("Saved the issue.");')).toEqual([
-      "Saved the issue.",
-    ]);
-  });
-
   it("flags any toast.* method and the bare toast() call", () => {
     expect(texts("a.tsx", 'toast("Plain message.");')).toEqual([
       "Plain message.",
@@ -102,17 +96,6 @@ describe("scanSource — toast boundaries (REEF-299, AC4: no false positives)", 
     expect(texts("a.tsx", 'logger.info("A diagnostic line here.");')).toEqual(
       [],
     );
-  });
-
-  it("does NOT apply a heuristic to arbitrary .ts data structures", () => {
-    // Column-header / label arrays are kept copy-free by review, not by the
-    // scanner — proving the scan stays narrow (JSX + toast) and quiet.
-    expect(
-      texts(
-        "columns.ts",
-        'export const C = ["ID", "Title", "Status"] as const;',
-      ),
-    ).toEqual([]);
   });
 
   it("respects an i18n-exempt line comment on a toast literal", () => {

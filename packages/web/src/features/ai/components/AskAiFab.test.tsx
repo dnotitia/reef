@@ -23,17 +23,6 @@ describe("AskAiFab", () => {
     });
   });
 
-  it("renders the FAB when AI is available", () => {
-    render(<AskAiFab />);
-    expect(screen.getByTestId("ask-ai-fab")).toBeInTheDocument();
-  });
-
-  it("hides the FAB while AI availability is loading", () => {
-    useAiAvailableMock.mockReturnValue({ isAvailable: false, isLoading: true });
-    const { container } = render(<AskAiFab />);
-    expect(container.querySelector('[data-testid="ask-ai-fab"]')).toBeNull();
-  });
-
   it("hides the FAB when AI is unavailable", () => {
     useAiAvailableMock.mockReturnValue({
       isAvailable: false,

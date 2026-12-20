@@ -1,12 +1,10 @@
 import { useViewStore } from "@/features/ui/stores/useViewStore";
 import { IntlTestProvider } from "@/i18n/i18n.testSupport";
 import { markdownResourceSearchAdapter } from "@/lib/akb/markdownResourceSearch";
-import type { MarkdownTargetResolverContext } from "@akb/markdown-editor";
 import type { IssueMetadata } from "@reef/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Heavy / query-backed children aren't relevant to the clip-container contract,
@@ -20,7 +18,6 @@ const { markdownEditorProps, mockMarkdownMentionConfig } = vi.hoisted(() => ({
     onUploadFiles?: unknown;
     placeholder?: string;
     sourcePlaceholder?: string;
-    resolverContext?: MarkdownTargetResolverContext;
   }>,
   mockMarkdownMentionConfig: { current: null as unknown },
 }));
@@ -32,7 +29,6 @@ vi.mock("@/components/MarkdownEditor", () => ({
     onUploadFiles?: unknown;
     placeholder?: string;
     sourcePlaceholder?: string;
-    resolverContext?: MarkdownTargetResolverContext;
   }) => {
     markdownEditorProps.push(props);
     const { mentionConfig, placeholder, sourcePlaceholder } = props;
@@ -91,7 +87,7 @@ function renderMain(
 }
 
 function renderMainForLocale(
-  locale: "en" | "ko",
+  locale: "en",
   overrides: Partial<Parameters<typeof IssueDetailMain>[0]> = {},
 ) {
   const queryClient = new QueryClient({
@@ -142,30 +138,6 @@ describe("IssueDetailMain autosave boundaries", () => {
 
     expect(document.getElementById("issue-description")).toBeInTheDocument();
   });
-
-  it("commits the title input's current value on blur", () => {
-    const commitTitle = vi.fn();
-
-    function TitleHarness() {
-      const [title, setTitle] = useState("Sample title");
-      return renderMainElement({ title, setTitle, commitTitle });
-    }
-
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    render(
-      <QueryClientProvider client={queryClient}>
-        <TitleHarness />
-      </QueryClientProvider>,
-    );
-
-    const input = screen.getByTestId("issue-title-input");
-    fireEvent.change(input, { target: { value: "Renamed title" } });
-    fireEvent.blur(input);
-
-    expect(commitTitle).toHaveBeenCalledWith("Renamed title");
-  });
 });
 
 describe("IssueDetailMain reference picker", () => {
@@ -207,11 +179,6 @@ describe("IssueDetailMain markdown placeholders", () => {
       wysiwyg: "Describe the issue or type / to insert a block…",
       source: "Describe the issue…",
     },
-    {
-      locale: "ko" as const,
-      wysiwyg: "이슈를 설명하거나 /를 입력해 블록을 추가하세요…",
-      source: "이슈를 설명하세요…",
-    },
   ])(
     "keeps localized WYSIWYG and Source placeholders separate ($locale)",
     ({ locale, wysiwyg, source }) => {
@@ -222,20 +189,6 @@ describe("IssueDetailMain markdown placeholders", () => {
       expect(editor).toHaveAttribute("data-source-placeholder", source);
     },
   );
-});
-
-describe("IssueDetailMain Markdown resolver context", () => {
-  it("passes the source document snapshot to the shared editor", () => {
-    const resolverContext = {
-      vault: "reef-test",
-      document: "issues/reef-001.md",
-      commit: "commit-1",
-    };
-
-    renderMain({ resolverContext });
-
-    expect(markdownEditorProps[0]?.resolverContext).toEqual(resolverContext);
-  });
 });
 
 describe("IssueDetailMain sub-issue creation entry point", () => {

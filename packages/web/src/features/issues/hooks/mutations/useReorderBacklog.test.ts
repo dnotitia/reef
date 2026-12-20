@@ -313,47 +313,4 @@ describe("useReorderBacklog", () => {
     expect(useFlashStore.getState().flashedIssueKeys).toEqual(new Set());
     expect(useFlashStore.getState().reorderFlashedIssueKeys).toEqual(new Set());
   });
-
-  it("retains the full atomic group command in the mutation identity", async () => {
-    let resolveResponse: (response: Response) => void = () => {};
-    mockApiFetch.mockReturnValue(
-      new Promise<Response>((resolve) => {
-        resolveResponse = resolve;
-      }),
-    );
-    const { wrapper } = wrap();
-    const update = renderHook(() => useReorderBacklog(), { wrapper });
-    const group = { field: "priority", value: "high" } as const;
-    const rows = ordered(["A", 1000], ["B", 2000], ["C", 3000]);
-
-    act(() => {
-      update.result.current.mutate({
-        vault: "reef-acme",
-        scope: "active",
-        ...targetFor(rows, "C", "B"),
-        group,
-      });
-    });
-
-    await waitFor(() => expect(update.result.current.isPending).toBe(true));
-    expect(update.result.current.variables).toMatchObject({
-      vault: "reef-acme",
-      issueId: "C",
-      scope: "active",
-      group,
-    });
-
-    await act(async () => {
-      resolveResponse(
-        new Response(
-          JSON.stringify({
-            ok: true,
-            assignments: [{ id: "C", rank: 1500 }],
-          }),
-          { status: 200 },
-        ),
-      );
-    });
-    await waitFor(() => expect(update.result.current.isSuccess).toBe(true));
-  });
 });

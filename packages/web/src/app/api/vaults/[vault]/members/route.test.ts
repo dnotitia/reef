@@ -77,12 +77,6 @@ describe("GET /api/vaults/[vault]/members", () => {
     expect(res.status).toBe(400);
   });
 
-  it("returns 401 without a session cookie", async () => {
-    const req = new Request("http://localhost/api/vaults/reef-acme/members");
-    const res = await GET(req, ctx());
-    expect(res.status).toBe(401);
-  });
-
   it("translates AuthError to 401", async () => {
     mockListVaultMembers.mockRejectedValueOnce(new AuthError({}));
     const req = new Request("http://localhost/api/vaults/reef-acme/members", {

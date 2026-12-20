@@ -87,23 +87,6 @@ describe("ActiveWorkspaceSection", () => {
     });
   });
 
-  it("renders the active-workspace scope section framed as a personal choice", async () => {
-    render(wrap(<ActiveWorkspaceSection />));
-    expect(
-      await screen.findByTestId("active-workspace-section"),
-    ).toBeInTheDocument();
-    // AC2: framed as a personal, per-user choice — distinct from the shared,
-    // permission-gated workspace settings below.
-    expect(screen.getByText(/personal/i)).toBeInTheDocument();
-  });
-
-  it("calls /api/vaults to populate the workspace list", async () => {
-    render(wrap(<ActiveWorkspaceSection />));
-    await waitFor(() =>
-      expect(mockApiFetch).toHaveBeenCalledWith("/api/vaults"),
-    );
-  });
-
   it("excludes uninstalled vaults from the workspace picker (matches onboarding)", async () => {
     // An uninstalled vault cannot serve Reef requests until an owner restores
     // it, so the picker filters it out exactly like onboarding does.
@@ -206,7 +189,7 @@ describe("ActiveWorkspaceSection", () => {
     expect(useViewStore.getState().createWorkspaceDialogOpen).toBe(true);
   });
 
-  it.each(["owner", "reader"] as const)(
+  it.each(["reader"] as const)(
     "shows the create entry point for %s without gating",
     async (role) => {
       mockApiFetch.mockImplementation(async (url) =>

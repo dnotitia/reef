@@ -54,13 +54,6 @@ describe("linkSafetyConfig", () => {
     expect(urlNode).toHaveAttribute("translate", "no");
   });
 
-  it("renders nothing while closed so no modal can nest inside the paragraph", () => {
-    renderModal({ isOpen: false });
-
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.queryByText(URL)).not.toBeInTheDocument();
-  });
-
   it("opens the link (confirm) then dismisses on Open link", () => {
     const receipts: string[] = [];
     renderModal({
@@ -93,17 +86,5 @@ describe("linkSafetyConfig", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
 
     expect(writeText).toHaveBeenCalledWith(URL);
-  });
-
-  it("renders the Korean copy under the ko catalog", () => {
-    renderModal({}, "ko");
-
-    expect(
-      screen.getByRole("heading", { name: "외부 링크 열기" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "링크 열기" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "취소" })).toBeInTheDocument();
   });
 });

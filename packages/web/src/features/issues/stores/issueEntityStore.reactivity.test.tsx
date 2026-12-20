@@ -73,23 +73,4 @@ describe("issue entity store — granular reactivity", () => {
       expect(renderCounts[id]).toBe(1);
     }
   });
-
-  it("does not re-render any subscriber when a refetch brings identical refs", () => {
-    const seed = ids.map((id) => item(id));
-    upsertIssues("v", seed);
-    render(
-      <div>
-        {ids.map((id) => (
-          <Probe key={id} vault="v" id={id} />
-        ))}
-      </div>,
-    );
-    for (const id of ids) expect(renderCounts[id]).toBe(1);
-
-    // Re-normalizing the SAME object refs (TanStack Query structural sharing on
-    // an unchanged refetch) is a no-op for the subscribers.
-    act(() => upsertIssues("v", seed));
-
-    for (const id of ids) expect(renderCounts[id]).toBe(1);
-  });
 });

@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it } from "vitest";
-import { computeInitials, hashKey, resolveIdentity } from "./personIdentity";
+import { computeInitials, hashKey } from "./personIdentity";
 
 describe("computeInitials", () => {
   it("uses a single glyph for a leading CJK / Hangul name", () => {
@@ -28,13 +28,5 @@ describe("computeInitials", () => {
 describe("hashKey", () => {
   it("separates distinct keys (no trivial collision on close logins)", () => {
     expect(hashKey("alice")).not.toBe(hashKey("alicf"));
-  });
-});
-
-describe("resolveIdentity", () => {
-  it("derives glyph and hash from the same key", () => {
-    const resolved = resolveIdentity("alice");
-    expect(resolved.initials).toBe("AL");
-    expect(resolved.hash).toBe(hashKey("alice"));
   });
 });

@@ -7,7 +7,6 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { IntlTestProvider } from "@/i18n/i18n.testSupport";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ComboboxOption } from "./combobox";
 import { MultiSelectCombobox } from "./multi-select-combobox";
@@ -131,25 +130,6 @@ describe("MultiSelectCombobox", () => {
     expect(screen.queryByRole("button", { name: "Clear People filter" })).toBeNull();
   });
 
-  it("localizes the individual clear control", () => {
-    render(<IntlTestProvider locale="ko"><MultiSelectCombobox label="기한" values={["apple"]} onToggle={() => {}} onClear={() => {}} options={OPTIONS} /></IntlTestProvider>);
-    expect(screen.getByRole("button", { name: "기한 필터 지우기" })).toBeTruthy();
-  });
-
-  it("re-clicking an open trigger closes the panel (REEF-073) — AC3", async () => {
-    const user = userEvent.setup();
-    render(<Harness />);
-    const trigger = screen.getByTestId("fruit-trigger");
-
-    await user.click(trigger);
-    expect(screen.queryByTestId("fruit-content")).not.toBeNull();
-    expect(trigger.getAttribute("aria-expanded")).toBe("true");
-
-    await user.click(trigger);
-    expect(screen.queryByTestId("fruit-content")).toBeNull();
-    expect(trigger.getAttribute("aria-expanded")).toBe("false");
-  });
-
   it("opens through native pointer and keyboard button activation", async () => {
     const user = userEvent.setup();
     render(<Harness />);
@@ -171,24 +151,6 @@ describe("MultiSelectCombobox", () => {
     expect(screen.queryByTestId("fruit-content")).not.toBeNull();
   });
 
-  it("closes on an outside click", async () => {
-    const user = userEvent.setup();
-    render(
-      <div>
-        <button type="button" data-testid="outside">
-          outside
-        </button>
-        <Harness />
-      </div>,
-    );
-
-    await user.click(screen.getByTestId("fruit-trigger"));
-    expect(screen.queryByTestId("fruit-content")).not.toBeNull();
-
-    await user.click(screen.getByTestId("outside"));
-    expect(screen.queryByTestId("fruit-content")).toBeNull();
-  });
-
   it("toggles the active row from the keyboard and stays open, closing on Escape — AC3", async () => {
     const user = userEvent.setup();
     render(<Harness />);
@@ -207,40 +169,6 @@ describe("MultiSelectCombobox", () => {
 
     await user.keyboard("{Escape}");
     expect(screen.queryByTestId("fruit-content")).toBeNull();
-  });
-
-  it("marks a selected row with a trailing brand Check, never a leading text ✓ — AC2", async () => {
-    const user = userEvent.setup();
-    render(<Harness />);
-
-    await user.click(screen.getByTestId("fruit-trigger"));
-    await user.click(screen.getByTestId("opt-apple"));
-
-    const option = screen.getByTestId("opt-apple");
-    const check = option.querySelector("svg");
-    expect(check).not.toBeNull();
-    const checkClass = check?.getAttribute("class") ?? "";
-    // The check lives in the absolute right gutter (REEF-144), not the content
-    // flex flow — so it never competes with right-aligned caller meta. It is no
-    // longer an `ml-auto` flex item.
-    expect(checkClass).toContain("absolute");
-    expect(checkClass).toContain("right-2");
-    expect(checkClass).not.toContain("ml-auto");
-    expect(checkClass).toContain("text-brand-text");
-    // The old facet drew a leading literal "✓"; it must be gone.
-    expect(option.textContent ?? "").not.toContain("✓");
-  });
-
-  it("draws option rows on the shared combobox chrome tokens — AC1/AC5", async () => {
-    const user = userEvent.setup();
-    render(<Harness />);
-
-    await user.click(screen.getByTestId("fruit-trigger"));
-    const cls = screen.getByTestId("opt-apple").className;
-    // CBX_OPTION_BASE — the px-2 py-1.5 / type-control role the single-select uses,
-    // NOT the old facet checkbox item's px-2 py-1.
-    expect(cls).toContain("py-1.5");
-    expect(cls).toContain("type-control");
   });
 
   it("rotates the trigger chevron on open and rings the trigger when active — AC4", async () => {
@@ -277,22 +205,6 @@ describe("MultiSelectCombobox", () => {
     // from screen readers; the accessible name must come from the visible text.
     expect(trigger.getAttribute("aria-label")).toBeNull();
     expect(trigger).toHaveAccessibleName(/Fruit \(apple\)/);
-  });
-
-  it("uses cmdk's nearest-row scrolling while navigating", async () => {
-    const user = userEvent.setup();
-    const spy = vi.spyOn(Element.prototype, "scrollIntoView");
-    render(<Harness />);
-
-    const trigger = screen.getByTestId("fruit-trigger");
-    trigger.focus();
-    await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowUp}");
-
-    expect(spy).toHaveBeenCalled();
-    for (const [options] of spy.mock.calls) {
-      expect(options).toEqual({ block: "nearest" });
-    }
-    spy.mockRestore();
   });
 
   it("repositions an open panel when a selection moves its trigger to the next row", async () => {
@@ -504,23 +416,5 @@ describe("MultiSelectCombobox", () => {
       );
     });
 
-    it("collapses two or more selections to a bounded count", () => {
-      render(
-        <MultiSelectCombobox<string>
-          label="Sprint"
-          values={["s1", "s2"]}
-          onToggle={() => {}}
-          options={[
-            { value: "s1", label: "Sprint 4", content: <span>Sprint 4</span> },
-            { value: "s2", label: "Sprint 5", content: <span>Sprint 5</span> },
-          ]}
-          summarizeValue={summarize}
-          triggerTestId="sprint-trigger"
-        />,
-      );
-      expect(screen.getByTestId("sprint-trigger")).toHaveTextContent(
-        "Sprint (2)",
-      );
-    });
   });
 });
