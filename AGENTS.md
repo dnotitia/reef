@@ -90,8 +90,8 @@ metadata.
 - Wire fields from akb documents, `reef_issues` rows, and GitHub payloads stay
   `snake_case`; TypeScript variables, function names, and React props stay
   camelCase.
-- Error classes extend `ReefError` in `packages/core/src/errors/index.ts`; Route Handlers
-  translate them to PM-facing language and HTTP status.
+- Errors that leave `core` extend `ReefError` in `packages/core/src/errors/index.ts`;
+  Route Handlers translate them to PM-facing language and HTTP status.
 - Wrap async server-side GitHub, akb, and LLM boundaries in OpenTelemetry spans.
   Browser IndexedDB access is not traced.
 

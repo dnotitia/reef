@@ -152,6 +152,15 @@
     {
       "includes": ["packages/web/tests/e2e/**"],
       "plugins": ["./biome-plugins/no-hardcoded-e2e-port.grit"]
+    },
+    {
+      "includes": [
+        "packages/core/src/**",
+        "!packages/core/src/errors/index.ts",
+        "!packages/core/src/adapters/akb/core/responseBody.ts",
+        "!packages/core/src/adapters/akb/planning/sprintRollover.ts"
+      ],
+      "plugins": ["./biome-plugins/extend-reef-error.grit"]
     }
   ]
 }
