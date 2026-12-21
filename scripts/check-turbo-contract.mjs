@@ -315,15 +315,19 @@ export function verifyDockerBuildContract(source) {
     /\bpnpm\s+run\s+build\b/u.test(builder),
     "Docker builder must run the canonical workspace build",
   );
-  assert(/USER 1001/u.test(source), "Docker runner must remain non-root");
-  assert(
-    /FROM\s+[^\n]+\s+AS\s+reef-web\b/u.test(source),
-    "Docker must declare the reef-web runtime target",
-  );
-  assert(
-    /FROM\s+[^\n]+\s+AS\s+reef-event-processor\b/u.test(source),
-    "Docker must declare the private event processor runtime target",
-  );
+  for (const target of ["reef-web", "reef-event-processor"]) {
+    const stage = source.match(
+      new RegExp(
+        `FROM\\s+[^\\n]+\\s+AS\\s+${target}\\b([\\s\\S]*?)(?=\\nFROM\\s|$)`,
+        "u",
+      ),
+    )?.[1];
+    assert(stage != null, `Docker must declare the ${target} runtime target`);
+    assert(
+      /^\s*USER\s+1001\s*$/mu.test(stage),
+      `Docker ${target} runtime stage must run as USER 1001`,
+    );
+  }
   assert(
     /pnpm\s+deploy\s+--filter\s+@reef\/event-processor\s+--prod/u.test(builder),
     "Docker builder must prepare an isolated production event processor runtime",
