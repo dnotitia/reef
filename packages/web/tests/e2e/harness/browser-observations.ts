@@ -15,6 +15,17 @@ export async function waitForPaint(page: Page): Promise<void> {
   );
 }
 
+/**
+ * Collect uncaught page errors. The production build reports a hydration
+ * mismatch only here, as a minified React error such as #418, and logs nothing
+ * to the console.
+ */
+export function collectPageErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  return errors;
+}
+
 /** Measure Chromium's real CLS after fonts and rendered layout have settled. */
 export async function cumulativeLayoutShift(page: Page): Promise<number> {
   return page.evaluate(async () => {

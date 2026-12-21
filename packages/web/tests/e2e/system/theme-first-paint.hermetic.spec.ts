@@ -4,6 +4,7 @@ import {
   openExistingWorkspace,
   writeIndexedDbConfig,
 } from "../harness/fixture";
+import { collectPageErrors } from "../harness/browser-observations";
 
 const test = workspaceTest.extend({ scenario: "demo_board" });
 
@@ -43,8 +44,6 @@ declare global {
 }
 
 const issuesPath = "/workspace/reef-e2e/issues?view=board";
-const hydrationMessage = (value: string) =>
-  /hydrat|did(?:n't| not) match|server rendered HTML/i.test(value);
 
 async function installThemePaintProbe(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -206,15 +205,7 @@ test.describe("theme first paint", () => {
     );
     await installThemePaintProbe(page);
 
-    const hydrationErrors: string[] = [];
-    page.on("console", (message) => {
-      if (message.type() === "error" && hydrationMessage(message.text())) {
-        hydrationErrors.push(message.text());
-      }
-    });
-    page.on("pageerror", (error) => {
-      if (hydrationMessage(error.message)) hydrationErrors.push(error.message);
-    });
+    const pageErrors = collectPageErrors(page);
 
     let allowScripts = false;
     let releaseScriptGate: (() => void) | undefined;
@@ -326,7 +317,7 @@ test.describe("theme first paint", () => {
           beforeControl,
           after,
           afterControl,
-          hydrationErrorCount: hydrationErrors.length,
+          pageErrors,
         },
         null,
         2,
@@ -389,8 +380,9 @@ test.describe("theme first paint", () => {
     ) {
       problems.push("The theme bootstrap script was blocked by CSP.");
     }
-    if (hydrationErrors.length)
-      problems.push("The page reported a hydration mismatch.");
+    for (const error of pageErrors) {
+      problems.push(`The page threw an uncaught error: ${error}`);
+    }
     expect(problems).toEqual([]);
   });
 

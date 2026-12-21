@@ -40,10 +40,6 @@ async function attachFullPageScreenshot(
   name: string,
 ): Promise<void> {
   const path = testInfo.outputPath(name);
-  await page.addStyleTag({
-    content:
-      'script[data-nextjs-dev-overlay="true"], nextjs-portal { display: none !important; }',
-  });
   await page.screenshot({ path, fullPage: true });
   await testInfo.attach(name, { path, contentType: "image/png" });
 }

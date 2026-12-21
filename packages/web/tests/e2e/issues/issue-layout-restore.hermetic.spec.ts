@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { collectPageErrors } from "../harness/browser-observations";
 import {
   openExistingWorkspace,
   releaseAuthProbe,
@@ -196,16 +197,7 @@ test.describe("Hermetic persisted issue layout", () => {
       String(SAVED_HEIGHT),
     );
 
-    const hydrationWarnings: string[] = [];
-    page.on("console", (message) => {
-      if (
-        message.type() === "error" &&
-        /hydration|did not match|server html/i.test(message.text())
-      ) {
-        hydrationWarnings.push(message.text());
-      }
-    });
-    page.on("pageerror", (error) => hydrationWarnings.push(error.message));
+    const pageErrors = collectPageErrors(page);
 
     await page.addInitScript((frameKey) => {
       const frames: LayoutFrame[] = [];
@@ -615,7 +607,7 @@ test.describe("Hermetic persisted issue layout", () => {
     expect(frames.every((frame) => !frame.documentOverflow)).toBe(true);
     expect(frames.every((frame) => !frame.panelOverflow)).toBe(true);
     expect(new Set(frames.map((frame) => frame.darkTheme)).size).toBe(1);
-    expect(hydrationWarnings).toEqual([]);
+    expect(pageErrors).toEqual([]);
 
     await page.setViewportSize({ width: 1024, height: 900 });
     await expect(page.getByTestId("issue-detail-resize-handle")).toHaveCount(0);
@@ -778,6 +770,6 @@ test.describe("Hermetic persisted issue layout", () => {
       expectedWidth: 1440 * 0.94,
       expectedHeight: 320,
     });
-    expect(hydrationWarnings).toEqual([]);
+    expect(pageErrors).toEqual([]);
   });
 });
