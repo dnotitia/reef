@@ -79,7 +79,8 @@ metadata.
   AKB adapter. Route Handlers remain thin: they
   own session/cookie lifecycle (set/clear the mode-specific auth cookie, decode
   only local JWT claims read-only, translate `ReefError` to PM-facing language), never an inline `fetch` or
-  an inline AKB wire schema.
+  an inline AKB wire schema. `pnpm run lint` fails a `fetch` call in a
+  `route.ts` through Biome `noRestrictedGlobals`.
 
 ## TypeScript And Boundaries
 

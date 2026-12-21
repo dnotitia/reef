@@ -15,5 +15,7 @@
   source of truth, and exists only so editing one issue re-renders one cell
   instead of the whole list. Do not add other client entity stores without the
   same justification; Query remains the data-state owner for everything else.
+  `pnpm run lint` fails an `@tanstack/react-store` import outside that file
+  through Biome `noRestrictedImports`.
 - Dexie/IndexedDB is per-user persisted browser state only; storage-specific
   rules live in `packages/web/src/lib/storage/AGENTS.md`.

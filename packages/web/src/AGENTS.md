@@ -8,7 +8,9 @@
 - Log via the shared `logger` from `@/lib/logging/logger`; its pino config
   redacts credential headers (`Authorization`, `X-Reef-LLM`, `Cookie`,
   `Set-Cookie`, `Proxy-Authorization`) and serializes errors to a safe shape, so
-  calling it directly is safe.
+  calling it directly is safe. `pnpm run lint` fails `console.*` in Route
+  Handlers, `server/`, `proxy.ts`, and instrumentation through Biome
+  `noConsole`.
 - Route Handlers should log failures with bounded context such as route, vault,
   issue id, upstream status, and operation name. Do not attach raw `Request`,
   `Response`, headers, cookies, provider response bodies, or token-bearing

@@ -17,6 +17,7 @@
 - AKB adapter diagnostics that should appear in both traces and optional backend
   logs use `observe` from `src/observability/index.ts`. Keep logged/span fields
   credential-safe and operational: status, duration, counts, and bounded labels.
+  `pnpm run lint` fails `console.*` in core source through Biome `noConsole`.
 - Do not import pino, `@/lib/logging/logger`, or Next.js instrumentation in
   `core`; `web` decides whether core measurements are also emitted to stdout.
 - Domain layout is

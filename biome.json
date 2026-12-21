@@ -11,7 +11,8 @@
           "level": "error",
           "options": {
             "paths": {
-              "@/components/fields": "Import field leaves directly by file (e.g. \"@/components/fields/TypePill\"). Do not add or import a barrel index for components/fields (REEF-018)."
+              "@/components/fields": "Import field leaves directly by file (e.g. \"@/components/fields/TypePill\"). Do not add or import a barrel index for components/fields (REEF-018).",
+              "@tanstack/react-store": "Only features/issues/stores/issueEntityStore.ts may use @tanstack/react-store (REEF-098). Keep server data in TanStack Query and UI state in a Zustand store."
             }
           }
         }
@@ -85,5 +86,61 @@
       "!**/packages/web/test-results",
       "!**/packages/web/src/components/ui"
     ]
-  }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "packages/web/src/app/**/route.ts",
+        "packages/web/src/server/**",
+        "packages/web/src/proxy.ts",
+        "packages/web/src/instrumentation*.ts",
+        "packages/core/src/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "error"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/web/src/app/**/route.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "fetch": "Route Handlers must not call fetch inline. Call the @reef/core AKB adapter or a src/server adapter that owns this I/O."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "packages/web/src/features/issues/stores/issueEntityStore.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@/components/fields": "Import field leaves directly by file (e.g. \"@/components/fields/TypePill\"). Do not add or import a barrel index for components/fields (REEF-018)."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }
