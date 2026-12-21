@@ -44,7 +44,7 @@ function inventoryItem(overrides: Record<string, unknown> = {}) {
 function makeReader(responses: Response[]) {
   const calls: Array<{ url: string; init: RequestInit }> = [];
   const fetch = vi.fn(
-    async (input: RequestInfo | URL, init: RequestInit = {}) => {
+    async (input: string | URL | Request, init: RequestInit = {}) => {
       calls.push({ url: String(input), init });
       const response = responses.shift();
       if (!response) throw new Error("unexpected inventory request");

@@ -156,7 +156,7 @@ Run these from the repository root.
 | `pnpm check:turbo-contract` | Prove the discovered Turbo graph, cache inputs/outputs, invalidation, and affected/downstream selection. |
 | `pnpm package-contract:smoke` | Pack every discovered buildable artifact, install it in an isolated consumer, and exercise its public imports and CLI. |
 | `pnpm core-git-consumer:smoke` | Install `@reef/core` from a local Git snapshot and prove subdirectory preparation, frozen-lockfile reuse, and ESM import. |
-| `pnpm architecture:check` | Check dependency cycles, resolution, production/test boundaries, and workspace directions. |
+| `pnpm architecture:check` | Check dependency cycles, resolution, production/test boundaries, workspace directions, the web server-only boundary, and the agent application barrel. |
 | `pnpm lint` | Run the repository Biome check through the canonical Turbo root task. |
 | `pnpm format` | Run `biome format --write .`. |
 | `pnpm typecheck` | Run `tsc --noEmit` in every workspace package after its build dependencies. |

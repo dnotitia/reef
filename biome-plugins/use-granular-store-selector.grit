@@ -1,0 +1,10 @@
+language js
+
+or {
+  `$hook()`,
+  `$hook(($state) => $state)`,
+  `$hook($state => $state)`
+} where {
+  $hook <: r"^use[A-Z]\w*Store$",
+  register_diagnostic(span=$hook, message="Read Zustand stores through a granular selector: pass a selector that returns only the slice this component renders, such as useXStore((state) => state.field).")
+}

@@ -5,7 +5,7 @@
   application use cases, call `@reef/core` for AKB/domain behavior, translate
   errors to PM-facing language, and return the response.
 - No business logic in Route Handlers. All user-initiated mutations go through
-  Route Handlers via `apiFetch`; Next.js Server Actions are not used.
+  Route Handlers via `apiFetch`.
 - Credentials stay in request headers or the httpOnly cookie, never URL query
   strings.
 - The Ask AI chat runs on `POST /api/agents/runs` with `task_id:

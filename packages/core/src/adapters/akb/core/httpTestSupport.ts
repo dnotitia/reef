@@ -22,8 +22,8 @@ export interface FetchResponseSpec {
   status?: number;
   body?: unknown;
   error?: unknown;
-  rawBody?: BodyInit;
-  headers?: HeadersInit;
+  rawBody?: ConstructorParameters<typeof Response>[0];
+  headers?: ConstructorParameters<typeof Headers>[0];
   /** Set true for a body-less response (e.g. 204). */
   empty?: boolean;
 }

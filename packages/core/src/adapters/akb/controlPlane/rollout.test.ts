@@ -71,10 +71,12 @@ function makeRollout(
   return createAkbAppRollout({
     baseUrl: "https://akb.example.test/api/v1///",
     adminToken: "admin-secret",
-    fetch: vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
-      calls.push({ url: String(input), init });
-      return typeof response === "function" ? response() : response;
-    }),
+    fetch: vi.fn(
+      async (input: string | URL | Request, init: RequestInit = {}) => {
+        calls.push({ url: String(input), init });
+        return typeof response === "function" ? response() : response;
+      },
+    ),
   });
 }
 

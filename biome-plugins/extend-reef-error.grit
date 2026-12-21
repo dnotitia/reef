@@ -1,0 +1,6 @@
+language js
+
+JsExtendsClause() as $clause where {
+  $clause <: r"^extends\s+(?:Aggregate|Eval|Range|Reference|Syntax|Type|URI)?Error$",
+  register_diagnostic(span=$clause, message="Core error classes that leave core extend ReefError from src/errors/index.ts so Route Handlers can translate them. If this error never leaves core, add its file to the extend-reef-error override in biome.json.")
+}

@@ -40,7 +40,9 @@ export async function readAkbJsonBody(
 function readWithDeadline(
   reader: ReadableStreamDefaultReader<Uint8Array>,
   signal: AbortSignal,
-): Promise<ReadableStreamReadResult<Uint8Array>> {
+): Promise<
+  Awaited<ReturnType<ReadableStreamDefaultReader<Uint8Array>["read"]>>
+> {
   if (signal.aborted) return Promise.reject(new AkbResponseDeadlineError());
   return new Promise((resolve, reject) => {
     const onAbort = () => reject(new AkbResponseDeadlineError());

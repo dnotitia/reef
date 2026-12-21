@@ -66,6 +66,28 @@ module.exports = {
       from: productionSource,
       to: { path: testOrFixturePath },
     },
+    {
+      name: "web-server-only",
+      comment:
+        "packages/web/src/server is server-only: client code under features/, components/, or providers/ must not reach it, directly or transitively.",
+      severity: "error",
+      from: { path: "^packages/web/src/(?:features|components|providers)/" },
+      to: { path: "^packages/web/src/server/", reachable: true },
+    },
+    {
+      name: "web-agents-barrel",
+      comment:
+        "Import the agent application only through packages/web/src/server/application/agents/index.ts, never its implementation files.",
+      severity: "error",
+      from: {
+        path: "^packages/web/src/",
+        pathNot: "^packages/web/src/server/application/agents/",
+      },
+      to: {
+        path: "^packages/web/src/server/application/agents/",
+        pathNot: "^packages/web/src/server/application/agents/index\\.ts$",
+      },
+    },
     forbiddenWorkspaceDirection("core", []),
     forbiddenWorkspaceDirection("web", ["core"]),
     forbiddenWorkspaceDirection("jira", ["core"]),

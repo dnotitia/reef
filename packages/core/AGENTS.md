@@ -8,6 +8,8 @@
 - `core` owns framework-agnostic schemas, models, the concrete AKB adapter,
   errors, observability, and utilities. Do not import Next.js, React, DOM APIs,
   browser storage, AI SDK runtime code, GitHub SDKs, or LLM provider clients.
+  `pnpm run typecheck` fails a DOM global here because `tsconfig.json` sets
+  `lib` to `ES2022` without `DOM`.
 - Product AKB data-plane and auth/session access originates here. The server-only
   `web` package owns GitHub/LLM provider adapters and agent application code;
   operator and worker packages consume core's public contracts without importing
@@ -35,4 +37,5 @@
 - Integration tests cover AKB adapter behavior with external APIs mocked via
   MSW. Co-locate tests beside their targets.
 - Zod schemas use PascalCase plus `Schema`; error classes use PascalCase plus
-  `Error` and extend `ReefError`; AI tool names are `snake_case`.
+  `Error`, and those that leave core extend `ReefError`; AI tool names are
+  `snake_case`.
