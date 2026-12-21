@@ -158,6 +158,26 @@ function checkChangelogHeadings() {
   }
 }
 
+function checkReleaseTag() {
+  if (process.env.GITHUB_REF_TYPE !== "tag") return;
+  const version = readJson("package.json").version;
+  const tag = process.env.GITHUB_REF_NAME;
+  if (tag !== `v${version}`) {
+    errors.push(
+      `Release tag ${tag} must equal v${version} from the root package.json version.`,
+    );
+  }
+  if (
+    !readText("CHANGELOG.md")
+      .split("\n")
+      .some((line) => line.startsWith(`## v${version} - `))
+  ) {
+    errors.push(
+      `Release tag ${tag} requires a "## v${version} - YYYY-MM-DD" section in CHANGELOG.md.`,
+    );
+  }
+}
+
 function checkMigrationChangelogCoverage(files) {
   if (!existsSync(path.join(root, "CHANGELOG.md"))) return;
   const section = unreleasedSection(readText("CHANGELOG.md"));
@@ -200,6 +220,7 @@ checkVersionSource();
 checkRequiredDocs();
 checkNoAdHocAkbSqlMigrations();
 checkChangelogHeadings();
+checkReleaseTag();
 checkMigrationChangelogCoverage(changedFiles());
 
 if (errors.length > 0) {
