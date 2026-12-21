@@ -207,6 +207,45 @@ describe("CreateWorkspaceForm", () => {
     expect(postVaultCall()).toBeUndefined();
   });
 
+  it("shows the server's create error and lets the user retry", async () => {
+    setupMockApi();
+    const answerRequest = mockApiFetch.getMockImplementation();
+    let createAttempts = 0;
+    mockApiFetch.mockImplementation(async (url, init) => {
+      if (
+        String(url) === "/api/vaults" &&
+        init?.method === "POST" &&
+        createAttempts++ === 0
+      ) {
+        return new Response(
+          JSON.stringify({ error: "Workspace already exists." }),
+          { status: 409 },
+        );
+      }
+      return answerRequest?.(url, init) ?? new Response("{}");
+    });
+    const user = userEvent.setup();
+
+    render(wrap(<CreateWorkspaceForm idPrefix="create-workspace" />));
+    await user.type(
+      screen.getByTestId("create-workspace-vault-name-input"),
+      "reef-new",
+    );
+    await user.click(screen.getByTestId("create-workspace-create-btn"));
+
+    expect(
+      await screen.findByTestId("create-workspace-create-error"),
+    ).toHaveTextContent("Workspace already exists.");
+    expect(screen.getByTestId("create-workspace-create-btn")).toBeEnabled();
+
+    await user.click(screen.getByTestId("create-workspace-create-btn"));
+
+    expect(
+      await screen.findByTestId("create-workspace-approval-step"),
+    ).toBeVisible();
+    expect(screen.queryByTestId("create-workspace-create-error")).toBeNull();
+  });
+
   it("connects required field errors and focuses the first invalid field", async () => {
     setupMockApi();
     const user = userEvent.setup();

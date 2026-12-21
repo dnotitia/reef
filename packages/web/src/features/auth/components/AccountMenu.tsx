@@ -12,13 +12,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { AccountThemeToggle } from "@/features/preferences/components/AccountThemeToggle";
 import { cn } from "@/lib/utils";
-import { useMutation } from "@tanstack/react-query";
 import { ChevronsUpDown, ExternalLink, LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
 import { useCurrentUser } from "../hooks/useCurrentUser";
-import { signOutOfWorkspace } from "../signOut.actions";
-import { navigateToSignOutTarget } from "../signOutNavigation";
+import { useSignOut } from "../hooks/useSignOut";
 import { AccountAvatar, deriveIdentity } from "./SidebarAccountIdentity";
 
 export type AccountMenuPlacement = "sidebar" | "utility";
@@ -46,24 +43,13 @@ export function AccountMenu({
   collapsed = false,
   placement = "utility",
 }: AccountMenuProps) {
-  const router = useRouter();
   const t = useTranslations("auth.account");
   const { data: profile, isLoading } = useCurrentUser();
   const identity = deriveIdentity(profile);
   const releaseVersion = releaseVersionLabel(appVersion);
   const inSidebar = placement === "sidebar";
 
-  const signOut = useMutation({
-    mutationFn: signOutOfWorkspace,
-    onSuccess: (result) => {
-      if (result.redirectUrl) {
-        navigateToSignOutTarget(result.redirectUrl);
-        return;
-      }
-      router.push("/login");
-      router.refresh();
-    },
-  });
+  const signOut = useSignOut();
 
   return (
     <DropdownMenu className={inSidebar ? "w-full" : undefined}>

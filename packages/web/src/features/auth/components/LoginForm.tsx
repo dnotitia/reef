@@ -3,13 +3,11 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { reconcileAkbAccount } from "@/lib/akb/accountReconcile";
-import { apiFetch } from "@/lib/apiClient";
-import { useQueryClient } from "@tanstack/react-query";
+import type { HttpError } from "@/lib/apiClient";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { CURRENT_USER_QUERY_KEY } from "../hooks/useCurrentUser";
+import { useSignIn } from "../hooks/useSignIn";
 
 export interface LoginFormProps {
   /** Where to send the browser after a successful login. */
@@ -18,62 +16,38 @@ export interface LoginFormProps {
 
 export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
   const router = useRouter();
-  const queryClient = useQueryClient();
   const t = useTranslations("auth.form");
+  const signIn = useSignIn();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [navigationPending, startNavigation] = useTransition();
-  const [error, setError] = useState<string | null>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
-  const busy = isSubmitting || navigationPending;
+  const busy = signIn.isPending || navigationPending;
+  // An HttpError carries the backend's message; anything else never got a
+  // usable response.
+  const error = signIn.error
+    ? (signIn.error as Partial<HttpError>).status === undefined
+      ? t("networkError")
+      : signIn.error.message
+    : null;
 
   useEffect(() => {
     if (error && !busy) passwordRef.current?.focus();
   }, [error, busy]);
 
-  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    setError(null);
-    setIsSubmitting(true);
-    try {
-      const res = await apiFetch("/api/auth/akb/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({ username, password }),
-      });
-
-      if (res.ok) {
-        // AKB is the auth boundary — clear the previous account's
-        // workspace-scoped browser state before entering the app, so a
-        // different account does not inherit stale vaults/issues or active
-        // vault. Same-account re-login is a no-op inside reconcile.
-        const body = (await res.json().catch(() => null)) as {
-          user?: { id?: string };
-        } | null;
-        const akbUserId = body?.user?.id;
-        if (akbUserId) {
-          await reconcileAkbAccount(akbUserId);
-        }
-        await queryClient.invalidateQueries({
-          queryKey: CURRENT_USER_QUERY_KEY,
-        });
-        startNavigation(() => {
-          router.push(redirectTo);
-          router.refresh();
-        });
-        return;
-      }
-
-      const detail = (await res.json().catch(() => ({}))) as { error?: string };
-      setError(detail.error ?? t("signInFailed"));
-    } catch {
-      setError(t("networkError"));
-    } finally {
-      setIsSubmitting(false);
-    }
+    signIn.mutate(
+      { username, password },
+      {
+        onSuccess: () =>
+          startNavigation(() => {
+            router.push(redirectTo);
+            router.refresh();
+          }),
+      },
+    );
   }
 
   return (
