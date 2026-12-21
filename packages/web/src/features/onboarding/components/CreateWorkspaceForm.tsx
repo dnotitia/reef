@@ -14,15 +14,14 @@ import {
 } from "@/features/settings/components/MonitoredRepoSelector";
 import { useSetActiveVault } from "@/features/settings/hooks/useActiveVault";
 import { useGithubAppAvailable } from "@/features/settings/hooks/useGithubAppAvailable";
+import { useUpdateProjectConfig } from "@/features/settings/hooks/useProjectConfig";
 import { useRepos } from "@/features/settings/hooks/useRepos";
 import { useFieldNameLabels } from "@/i18n/fieldLabels";
-import { apiFetch, throwHttpError } from "@/lib/apiClient";
 import { withVault } from "@/lib/workspaceHref";
 import {
   AUTHORING_LANGUAGES,
   type AuthoringLanguage,
   CREATE_VAULT_NAME_PATTERN,
-  ConfigSchema,
   DEFAULT_CONFIG,
   PROJECT_PREFIX_PATTERN,
 } from "@reef/core";
@@ -30,14 +29,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { type SyntheticEvent, useState } from "react";
-import { z } from "zod";
+import { type CreatedVault, useCreateVault } from "../hooks/useCreateVault";
 import { WorkspaceSetupApproval } from "./WorkspaceSetupApproval";
-
-const CreateVaultResponseSchema = z.object({
-  vault_id: z.string().min(1),
-  name: z.string().min(1),
-  config: ConfigSchema,
-});
 
 /** Radix Select forbids an empty-string item value, so "unset" needs a sentinel. */
 const NONE_VALUE = "__none__";
@@ -83,8 +76,6 @@ export function CreateWorkspaceForm({
   const t = useTranslations("onboarding");
   const c = useTranslations("common");
   const fieldNames = useFieldNameLabels();
-  const router = useRouter();
-  const queryClient = useQueryClient();
   // Deployment credential gate: repo listing is disabled without a configured
   // GitHub App, so drive the selector from deployment status instead of asking
   // the browser user for a personal access token.
@@ -93,7 +84,7 @@ export function CreateWorkspaceForm({
   const canListRepos = appAvailable;
   const credentialLoading = appLoading;
   const reposQuery = useRepos();
-  const setActiveVault = useSetActiveVault();
+  const createVault = useCreateVault();
 
   const [vaultName, setVaultName] = useState("");
   const [description, setDescription] = useState("");
@@ -104,12 +95,12 @@ export function CreateWorkspaceForm({
     useState<AuthoringLanguage | null>(null);
   const [selectedRepos, setSelectedRepos] = useState<Set<string>>(new Set());
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [createError, setCreateError] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [pendingVault, setPendingVault] = useState<{
-    name: string;
-    config: z.infer<typeof ConfigSchema>;
-  } | null>(null);
+  const [reposError, setReposError] = useState<string | null>(null);
+  const [pendingVault, setPendingVault] = useState<CreatedVault | null>(null);
+  const creating = createVault.isPending;
+  const createError =
+    reposError ??
+    (createVault.error ? createVault.error.message || t("createFailed") : null);
 
   const nameId = `${idPrefix}-vault-name-input`;
   const nameErrorId = `${idPrefix}-vault-name-error`;
@@ -134,9 +125,10 @@ export function CreateWorkspaceForm({
     });
   }
 
-  async function handleCreate(e: SyntheticEvent<HTMLFormElement, SubmitEvent>) {
+  function handleCreate(e: SyntheticEvent<HTMLFormElement, SubmitEvent>) {
     e.preventDefault();
-    setCreateError(null);
+    setReposError(null);
+    createVault.reset();
 
     const trimmedName = vaultName.trim();
     const trimmedDescription = description.trim();
@@ -164,15 +156,14 @@ export function CreateWorkspaceForm({
         reposQuery.data ?? [],
       );
     } catch (err) {
-      setCreateError(
+      setReposError(
         err instanceof Error ? err.message : t("reposResolveError"),
       );
       return;
     }
-    setCreating(true);
 
-    try {
-      const body = {
+    createVault.mutate(
+      {
         name: trimmedName,
         ...(trimmedDescription ? { description: trimmedDescription } : {}),
         project_prefix: trimmedPrefix,
@@ -180,69 +171,18 @@ export function CreateWorkspaceForm({
         // (the route defaults a missing value to null — no forced language).
         ...(authoringLanguage ? { authoring_language: authoringLanguage } : {}),
         monitored_repos: monitoredRepos,
-      };
-      const res = await apiFetch("/api/vaults", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) {
-        await throwHttpError(res, `POST /api/vaults returned ${res.status}`);
-      }
-
-      const created = CreateVaultResponseSchema.parse(await res.json());
-      setPendingVault({ name: created.name, config: created.config });
-      await queryClient.invalidateQueries({ queryKey: ["vaults"] });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : t("createFailed");
-      setCreateError(message);
-    } finally {
-      setCreating(false);
-    }
-  }
-
-  async function finishWorkspaceSetup() {
-    if (!pendingVault) return;
-    const response = await apiFetch("/api/config", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        vault: pendingVault.name,
-        patch: pendingVault.config,
-      }),
-    });
-    if (!response.ok) {
-      await throwHttpError(
-        response,
-        `PATCH /api/config returned ${response.status}`,
-      );
-    }
-    const saved = z
-      .object({ config: ConfigSchema })
-      .parse(await response.json());
-    await setActiveVault.mutateAsync(pendingVault.name);
-    queryClient.setQueryData(["config", pendingVault.name], {
-      config: saved.config,
-    });
-    await queryClient.invalidateQueries({ queryKey: ["vaults"] });
-    router.push(withVault(pendingVault.name, "/issues"));
-    onCreated?.(pendingVault.name);
+      },
+      { onSuccess: setPendingVault },
+    );
   }
 
   if (pendingVault) {
     return (
-      <div
-        className="flex flex-col gap-4"
-        data-testid={`${idPrefix}-approval-step`}
-      >
-        <p className="text-sm text-muted-foreground">
-          {t("installApprovalIntro")}
-        </p>
-        <WorkspaceSetupApproval
-          vault={pendingVault.name}
-          onReady={finishWorkspaceSetup}
-        />
-      </div>
+      <WorkspaceSetupStep
+        idPrefix={idPrefix}
+        vault={pendingVault}
+        onCreated={onCreated}
+      />
     );
   }
 
@@ -422,5 +362,46 @@ export function CreateWorkspaceForm({
         )}
       </div>
     </form>
+  );
+}
+
+interface WorkspaceSetupStepProps {
+  idPrefix: string;
+  vault: CreatedVault;
+  onCreated?: (createdName: string) => void;
+}
+
+function WorkspaceSetupStep({
+  idPrefix,
+  vault,
+  onCreated,
+}: WorkspaceSetupStepProps) {
+  const t = useTranslations("onboarding");
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const setActiveVault = useSetActiveVault();
+  const saveConfig = useUpdateProjectConfig(vault.name);
+
+  async function finishWorkspaceSetup() {
+    await saveConfig.mutateAsync({ patch: vault.config });
+    await setActiveVault.mutateAsync(vault.name);
+    await queryClient.invalidateQueries({ queryKey: ["vaults"] });
+    router.push(withVault(vault.name, "/issues"));
+    onCreated?.(vault.name);
+  }
+
+  return (
+    <div
+      className="flex flex-col gap-4"
+      data-testid={`${idPrefix}-approval-step`}
+    >
+      <p className="text-sm text-muted-foreground">
+        {t("installApprovalIntro")}
+      </p>
+      <WorkspaceSetupApproval
+        vault={vault.name}
+        onReady={finishWorkspaceSetup}
+      />
+    </div>
   );
 }
