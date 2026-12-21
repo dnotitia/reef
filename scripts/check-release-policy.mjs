@@ -81,11 +81,19 @@ function checkVersionSource() {
     errors.push("Root package.json must define the product SemVer version.");
   }
 
-  for (const packagePath of [
-    "packages/web/package.json",
-    "packages/core/package.json",
-  ]) {
+  for (const entry of readdirSync(path.join(root, "packages"), {
+    withFileTypes: true,
+  })) {
+    const packagePath = `packages/${entry.name}/package.json`;
+    if (!entry.isDirectory() || !existsSync(path.join(root, packagePath))) {
+      continue;
+    }
     const pkg = readJson(packagePath);
+    if (pkg.private !== true) {
+      errors.push(
+        `${packagePath} must set "private": true; workspace packages are not published.`,
+      );
+    }
     if (Object.hasOwn(pkg, "version")) {
       errors.push(
         `${packagePath} must not define version; root package.json is the product version source.`,
