@@ -114,7 +114,7 @@ const result = spawnSync(
     "--config",
     "dependency-cruiser.cjs",
     "--output-type",
-    "err",
+    "err-long",
     "--progress",
     "none",
     ...sourceRoots,
