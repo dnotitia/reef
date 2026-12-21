@@ -3,9 +3,14 @@ import {
   createGitHubAdapter,
 } from "@/server/adapters/githubAdapter";
 import { SchemaValidationError } from "@reef/core";
+import { type Tool, asSchema } from "ai";
 import { describe, expect, it, vi } from "vitest";
 import { makeTestAkbAdapter } from "../__test-helpers__/fetchMock";
-import { createIssueAuthoringToolset, createRepoReadToolset } from "./index";
+import {
+  createIssueAuthoringToolset,
+  createRepoReadToolset,
+  createWorkspaceReadToolset,
+} from "./index";
 
 describe("agent toolsets", () => {
   it("builds repoRead as allowlist-scoped unbound or closure-bound to the selected repo", () => {
@@ -162,5 +167,53 @@ describe("agent toolsets", () => {
       "search_documents",
       "search_issues",
     ]);
+  });
+
+  it("keeps every tool input schema strict-JSON-Schema compatible", async () => {
+    const adapter = makeTestAkbAdapter();
+    const githubAdapter = createGitHubAdapter({ token: "test-token" });
+    const repo = { owner: "acme", repo: "platform" };
+    const toolsetsByExport: Record<
+      keyof typeof import("./index"),
+      Array<Record<string, Tool>>
+    > = {
+      createWorkspaceReadToolset: [
+        createWorkspaceReadToolset({
+          adapter,
+          vault: "reef-test",
+          includeAssignees: true,
+          includeDocuments: true,
+        }),
+      ],
+      createRepoReadToolset: [
+        createRepoReadToolset({ githubAdapter, allowedRepos: [repo] }),
+        createRepoReadToolset({ githubAdapter, repoContext: repo }),
+      ],
+      createIssueAuthoringToolset: [
+        createIssueAuthoringToolset({
+          adapter,
+          vault: "reef-test",
+          includeAssignees: true,
+        }),
+      ],
+    };
+
+    const violations = new Set<string>();
+    for (const toolset of Object.values(toolsetsByExport).flat()) {
+      for (const [name, tool] of Object.entries(toolset)) {
+        const schema = await asSchema(tool.inputSchema).jsonSchema;
+        const required = new Set(schema.required ?? []);
+        for (const [property, definition] of Object.entries(
+          schema.properties ?? {},
+        )) {
+          const hasDefault =
+            typeof definition === "object" && "default" in definition;
+          if (!required.has(property) && !hasDefault) {
+            violations.add(`${name}.${property}`);
+          }
+        }
+      }
+    }
+    expect([...violations]).toEqual([]);
   });
 });

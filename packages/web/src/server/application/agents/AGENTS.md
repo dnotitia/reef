@@ -12,7 +12,9 @@
   core schema for the LLM descriptor, runtime validation, and TypeScript types.
 - Tool input schemas must be strict-JSON-Schema compatible: every property is
   required, nullable values use `z.nullable()` instead of `.optional()`, and parse
-  defaults use `.default(value)`.
+  defaults use `.default(value)`. `pnpm run test` fails a top-level input
+  property that is neither required nor defaulted, in any toolset, through
+  `tools/toolsets/index.test.ts`.
 - The current chat tool catalog is read-only. If a mutating chat tool is added,
   set `needsApproval: true` and wire the client approval flow in `web`.
 - Chat streaming assembly uses `ToolLoopAgent` /
