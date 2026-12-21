@@ -1,0 +1,9 @@
+language js
+
+`await $page.$wait($args)` as $await where {
+  $wait <: or {
+    `waitForResponse`,
+    `waitForRequest`
+  },
+  register_diagnostic(span=$await, message="Register the wait before the action that sends the request: assign page.waitForResponse(...) or waitForRequest(...) to a variable, run the action, then await the variable, or await Promise.all([wait, action]).")
+}
