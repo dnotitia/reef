@@ -2754,3 +2754,107 @@ spec:
     false,
   );
 });
+
+const SECRET_ENV_NAME = /(KEY|TOKEN|SECRET|CREDENTIAL|PAT|PASSWORD)$/;
+
+test("tracked Kubernetes base and example overlay follow the deployment contract", () => {
+  const files = spawnSync(
+    "git",
+    ["ls-files", "deploy/k8s/base", "deploy/k8s/overlays/example"],
+    { cwd: new URL("..", import.meta.url), encoding: "utf8" },
+  )
+    .stdout.split("\n")
+    .filter((file) => file.endsWith(".yaml"));
+  assert.ok(files.length > 0, "no tracked Kubernetes manifests found");
+
+  for (const file of files) {
+    const text = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+    for (const document of parseAllDocuments(text)) {
+      const resource = document.toJS();
+      if (resource == null) continue;
+      // deployment.md: the operator creates Secrets; manifests never carry one.
+      assert.notEqual(resource.kind, "Secret", `${file} defines a Secret`);
+      if (file.startsWith("deploy/k8s/base/")) {
+        // deployment.md: the base carries no namespace.
+        assert.equal(
+          resource.metadata?.namespace ?? resource.namespace,
+          undefined,
+          `${file} sets a namespace in the base`,
+        );
+      }
+      // deployment.md: secret values are never inlined in manifests.
+      for (const name of Object.keys(resource.data ?? {})) {
+        assert.doesNotMatch(
+          name,
+          SECRET_ENV_NAME,
+          `${file} inlines secret-like value ${name}`,
+        );
+      }
+      for (const container of resource.spec?.template?.spec?.containers ?? []) {
+        // deployment.md: runtimes deploy by immutable digest.
+        assert.match(
+          container.image,
+          /@sha256:[0-9a-f]{64}$/,
+          `${file} container ${container.name} image is not digest-pinned`,
+        );
+        for (const env of container.env ?? []) {
+          assert.ok(
+            !SECRET_ENV_NAME.test(env.name) || env.value === undefined,
+            `${file} container ${container.name} inlines secret-like env ${env.name}`,
+          );
+        }
+        // deployment.md: managed-platform is not the readiness probe.
+        assert.notEqual(
+          container.readinessProbe?.httpGet?.path,
+          "/api/ai/managed-platform",
+          `${file} container ${container.name} uses managed-platform as readiness`,
+        );
+      }
+    }
+  }
+
+  // deployment.md: the nginx SSE annotations must stay on the base Ingress.
+  const ingress = parseAllDocuments(
+    readFileSync(
+      new URL("../deploy/k8s/base/ingress.yaml", import.meta.url),
+      "utf8",
+    ),
+  )[0].toJS();
+  const annotations = ingress.metadata.annotations ?? {};
+  assert.equal(
+    annotations["nginx.ingress.kubernetes.io/proxy-buffering"],
+    "off",
+    "SSE Ingress must keep proxy-buffering off",
+  );
+  for (const name of ["proxy-read-timeout", "proxy-send-timeout"]) {
+    // nginx defaults to 60 seconds; the SSE contract needs a longer timeout.
+    assert.ok(
+      Number(annotations[`nginx.ingress.kubernetes.io/${name}`]) > 60,
+      `SSE Ingress must keep a long ${name}`,
+    );
+  }
+});
+
+test("tracked env templates keep secret-like values empty", () => {
+  const templates = spawnSync("git", ["ls-files", "*.env.example"], {
+    cwd: new URL("..", import.meta.url),
+    encoding: "utf8",
+  }).stdout.split("\n");
+  const files = templates.filter(Boolean);
+  assert.ok(files.length > 0, "no tracked env templates found");
+  for (const file of files) {
+    const lines = readFileSync(
+      new URL(`../${file}`, import.meta.url),
+      "utf8",
+    ).split("\n");
+    for (const line of lines) {
+      const match = /^\s*([A-Z0-9_]+)=(.*)$/.exec(line);
+      if (match == null || !SECRET_ENV_NAME.test(match[1])) continue;
+      assert.equal(
+        match[2].trim(),
+        "",
+        `${file} commits a value for secret-like ${match[1]}`,
+      );
+    }
+  }
+});
