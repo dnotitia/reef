@@ -125,6 +125,39 @@ function checkNoAdHocAkbSqlMigrations() {
   }
 }
 
+const CHANGELOG_SECTIONS = new Set([
+  "Added",
+  "Changed",
+  "Fixed",
+  "Security",
+  "Migration",
+  "Operational",
+]);
+
+function checkChangelogHeadings() {
+  if (!existsSync(path.join(root, "CHANGELOG.md"))) return;
+  const lines = readText("CHANGELOG.md").split("\n");
+  for (const [index, line] of lines.entries()) {
+    const where = `CHANGELOG.md:${index + 1}`;
+    if (line.startsWith("## ")) {
+      if (
+        line !== "## Unreleased" &&
+        !/^## v\d+\.\d+\.\d+ - \d{4}-\d{2}-\d{2}$/.test(line)
+      ) {
+        errors.push(
+          `${where} release heading must be "## Unreleased" or "## vX.Y.Z - YYYY-MM-DD": ${line}`,
+        );
+      }
+    } else if (line.startsWith("### ")) {
+      if (!CHANGELOG_SECTIONS.has(line.slice(4))) {
+        errors.push(
+          `${where} changelog section must be one of ${[...CHANGELOG_SECTIONS].join(", ")}: ${line}`,
+        );
+      }
+    }
+  }
+}
+
 function checkMigrationChangelogCoverage(files) {
   if (!existsSync(path.join(root, "CHANGELOG.md"))) return;
   const section = unreleasedSection(readText("CHANGELOG.md"));
@@ -166,6 +199,7 @@ function checkMigrationChangelogCoverage(files) {
 checkVersionSource();
 checkRequiredDocs();
 checkNoAdHocAkbSqlMigrations();
+checkChangelogHeadings();
 checkMigrationChangelogCoverage(changedFiles());
 
 if (errors.length > 0) {
