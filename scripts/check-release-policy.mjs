@@ -81,11 +81,19 @@ function checkVersionSource() {
     errors.push("Root package.json must define the product SemVer version.");
   }
 
-  for (const packagePath of [
-    "packages/web/package.json",
-    "packages/core/package.json",
-  ]) {
+  for (const entry of readdirSync(path.join(root, "packages"), {
+    withFileTypes: true,
+  })) {
+    const packagePath = `packages/${entry.name}/package.json`;
+    if (!entry.isDirectory() || !existsSync(path.join(root, packagePath))) {
+      continue;
+    }
     const pkg = readJson(packagePath);
+    if (pkg.private !== true) {
+      errors.push(
+        `${packagePath} must set "private": true; workspace packages are not published.`,
+      );
+    }
     if (Object.hasOwn(pkg, "version")) {
       errors.push(
         `${packagePath} must not define version; root package.json is the product version source.`,
@@ -117,6 +125,59 @@ function checkNoAdHocAkbSqlMigrations() {
   }
 }
 
+const CHANGELOG_SECTIONS = new Set([
+  "Added",
+  "Changed",
+  "Fixed",
+  "Security",
+  "Migration",
+  "Operational",
+]);
+
+function checkChangelogHeadings() {
+  if (!existsSync(path.join(root, "CHANGELOG.md"))) return;
+  const lines = readText("CHANGELOG.md").split("\n");
+  for (const [index, line] of lines.entries()) {
+    const where = `CHANGELOG.md:${index + 1}`;
+    if (line.startsWith("## ")) {
+      if (
+        line !== "## Unreleased" &&
+        !/^## v\d+\.\d+\.\d+ - \d{4}-\d{2}-\d{2}$/.test(line)
+      ) {
+        errors.push(
+          `${where} release heading must be "## Unreleased" or "## vX.Y.Z - YYYY-MM-DD": ${line}`,
+        );
+      }
+    } else if (line.startsWith("### ")) {
+      if (!CHANGELOG_SECTIONS.has(line.slice(4))) {
+        errors.push(
+          `${where} changelog section must be one of ${[...CHANGELOG_SECTIONS].join(", ")}: ${line}`,
+        );
+      }
+    }
+  }
+}
+
+function checkReleaseTag() {
+  if (process.env.GITHUB_REF_TYPE !== "tag") return;
+  const version = readJson("package.json").version;
+  const tag = process.env.GITHUB_REF_NAME;
+  if (tag !== `v${version}`) {
+    errors.push(
+      `Release tag ${tag} must equal v${version} from the root package.json version.`,
+    );
+  }
+  if (
+    !readText("CHANGELOG.md")
+      .split("\n")
+      .some((line) => line.startsWith(`## v${version} - `))
+  ) {
+    errors.push(
+      `Release tag ${tag} requires a "## v${version} - YYYY-MM-DD" section in CHANGELOG.md.`,
+    );
+  }
+}
+
 function checkMigrationChangelogCoverage(files) {
   if (!existsSync(path.join(root, "CHANGELOG.md"))) return;
   const section = unreleasedSection(readText("CHANGELOG.md"));
@@ -126,13 +187,19 @@ function checkMigrationChangelogCoverage(files) {
   }
 
   const changed = (file) => files.has(file);
+  const vaultSkillChanges = [...files].filter(
+    (file) =>
+      file.startsWith("packages/core/src/adapters/akb/vaultSkill/") &&
+      file.endsWith(".ts") &&
+      !file.endsWith(".test.ts"),
+  );
 
   if (
-    changed("packages/core/src/adapters/akb/vaultSkill.ts") &&
+    vaultSkillChanges.length > 0 &&
     !mentions(section, [/vault skill/i, /runbook/i])
   ) {
     errors.push(
-      "vaultSkill.ts changed; CHANGELOG.md Unreleased must mention vault skill/runbook migration impact.",
+      `Vault skill documents changed (${vaultSkillChanges.join(", ")}); CHANGELOG.md Unreleased must mention vault skill/runbook migration impact.`,
     );
   }
 
@@ -158,6 +225,8 @@ function checkMigrationChangelogCoverage(files) {
 checkVersionSource();
 checkRequiredDocs();
 checkNoAdHocAkbSqlMigrations();
+checkChangelogHeadings();
+checkReleaseTag();
 checkMigrationChangelogCoverage(changedFiles());
 
 if (errors.length > 0) {

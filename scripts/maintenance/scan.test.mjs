@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { LARGE_FILE_SUPPRESSIONS } from "./scan.mjs";
 import { validateTestLayout } from "./test-structure.mjs";
 import { discoverWorkspacePackages } from "./workspaces.mjs";
 
@@ -81,4 +82,16 @@ test("rejects root specs and root adapter test support", async () => {
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test("large-file suppressions name files that still exist", async () => {
+  const missing = [];
+  for (const file of LARGE_FILE_SUPPRESSIONS.keys()) {
+    await access(path.join(ROOT, file)).catch(() => missing.push(file));
+  }
+  assert.deepEqual(
+    missing,
+    [],
+    "prune large-file suppressions for missing files",
+  );
 });
