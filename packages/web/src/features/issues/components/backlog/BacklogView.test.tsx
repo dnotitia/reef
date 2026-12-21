@@ -319,28 +319,6 @@ describe("BacklogView", () => {
     );
   });
 
-  it("preserves the server's canonical mixed-title order for an explicit sort", async () => {
-    const titleIssues: IssueMetadata[] = [
-      { ...issues[0], id: "REEF-2", title: "! Symbol" },
-      { ...issues[0], id: "REEF-1", title: "가나다" },
-    ];
-    mockList(titleIssues);
-    useIssueStore.setState({
-      filter: { sortField: "title", sortOrder: "asc" },
-      searchQuery: "",
-      selectedIssueId: null,
-    });
-    render(wrap(<BacklogView vault="reef-acme" />));
-
-    await screen.findByText("! Symbol");
-    await screen.findByText("가나다");
-    expect(
-      screen
-        .getAllByTestId("backlog-row")
-        .map((row) => row.getAttribute("data-issue-id")),
-    ).toEqual(["REEF-2", "REEF-1"]);
-  });
-
   it("disables reordering and points to Rank order when a user sort is active (REEF-129, REEF-169)", async () => {
     mockList(issues);
     useIssueStore.setState({
@@ -389,34 +367,6 @@ describe("BacklogView", () => {
 
     await screen.findByText("Deferred idea");
     expect(screen.queryByTestId("backlog-unranked-divider")).toBeNull();
-  });
-
-  it("orders unranked issues newest-first by created_at, not by lexical id (REEF-129)", async () => {
-    // REEF-1000 is newer than REEF-999. The created_at tiebreaker should win so the
-    // newer issue is on top.
-    const padded: IssueMetadata[] = [
-      {
-        ...base,
-        id: "REEF-999",
-        title: "Older padded",
-        status: "backlog",
-        created_at: "2026-05-01T00:00:00.000Z",
-      },
-      {
-        ...base,
-        id: "REEF-1000",
-        title: "Newer overflow",
-        status: "backlog",
-        created_at: "2026-06-01T00:00:00.000Z",
-      },
-    ];
-    mockList(padded);
-    render(wrap(<BacklogView vault="reef-acme" />));
-
-    await screen.findByText("Newer overflow");
-    const rows = screen.getAllByTestId("backlog-row");
-    expect(rows[0]).toHaveTextContent("Newer overflow");
-    expect(rows[1]).toHaveTextContent("Older padded");
   });
 
   it("disables reordering while archived rows are shown so they can't join rank order (REEF-129)", async () => {

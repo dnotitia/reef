@@ -108,21 +108,6 @@ describe("IssueDateRangeFilter", () => {
     expect(field).toHaveFocus();
   });
 
-  it("uses the shared Select trigger for the date criterion", async () => {
-    const user = userEvent.setup();
-    renderFilter({
-      field: "updated_at",
-      from: "2026-06-01",
-      to: "2026-06-02",
-    });
-
-    await user.click(screen.getByTestId("updated-at-filter-trigger"));
-
-    const field = screen.getByTestId("issue-date-range-field");
-    expect(field).toHaveAttribute("data-slot", "select-trigger");
-    expect(field.tagName).not.toBe("SELECT");
-  });
-
   it("supports keyboard dismissal without closing the outer date editor", async () => {
     const user = userEvent.setup();
     const onChange = renderFilter({

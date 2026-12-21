@@ -19,11 +19,4 @@ describe("Settings › Deployment page (REEF-183)", () => {
     expect(screen.getByTestId("access-badge-managed")).toBeInTheDocument();
     expect(screen.getByText("AI status")).toBeInTheDocument();
   });
-
-  it("does not mount the Active Workspace selector — Deployment is not workspace-scoped (AC2)", () => {
-    render(<DeploymentSettingsPage />);
-    expect(
-      screen.queryByTestId("active-workspace-section"),
-    ).not.toBeInTheDocument();
-  });
 });

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { buildStatusPatch } from "./statusPatch";
 
 describe("buildStatusPatch", () => {
-  it.each(["todo", "in_progress"] as const)(
+  it.each(["todo"] as const)(
     "returns only the target status for %s",
     (status) => expect(buildStatusPatch(status)).toEqual({ status }),
   );

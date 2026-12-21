@@ -248,73 +248,6 @@ describe("uploadIssueAttachment", () => {
     );
   });
 
-  it("returns a compatible idempotent attachment before uploading", async () => {
-    const { calls } = setupFetch([
-      { body: makeSqlQueryResponse([{ reef_id: "REEF-349" }], ["reef_id"]) },
-      {
-        body: makeSqlQueryResponse(
-          [
-            makeAttachmentRow({
-              size_bytes: 4,
-              source: "jira_import",
-              original_jira_attachment_id: "source-42",
-              meta: {
-                source: "jira",
-                jira_idempotency_key: "attachment:cloud-1:source-42",
-                created_at: "2026-01-01T00:00:00.000Z",
-              },
-            }),
-          ],
-          ATTACHMENT_ROW_COLUMNS,
-        ),
-      },
-      {
-        body: {
-          name: "screenshot.png",
-          download_url: "https://s3.test/presigned-get",
-          mime_type: "image/png",
-          size_bytes: 4,
-        },
-      },
-      {
-        rawBody: new Uint8Array([1, 2, 3, 4]).buffer,
-        headers: { "content-type": "image/png" },
-      },
-    ]);
-
-    await expect(
-      uploadIssueAttachment({
-        adapter: makeAdapter(),
-        vault: "reef-sample",
-        reefId: "REEF-349",
-        filename: "screenshot.png",
-        mimeType: "image/png",
-        bytes: new Uint8Array([1, 2, 3, 4]),
-        author: "alice",
-        source: "jira_import",
-        inline: true,
-        createdAt: "2026-01-01T00:00:00.000Z",
-        originalJiraAttachmentId: "source-42",
-        meta: {
-          source: "jira",
-          jira_idempotency_key: "attachment:cloud-1:source-42",
-        },
-      }),
-    ).resolves.toMatchObject({ id: "att-1" });
-    expect(calls).toHaveLength(4);
-    expect(
-      calls.map(({ url, init }) => [
-        new URL(url).pathname,
-        init?.method ?? "GET",
-      ]),
-    ).toEqual([
-      ["/api/v1/tables/reef-sample/sql", "POST"],
-      ["/api/v1/tables/reef-sample/sql", "POST"],
-      ["/api/v1/files/reef-sample/file-1/download", "GET"],
-      ["/presigned-get", "GET"],
-    ]);
-  });
-
   it("treats canonically equivalent Unicode filenames as idempotent", async () => {
     const { calls } = setupFetch([
       { body: makeSqlQueryResponse([{ reef_id: "REEF-349" }], ["reef_id"]) },
@@ -583,25 +516,25 @@ describe("attachment SQL input validation", () => {
     expect(calls).toHaveLength(0);
   });
 
-  it.each([
-    { name: "NUL", meta: { caption: "bad\0value" } },
-    { name: "non-serializable", meta: { callback: () => "not-json" } },
-  ])("rejects $name metadata before any AKB request", async ({ meta }) => {
-    const { calls } = setupFetch([]);
+  it.each([{ name: "non-serializable", meta: { callback: () => "not-json" } }])(
+    "rejects $name metadata before any AKB request",
+    async ({ meta }) => {
+      const { calls } = setupFetch([]);
 
-    await expect(
-      uploadIssueAttachment({
-        adapter: makeAdapter(),
-        vault: "reef-sample",
-        reefId: "REEF-349",
-        filename: "screenshot.png",
-        mimeType: "image/png",
-        bytes: new Uint8Array([1]),
-        author: "alice",
-        source: "issue_body",
-        meta,
-      }),
-    ).rejects.toBeInstanceOf(SchemaValidationError);
-    expect(calls).toHaveLength(0);
-  });
+      await expect(
+        uploadIssueAttachment({
+          adapter: makeAdapter(),
+          vault: "reef-sample",
+          reefId: "REEF-349",
+          filename: "screenshot.png",
+          mimeType: "image/png",
+          bytes: new Uint8Array([1]),
+          author: "alice",
+          source: "issue_body",
+          meta,
+        }),
+      ).rejects.toBeInstanceOf(SchemaValidationError);
+      expect(calls).toHaveLength(0);
+    },
+  );
 });

@@ -6,9 +6,10 @@ import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   clearAllIssueFilters,
-  clearPersistedIssueFilter,
+  getActiveVault,
   getConfigValue,
   getPersistedIssueFilter,
+  setActiveVault,
   setConfigValue,
   setPersistedIssueFilter,
 } from "./config";
@@ -47,27 +48,6 @@ describe("persisted issue filter (config helpers)", () => {
     });
   });
 
-  it.each(["created_at", "start_date", "due_date"] as const)(
-    "round-trips a %s date range through the persisted slot",
-    async (field) => {
-      await setPersistedIssueFilter("reef-acme", {
-        dateRange: {
-          field,
-          from: "2026-06-01",
-          to: "2026-06-02",
-        },
-      });
-
-      expect(await getPersistedIssueFilter("reef-acme")).toEqual({
-        dateRange: {
-          field,
-          from: "2026-06-01",
-          to: "2026-06-02",
-        },
-      });
-    },
-  );
-
   it("uses the canonical `filter:{vault}` key, wrapped in a version envelope", async () => {
     await setPersistedIssueFilter("reef-acme", { status: ["todo"] });
     const raw = await getConfigValue("filter:reef-acme");
@@ -78,23 +58,8 @@ describe("persisted issue filter (config helpers)", () => {
     });
   });
 
-  it("scopes filters per vault — distinct vaults are independent", async () => {
-    await setPersistedIssueFilter("reef-acme", { status: ["todo"] });
-    await setPersistedIssueFilter("reef-zen", { priority: ["low"] });
-    expect(await getPersistedIssueFilter("reef-acme")).toEqual({
-      status: ["todo"],
-    });
-    expect(await getPersistedIssueFilter("reef-zen")).toEqual({
-      priority: ["low"],
-    });
-  });
-
   it("returns {} when nothing is stored", async () => {
     expect(await getPersistedIssueFilter("reef-acme")).toEqual({});
-  });
-
-  it("returns {} for an empty vault", async () => {
-    expect(await getPersistedIssueFilter("")).toEqual({});
   });
 
   it("returns {} on corrupt JSON", async () => {
@@ -152,12 +117,6 @@ describe("persisted issue filter (config helpers)", () => {
     });
   });
 
-  it("clears a single vault's slot", async () => {
-    await setPersistedIssueFilter("reef-acme", { status: ["todo"] });
-    await clearPersistedIssueFilter("reef-acme");
-    expect(await getPersistedIssueFilter("reef-acme")).toEqual({});
-  });
-
   it("clearAllIssueFilters deletes every filter:* key but leaves other config", async () => {
     await setPersistedIssueFilter("reef-acme", { status: ["todo"] });
     await setPersistedIssueFilter("reef-zen", { priority: ["low"] });
@@ -176,5 +135,51 @@ describe("persisted issue filter (config helpers)", () => {
     await expect(
       setPersistedIssueFilter("", { status: ["todo"] }),
     ).rejects.toBeInstanceOf(TypeError);
+  });
+});
+
+describe("config setters — vault + key-value bag", () => {
+  beforeEach(async () => {
+    await db.config.clear();
+  });
+
+  afterEach(async () => {
+    await db.config.clear();
+  });
+
+  describe("setActiveVault / getActiveVault", () => {
+    it("round-trips a valid vault name and reads it back", async () => {
+      await setActiveVault("reef-acme");
+      expect(await getActiveVault()).toBe("reef-acme");
+    });
+
+    it("accepts the empty string sentinel (clears the active vault)", async () => {
+      await setActiveVault("reef-acme");
+      await setActiveVault("");
+      expect(await getActiveVault()).toBe("");
+    });
+
+    it("returns empty string when no vault has been set", async () => {
+      expect(await getActiveVault()).toBe("");
+    });
+
+    it("throws TypeError on a malformed vault name", async () => {
+      await expect(setActiveVault("Bad Vault")).rejects.toBeInstanceOf(
+        TypeError,
+      );
+      await expect(setActiveVault("Bad/Vault")).rejects.toBeInstanceOf(
+        TypeError,
+      );
+    });
+  });
+
+  describe("setConfigValue / getConfigValue (key-value bag)", () => {
+    it("replaces the value on subsequent writes (single row per key)", async () => {
+      await setConfigValue("custom_key", "v1");
+      await setConfigValue("custom_key", "v2");
+      expect(await getConfigValue("custom_key")).toBe("v2");
+      const rows = await db.config.where("key").equals("custom_key").toArray();
+      expect(rows).toHaveLength(1);
+    });
   });
 });

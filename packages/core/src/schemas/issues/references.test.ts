@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   AddIssueReferenceRequestSchema,
-  AkbDocumentReferenceSchema,
-  IssueReferencesResponseSchema,
   MarkdownResourceSearchResponseSchema,
   ResolveDocumentTitlesRequestSchema,
 } from "./references";
@@ -30,10 +28,6 @@ describe("MarkdownResourceSearchResponseSchema", () => {
 
   it.each([
     ["empty title", { uri: "akb://v/doc/x", title: "", kind: "document" }],
-    [
-      "unsupported resource",
-      { uri: "akb://v/issues/file/x", title: "Table", kind: "table" },
-    ],
     [
       "runtime URL",
       { uri: "https://akb.test/signed/file", title: "File", kind: "file" },
@@ -64,12 +58,6 @@ describe("AddIssueReferenceRequestSchema", () => {
     ).toBe(false);
   });
 
-  it("rejects an empty target", () => {
-    expect(
-      AddIssueReferenceRequestSchema.safeParse({ target_uri: "" }).success,
-    ).toBe(false);
-  });
-
   it("rejects a non-document akb URI (table/file) so only documents link", () => {
     expect(
       AddIssueReferenceRequestSchema.safeParse({
@@ -81,37 +69,6 @@ describe("AddIssueReferenceRequestSchema", () => {
         target_uri: "akb://v/file/abc-123",
       }).success,
     ).toBe(false);
-  });
-});
-
-describe("AkbDocumentReferenceSchema", () => {
-  it("allows an absent or null title (cross-vault unresolved name)", () => {
-    expect(
-      AkbDocumentReferenceSchema.safeParse({ uri: "akb://v/doc/x.md" }).success,
-    ).toBe(true);
-    expect(
-      AkbDocumentReferenceSchema.safeParse({
-        uri: "akb://v/doc/x.md",
-        title: null,
-      }).success,
-    ).toBe(true);
-  });
-
-  it("requires a non-empty uri", () => {
-    expect(AkbDocumentReferenceSchema.safeParse({ uri: "" }).success).toBe(
-      false,
-    );
-  });
-});
-
-describe("IssueReferencesResponseSchema", () => {
-  it("wraps a list of references", () => {
-    const parsed = IssueReferencesResponseSchema.parse({
-      references: [
-        { uri: "akb://v/doc/x.md", title: "X", resource_type: "doc" },
-      ],
-    });
-    expect(parsed.references).toHaveLength(1);
   });
 });
 

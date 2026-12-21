@@ -12,47 +12,6 @@ vi.mock("@/features/settings/hooks/useActiveVault", () => ({
 import { EmptyWorkspaceNotice } from "./EmptyWorkspaceNotice";
 
 describe("EmptyWorkspaceNotice", () => {
-  // The done-check for REEF-259: the five no-vault surfaces share one notice, so
-  // the canonical copy, the brand Onboarding link, and the testid the callers gate
-  // on all live here in one place.
-  it("renders the single canonical copy under the shared testid", () => {
-    render(
-      <IntlTestProvider>
-        <EmptyWorkspaceNotice />
-      </IntlTestProvider>,
-    );
-
-    const notice = screen.getByTestId("empty-workspace-notice");
-    expect(notice).toBeInTheDocument();
-    expect(notice).toHaveClass(
-      "flex",
-      "flex-1",
-      "items-center",
-      "justify-center",
-      "px-6",
-      "py-12",
-    );
-    expect(notice.tagName).toBe("DIV");
-    expect(notice).not.toHaveAttribute("role", "region");
-    expect(notice).not.toHaveClass("rounded-lg", "border-dashed");
-    expect(screen.getByText(/Choose a workspace/i)).toBeInTheDocument();
-    expect(screen.getByText(/to get started\./i)).toBeInTheDocument();
-  });
-
-  it("links to Onboarding as a brand-styled client link", () => {
-    render(
-      <IntlTestProvider>
-        <EmptyWorkspaceNotice />
-      </IntlTestProvider>,
-    );
-
-    const link = screen.getByRole("link", { name: "Onboarding" });
-    expect(link).toHaveAttribute("href", "/onboarding");
-    expect(link.className).toContain("text-brand-text");
-  });
-
-  // REEF-293 AC1: the same notice renders in Korean under the ko catalog, with
-  // the embedded Onboarding link preserved (t.rich) and reordered to the front.
   it("renders the Korean copy and a translated Onboarding link under ko", () => {
     render(
       <IntlTestProvider locale="ko">

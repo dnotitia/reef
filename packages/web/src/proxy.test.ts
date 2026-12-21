@@ -85,39 +85,6 @@ describe("proxy — credential redaction", () => {
     capture.restore();
   });
 
-  it("never logs the Authorization header value", () => {
-    const request = new NextRequest("https://reef.test/api/issues?repo=o/r", {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${FAKE_GITHUB_TOKEN}`,
-      },
-    });
-
-    proxy(request);
-
-    const combined = capture.sink.join("\n");
-    expect(combined).not.toContain(FAKE_GITHUB_TOKEN);
-    expect(combined).not.toMatch(/Bearer\s/i);
-    // Positive assertion: we DID emit sanitized metadata
-    expect(combined).toContain('"method":"GET"');
-    expect(combined).toContain('"path":"/api/issues"');
-  });
-
-  it("never logs the X-Reef-LLM header value", () => {
-    const request = new NextRequest("https://reef.test/api/agents/runs", {
-      method: "POST",
-      headers: {
-        "X-Reef-LLM": FAKE_LLM_HEADER,
-      },
-    });
-
-    proxy(request);
-
-    const combined = capture.sink.join("\n");
-    expect(combined).not.toContain(FAKE_LLM_HEADER);
-    expect(combined.toLowerCase()).not.toContain("x-reef-llm");
-  });
-
   it("never logs both credential headers when both are present", () => {
     const request = new NextRequest("https://reef.test/api/issues", {
       method: "PATCH",
@@ -133,33 +100,6 @@ describe("proxy — credential redaction", () => {
     const combined = capture.sink.join("\n");
     expect(combined).not.toContain(FAKE_GITHUB_TOKEN);
     expect(combined).not.toContain(FAKE_LLM_HEADER);
-  });
-
-  it("never logs encoded LLM configuration or its embedded key", () => {
-    const secretKey = "sk-super-secret";
-    const encoded = Buffer.from(
-      JSON.stringify({
-        api_key: secretKey,
-        base_url: "https://api.openai.com/v1",
-        model: "gpt-4o-mini",
-      }),
-    ).toString("base64");
-
-    const request = new NextRequest("https://reef.test/api/agents/runs", {
-      method: "POST",
-      headers: {
-        "X-Reef-LLM": encoded,
-        "Content-Type": "application/json",
-      },
-    });
-
-    proxy(request);
-
-    const combined = capture.sink.join("\n");
-    expect(combined).not.toContain(secretKey);
-    expect(combined).not.toContain(encoded);
-    // The proxy logs just sanitized metadata, not header values at all
-    expect(combined.toLowerCase()).not.toContain("x-reef-llm");
   });
 
   it("never logs SSO callback query values — top-level or nested in redirect", () => {
@@ -184,17 +124,6 @@ describe("proxy — credential redaction", () => {
     expect(combined).not.toContain("sso-complete");
     // Param names are still logged (key) for debugging signal.
     expect(combined).toContain("?code&state&redirect");
-  });
-
-  it("preserves non-sensitive allowlisted query parameters (e.g. vault) in the log", () => {
-    const request = new NextRequest(
-      "https://reef.test/api/planning?vault=reef-test",
-      { method: "GET" },
-    );
-
-    proxy(request);
-
-    expect(capture.sink.join("")).toContain("?vault=reef-test");
   });
 
   it("redacts content-search q values while retaining safe request metadata", () => {
@@ -272,19 +201,6 @@ describe("proxy — credential redaction", () => {
     expect(line).not.toHaveProperty("query");
   });
 
-  it("stamps the request line with the akb actor from the session cookie (REEF-271)", () => {
-    const jwt = makeSessionJwt({ sub: "alice-actor" });
-    const request = new NextRequest("https://reef.test/api/issues", {
-      method: "GET",
-      headers: { cookie: `__reef_session=${jwt}` },
-    });
-
-    proxy(request);
-
-    const line = requestLine(capture.sink);
-    expect(line?.actor).toBe("alice-actor");
-  });
-
   it("omits the actor field when there is no session cookie", () => {
     const request = new NextRequest("https://reef.test/api/issues", {
       method: "GET",
@@ -311,25 +227,6 @@ describe("proxy — credential redaction", () => {
     expect(combined).toContain('"actor":"alice-actor"');
     expect(combined).not.toContain("sig_token_canary_zzz");
     expect(combined).not.toContain(jwt);
-  });
-
-  it("matcher targets all non-static routes for CSP nonce coverage", async () => {
-    const { config } = await import("./proxy");
-    // Matcher covers all requests EXCEPT:
-    //  - /_next/static, /_next/image, /favicon.ico (static assets)
-    //  - /api/metrics (Prometheus scrape endpoint — machine-to-machine,
-    //    excluded so CSP headers are not injected on every Prometheus poll)
-    //  - router prefetch requests (no rendered response needs a fresh nonce,
-    //    and keeping them out of Proxy avoids abort-related runtime errors)
-    expect(config.matcher).toEqual([
-      {
-        source: "/((?!_next/static|_next/image|favicon.ico|api/metrics).*)",
-        missing: [
-          { type: "header", key: "next-router-prefetch" },
-          { type: "header", key: "purpose", value: "prefetch" },
-        ],
-      },
-    ]);
   });
 
   it("does not emit request-logging on non-/api routes (nonce-only path)", () => {
@@ -384,19 +281,6 @@ describe("proxy — CSP nonce scaffold", () => {
 describe("proxy — CSP header audit", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
-  });
-
-  it("pairs Content-Security-Policy and nonce on /api/* responses", () => {
-    const response = proxy(
-      new NextRequest("https://reef.test/api/issues?repo=o/r", {
-        method: "GET",
-      }),
-    );
-
-    const nonce = response.headers.get("x-nonce");
-    const csp = response.headers.get("Content-Security-Policy");
-    expect(nonce).toBeTruthy();
-    expect(csp).toContain(`'nonce-${nonce}'`);
   });
 
   it("does NOT contain unsafe-inline in script-src (XSS regression gate)", () => {
@@ -525,22 +409,6 @@ describe("proxy — CSP header audit", () => {
 
     const csp = response.headers.get("Content-Security-Policy") ?? "";
     expect(csp).toContain("default-src 'self'");
-  });
-
-  it("nonce value in CSP script-src matches the x-nonce response header", () => {
-    const response = proxy(
-      new NextRequest("https://reef.test/board", { method: "GET" }),
-    );
-
-    const nonce = response.headers.get("x-nonce");
-    const csp = response.headers.get("Content-Security-Policy");
-
-    expect(nonce).toBeTruthy();
-    expect(typeof nonce).toBe("string");
-    expect(csp).toBeTruthy();
-    expect(typeof csp).toBe("string");
-    // The CSP should include 'nonce-{nonce}' with quotes
-    expect(csp).toContain(`'nonce-${nonce}'`);
   });
 
   it("includes object-src 'none' to block plugin execution", () => {

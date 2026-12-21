@@ -7,7 +7,6 @@ import {
   type LanguageModel,
   type LanguageModelMiddleware,
   generateText as aiGenerateText,
-  streamText as aiStreamText,
   wrapLanguageModel,
 } from "ai";
 
@@ -29,28 +28,11 @@ export interface LlmAdapter {
   model(): LanguageModel;
 
   /**
-   * Thin wrapper over AI SDK `streamText`.
-   *
-   * IMPORTANT: `streamText` returns a `StreamTextResult` synchronously (NOT a
-   * Promise). Do NOT await the result. The span lifecycle is managed via
-   * `onEnd`/`onError`/`onAbort` callbacks because the stream is still open when the
-   * synchronous call returns.
-   *
-   * NOTE: Any `model` field supplied in `options` is **overridden** by the
-   * adapter's own `model()` call. Credentials are scoped to this adapter
-   * instance. Callers should omit `model` from options or use
-   * `adapter.model()` explicitly when calling AI SDK functions directly (as
-   * `route.ts` does for the streaming path to avoid double-wrapping the span
-   * lifecycle).
-   */
-  streamText: typeof aiStreamText;
-
-  /**
    * Thin async wrapper over AI SDK `generateText`.
    * Wraps the call in an OTEL span with proper try/catch/finally hygiene.
    *
    * NOTE: Any `model` field supplied in `options` is **overridden** by the
-   * adapter's own `model()` call. See `streamText` note above.
+   * adapter's own `model()` call.
    */
   generateText: typeof aiGenerateText;
 }
@@ -93,90 +75,6 @@ export function createLlmAdapter(params: CreateLlmAdapterParams): LlmAdapter {
       model: openai.chat(modelId),
       middleware: requestIdentityMiddleware,
     });
-  }
-
-  function streamText(
-    ...args: Parameters<typeof aiStreamText>
-  ): ReturnType<typeof aiStreamText> {
-    const [options] = args;
-    const span = tracer.startSpan("reef.streamText", {
-      attributes: { "llm.model": modelId },
-    });
-    let spanEnded = false;
-    const endSpan = ({
-      code,
-      message,
-      usage,
-      finishReason,
-    }: {
-      code: SpanStatusCode;
-      message?: string;
-      usage?: { inputTokens?: number; outputTokens?: number };
-      finishReason?: string;
-    }) => {
-      if (spanEnded) return;
-      spanEnded = true;
-      if (usage || finishReason) {
-        observe(
-          span,
-          {
-            "llm.model": modelId,
-            "llm.usage.prompt_tokens": usage?.inputTokens,
-            "llm.usage.completion_tokens": usage?.outputTokens,
-            "llm.finish_reason": finishReason ?? "unknown",
-          },
-          "llm.streamText",
-        );
-      }
-      span.setStatus({ code, ...(message ? { message } : {}) });
-      span.end();
-    };
-    try {
-      const result = aiStreamText({
-        ...options,
-        model: model(),
-        maxRetries,
-        telemetry: {
-          ...options.telemetry,
-          isEnabled: true,
-          functionId: options.telemetry?.functionId ?? "reef.streamText",
-          recordInputs: false,
-          recordOutputs: false,
-        },
-        onEnd: (endResult) => {
-          endSpan({
-            code: SpanStatusCode.OK,
-            usage: endResult.usage,
-            finishReason: endResult.finishReason,
-          });
-          options.onEnd?.(endResult);
-        },
-        onError: ({ error }) => {
-          endSpan({
-            code: SpanStatusCode.ERROR,
-            message: error instanceof Error ? error.message : String(error),
-          });
-          options.onError?.({ error });
-        },
-        onAbort: (abortResult) => {
-          endSpan({
-            code: SpanStatusCode.ERROR,
-            message: "LLM stream aborted",
-          });
-          options.onAbort?.(abortResult);
-        },
-      });
-      return result;
-    } catch (err) {
-      const detail = extractErrorDetail(err);
-      const error = err instanceof Error ? err : new Error(detail);
-      span.recordException(error);
-      endSpan({
-        code: SpanStatusCode.ERROR,
-        message: detail,
-      });
-      throw new LlmError({ message: detail });
-    }
   }
 
   async function generateText(
@@ -230,7 +128,6 @@ export function createLlmAdapter(params: CreateLlmAdapterParams): LlmAdapter {
   return {
     maxRetries,
     model,
-    streamText: streamText as typeof aiStreamText,
     generateText: generateText as typeof aiGenerateText,
   };
 }

@@ -3,7 +3,7 @@
 import type { IssueMetadata } from "../../schemas/issues/metadata";
 import { PivotResultSchema, type ReportFilters } from "../../schemas/reports";
 import { describe, expect, it } from "vitest";
-import { PIVOT_FIELD_KEYS, computePivot, pivotCell, pivotTotal } from "./pivot";
+import { computePivot, pivotCell, pivotTotal } from "./pivot";
 
 function makeIssue(overrides: Partial<IssueMetadata>): IssueMetadata {
   return {
@@ -31,17 +31,6 @@ function expectConsistentTotals(result: ReturnType<typeof computePivot>): void {
 }
 
 describe("computePivot", () => {
-  it("offers the six categorical issue fields", () => {
-    expect(PIVOT_FIELD_KEYS).toEqual([
-      "status",
-      "type",
-      "priority",
-      "severity",
-      "assignee",
-      "label",
-    ]);
-  });
-
   it("computes a count crosstab with canonical fixed-axis order", () => {
     const issues = [
       makeIssue({ id: "R1", issue_type: "story", status: "todo" }),

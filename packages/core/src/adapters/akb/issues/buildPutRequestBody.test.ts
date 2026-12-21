@@ -28,26 +28,4 @@ describe("buildPutRequestBody", () => {
       buildPutRequestBody("reef-acme", ISSUE, "body", RELATIONS).status,
     ).toBe("active");
   });
-
-  it("always sets the akb document type to task", () => {
-    expect(
-      buildPutRequestBody("reef-acme", ISSUE, "body", RELATIONS).type,
-    ).toBe("task");
-  });
-
-  it("stores under the issues collection with the human title as summary", () => {
-    const out = buildPutRequestBody("reef-acme", ISSUE, "body", RELATIONS);
-    expect(out.collection).toBe("issues");
-    expect(out.summary).toBe("Fix the login flow");
-  });
-
-  it("passes resolved relationships and labels through", () => {
-    const out = buildPutRequestBody("reef-acme", ISSUE, "body", RELATIONS);
-    expect(out.tags).toEqual(["bug", "frontend"]);
-    expect(out.depends_on).toEqual(["akb://reef-acme/doc/other.md"]);
-    expect(out.related_to).toEqual([
-      "akb://reef-acme/doc/third.md",
-      "akb://reef-acme/doc/fourth.md",
-    ]);
-  });
 });

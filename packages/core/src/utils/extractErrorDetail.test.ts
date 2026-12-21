@@ -7,11 +7,6 @@ describe("extractErrorDetail", () => {
     expect(extractErrorDetail(undefined)).toBe("Unknown error");
   });
 
-  it("formats a plain Error", () => {
-    const detail = extractErrorDetail(new Error("boom"));
-    expect(detail).toMatch(/err=Error: boom/);
-  });
-
   it("flattens AI SDK RetryError + nested APICallError", () => {
     const apiCallError = Object.assign(new Error("Provider returned error"), {
       statusCode: 401,

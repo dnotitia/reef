@@ -60,25 +60,4 @@ describe("useIssueAutosaveMachine — conflict handling (REEF-227)", () => {
     // The conflict signal bumps so the open form discards its rejected edit.
     expect(result.current.conflictCount).toBe(1);
   });
-
-  it("keeps a non-conflict failure (500) retryable", async () => {
-    const mutateIssue = vi.fn().mockRejectedValue(httpError(500));
-    const { result } = renderHook(() =>
-      useIssueAutosaveMachine({
-        issueId: "REEF-001",
-        vault: "reef-acme",
-        mutateIssue,
-        feedbackLabels,
-      }),
-    );
-
-    await act(async () => {
-      result.current.commit({ title: "edit" });
-    });
-
-    await waitFor(() => expect(result.current.saveStatus).toBe("error"));
-    expect(mockNotifyRetryableError).toHaveBeenCalledTimes(1);
-    expect(mockNotifyConflict).not.toHaveBeenCalled();
-    expect(result.current.conflictCount).toBe(0);
-  });
 });

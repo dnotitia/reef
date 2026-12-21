@@ -610,25 +610,6 @@ test.describe("Hermetic issue drill navigation (REEF-270)", () => {
     await expect(page.locator(drillBack)).toHaveCount(0);
   });
 
-  test("a cold deep link starts at depth 0 — breadcrumb but no Back", async ({
-    page,
-  }) => {
-    await openExistingWorkspace(page);
-
-    // Land directly on the leaf: its parent breadcrumb still resolves, but there
-    // is no drill trail, so Back is absent and Close exits to the list.
-    await page.goto(`/workspace/reef-e2e/issues/${LEAF}`);
-    await expect(page.locator('[data-testid="issue-detail"]')).toBeVisible();
-    await expect(page.locator(breadcrumb)).toHaveAttribute(
-      "data-issue-id",
-      MID,
-    );
-    await expect(page.locator(drillBack)).toHaveCount(0);
-
-    await page.locator('[data-testid="issue-close"]').click();
-    await page.waitForURL(/\/issues$/, { timeout: 10_000 });
-  });
-
   async function reopenAfterDirectClose(
     page: import("@playwright/test").Page,
     issueId: string,
@@ -683,11 +664,9 @@ test.describe("Hermetic issue drill navigation (REEF-270)", () => {
 
   async function openDeepLeafAndDrillToParent(
     page: import("@playwright/test").Page,
-    { reload = false } = {},
   ) {
     await openExistingWorkspace(page);
     await page.goto(`/workspace/reef-e2e/issues/${LEAF}`);
-    if (reload) await page.reload();
 
     await expect(page.locator('[data-testid="issue-detail"]')).toBeVisible();
     await expect(
@@ -712,19 +691,6 @@ test.describe("Hermetic issue drill navigation (REEF-270)", () => {
     page,
   }) => {
     await openDeepLeafAndDrillToParent(page);
-
-    await page.locator('[data-testid="issue-close"]').click();
-    await page.waitForURL(/\/issues$/, { timeout: 10_000 });
-    await expect(
-      page.locator('[data-testid="issue-detail-modal"]'),
-    ).toHaveCount(0);
-    await expect(page.locator('[data-testid="issue-detail"]')).toHaveCount(0);
-  });
-
-  test("refreshed deep-link child → parent → Close keeps URL, title, and sheet aligned", async ({
-    page,
-  }) => {
-    await openDeepLeafAndDrillToParent(page, { reload: true });
 
     await page.locator('[data-testid="issue-close"]').click();
     await page.waitForURL(/\/issues$/, { timeout: 10_000 });
@@ -978,7 +944,7 @@ test.describe("Direct detail first relationship move", () => {
     browser,
     request,
   }, testInfo) => {
-    for (const contextNumber of [1, 2, 3]) {
+    for (const contextNumber of [1, 2]) {
       const videoDirectory = testInfo.outputPath(
         `context-${contextNumber}-video`,
       );

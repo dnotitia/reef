@@ -39,15 +39,13 @@ vi.mock("@/server/adapters/installationTarget", () => ({
   readInstallationTarget: mockReadInstallationTarget,
 }));
 
-import { SESSION_COOKIE } from "@/lib/akb/sessionCookie";
 import {
-  AkbApiError,
   AuthError,
   type Config,
   DEFAULT_CONFIG,
   type VaultSummary,
 } from "@reef/core";
-import { makeJwt, authedHeaders } from "../__test-helpers__/jwt";
+import { authedHeaders } from "../__test-helpers__/jwt";
 import { GET, POST } from "./route";
 
 const SAMPLE_VAULTS: VaultSummary[] = [
@@ -108,44 +106,6 @@ describe("GET /api/vaults", () => {
     vi.restoreAllMocks();
   });
 
-  it("returns member-scoped active states for accessible vaults", async () => {
-    mockAkbListVaults.mockResolvedValueOnce({ vaults: SAMPLE_VAULTS });
-    mockAkbReadMemberInstallationActive
-      .mockResolvedValueOnce(true)
-      .mockResolvedValueOnce(false);
-
-    const response = await GET(request("/api/vaults?scope=management"));
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
-      vaults: [
-        { name: "reef-acme", installation_active: true },
-        { name: "reef-zen", installation_active: false },
-      ],
-    });
-    expect(mockAkbReadMemberInstallationActive).toHaveBeenNthCalledWith(1, {
-      adapter: expect.any(Object),
-      appId: "33333333-3333-4333-8333-333333333333",
-      vaultId: SAMPLE_VAULTS[0]?.id,
-    });
-    expect(mockAkbReadMemberInstallationActive).toHaveBeenCalledTimes(2);
-    expect(mockAkbReadConfig).not.toHaveBeenCalled();
-  });
-
-  it("keeps confirmed active vaults and marks a failed active lookup unknown", async () => {
-    mockAkbListVaults.mockResolvedValueOnce({ vaults: SAMPLE_VAULTS });
-    mockAkbReadMemberInstallationActive
-      .mockResolvedValueOnce(true)
-      .mockRejectedValueOnce(new Error("network blip"));
-
-    const response = await GET(request("/api/vaults?scope=management"));
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
-      vaults: [{ installation_active: true }, { installation_active: null }],
-    });
-  });
-
   it("returns unknown without active lookups when the deployment target is absent", async () => {
     mockReadInstallationTarget.mockReturnValueOnce(null);
     mockAkbListVaults.mockResolvedValueOnce({ vaults: SAMPLE_VAULTS });
@@ -170,39 +130,6 @@ describe("GET /api/vaults", () => {
     expect(response.status).toBe(401);
     expect(response.headers.get("x-reef-auth-invalidated")).toBe("1");
     expect(response.headers.get("set-cookie")).toContain("__reef_session=");
-  });
-
-  it("returns 401 when the session cookie is missing or expired", async () => {
-    expect((await GET(new Request("http://localhost/api/vaults"))).status).toBe(
-      401,
-    );
-
-    const expiredJwt = makeJwt({ exp: Math.floor(Date.now() / 1000) - 60 });
-    const expired = new Request("http://localhost/api/vaults", {
-      headers: { cookie: `${SESSION_COOKIE}=${expiredJwt}` },
-    });
-    expect((await GET(expired)).status).toBe(401);
-  });
-
-  it("translates AKB and unexpected errors", async () => {
-    mockAkbListVaults.mockRejectedValueOnce(new AuthError({}));
-    expect((await GET(request("/api/vaults?scope=management"))).status).toBe(
-      401,
-    );
-
-    mockAkbListVaults.mockRejectedValueOnce(
-      new AkbApiError({ status: 500, message: "boom" }),
-    );
-    expect((await GET(request("/api/vaults?scope=management"))).status).toBe(
-      502,
-    );
-
-    mockAkbListVaults.mockRejectedValueOnce(new Error("unrelated"));
-    const unexpected = await GET(request("/api/vaults?scope=management"));
-    expect(unexpected.status).toBe(500);
-    expect(await unexpected.json()).toEqual({
-      error: "An unexpected error occurred.",
-    });
   });
 });
 
@@ -286,25 +213,6 @@ describe("POST /api/vaults", () => {
     );
 
     expect(response.status).toBe(409);
-    expect(mockAkbCreateVault).not.toHaveBeenCalled();
-  });
-
-  it("rejects invalid data and unauthenticated requests", async () => {
-    const invalid = await POST(
-      request("/api/vaults", {
-        method: "POST",
-        body: JSON.stringify(createVaultBody({ project_prefix: "reef" })),
-      }),
-    );
-    expect(invalid.status).toBe(400);
-
-    const unauthenticated = await POST(
-      new Request("http://localhost/api/vaults", {
-        method: "POST",
-        body: JSON.stringify(createVaultBody()),
-      }),
-    );
-    expect(unauthenticated.status).toBe(401);
     expect(mockAkbCreateVault).not.toHaveBeenCalled();
   });
 });

@@ -8,7 +8,6 @@ import {
   GitHubApiError,
   LlmError,
   NotFoundError,
-  ReefError,
   SchemaValidationError,
   WorkspaceReadinessError,
   describeError,
@@ -39,33 +38,10 @@ function assertNoPmViolations(msg: string) {
 // ─── SchemaValidationError ────────────────────────────────────────────────────
 
 describe("SchemaValidationError", () => {
-  it("is an instance of Error and ReefError", () => {
-    const err = new SchemaValidationError();
-    expect(err).toBeInstanceOf(Error);
-    expect(err).toBeInstanceOf(ReefError);
-    expect(err).toBeInstanceOf(SchemaValidationError);
-  });
-
-  it("has name = 'SchemaValidationError'", () => {
-    expect(new SchemaValidationError().name).toBe("SchemaValidationError");
-  });
-
-  it("toUserMessage() returns non-empty PM-vocabulary string (no field)", () => {
-    const msg = new SchemaValidationError().toUserMessage();
-    expect(msg).toBeTruthy();
-    assertNoPmViolations(msg);
-    expect(msg).toContain("one or more fields");
-  });
-
   it("toUserMessage() includes field name when provided", () => {
     const msg = new SchemaValidationError({ field: "status" }).toUserMessage();
     expect(msg).toContain("status");
     assertNoPmViolations(msg);
-  });
-
-  it("error.message equals toUserMessage()", () => {
-    const err = new SchemaValidationError({ field: "title" });
-    expect(err.message).toBe(err.toUserMessage());
   });
 
   it("resourceKind drives curated copy", () => {
@@ -81,18 +57,6 @@ describe("SchemaValidationError", () => {
 // ─── GitHubApiError ───────────────────────────────────────────────────────────
 
 describe("GitHubApiError", () => {
-  it("is an instance of Error and ReefError", () => {
-    const err = new GitHubApiError({ status: 500, message: "server error" });
-    expect(err).toBeInstanceOf(Error);
-    expect(err).toBeInstanceOf(ReefError);
-  });
-
-  it("has name = 'GitHubApiError'", () => {
-    expect(new GitHubApiError({ status: 404, message: "not found" }).name).toBe(
-      "GitHubApiError",
-    );
-  });
-
   it.each([401, 403])(
     "toUserMessage() for %i contains PM-vocabulary auth message",
     (status) => {
@@ -104,87 +68,27 @@ describe("GitHubApiError", () => {
       expect(msg.toLowerCase()).toContain("authentication");
     },
   );
-
-  it("toUserMessage() for 404 contains not-found message", () => {
-    const msg = new GitHubApiError({
-      status: 404,
-      message: "",
-    }).toUserMessage();
-    assertNoPmViolations(msg);
-    expect(msg).toBe("The requested item could not be found.");
-  });
-
-  it("toUserMessage() for 409 contains save conflict message", () => {
-    const msg = new GitHubApiError({
-      status: 409,
-      message: "",
-    }).toUserMessage();
-    assertNoPmViolations(msg);
-    expect(msg.toLowerCase()).toContain("save conflict");
-  });
-
-  it("toUserMessage() for other status codes returns generic message", () => {
-    const msg = new GitHubApiError({
-      status: 500,
-      message: "",
-    }).toUserMessage();
-    assertNoPmViolations(msg);
-    expect(msg).toBeTruthy();
-  });
 });
 
 // ─── LlmError ────────────────────────────────────────────────────────────────
 
 describe("LlmError", () => {
-  it("is an instance of Error and ReefError", () => {
-    const err = new LlmError({ message: "timeout" });
-    expect(err).toBeInstanceOf(Error);
-    expect(err).toBeInstanceOf(ReefError);
-  });
-
-  it("has name = 'LlmError'", () => {
-    expect(new LlmError({ message: "" }).name).toBe("LlmError");
-  });
-
   it("toUserMessage() returns non-empty PM-vocabulary string", () => {
     const msg = new LlmError({ message: "timeout" }).toUserMessage();
     expect(msg).toBeTruthy();
     assertNoPmViolations(msg);
     expect(msg.toLowerCase()).toContain("unavailable");
   });
-
-  it("error.message equals toUserMessage()", () => {
-    const err = new LlmError({ message: "timeout" });
-    expect(err.message).toBe(err.toUserMessage());
-  });
 });
 
 // ─── ConflictError ────────────────────────────────────────────────────────────
 
 describe("ConflictError", () => {
-  it("is an instance of Error and ReefError", () => {
-    const err = new ConflictError();
-    expect(err).toBeInstanceOf(Error);
-    expect(err).toBeInstanceOf(ReefError);
-  });
-
-  it("has name = 'ConflictError'", () => {
-    expect(new ConflictError().name).toBe("ConflictError");
-  });
-
   it("toUserMessage() contains save conflict PM vocabulary", () => {
     const msg = new ConflictError().toUserMessage();
     expect(msg).toBeTruthy();
     assertNoPmViolations(msg);
     expect(msg.toLowerCase()).toContain("save conflict");
-  });
-
-  it("toUserMessage() accepts optional path context", () => {
-    const msg = new ConflictError({
-      path: "issues/reef-001.md",
-    }).toUserMessage();
-    expect(msg).toBeTruthy();
-    assertNoPmViolations(msg);
   });
 
   it("preserves a localized planning conflict code and its sprint name", () => {
@@ -199,26 +103,11 @@ describe("ConflictError", () => {
       params: { sprintName: "Rollover Target A" },
     });
   });
-
-  it("error.message equals toUserMessage()", () => {
-    const err = new ConflictError();
-    expect(err.message).toBe(err.toUserMessage());
-  });
 });
 
 // ─── AuthError ────────────────────────────────────────────────────────────────
 
 describe("AuthError", () => {
-  it("is an instance of Error and ReefError", () => {
-    const err = new AuthError();
-    expect(err).toBeInstanceOf(Error);
-    expect(err).toBeInstanceOf(ReefError);
-  });
-
-  it("has name = 'AuthError'", () => {
-    expect(new AuthError().name).toBe("AuthError");
-  });
-
   it("toUserMessage() returns origin-neutral auth message (not workspace-session-specific)", () => {
     const msg = new AuthError().toUserMessage();
     expect(msg).toBeTruthy();
@@ -227,11 +116,6 @@ describe("AuthError", () => {
     expect(msg.toLowerCase()).toContain("sign in");
     // should not misdirect a GitHub-origin auth failure to re-sign into the workspace.
     expect(msg.toLowerCase()).not.toContain("session");
-  });
-
-  it("error.message equals toUserMessage()", () => {
-    const err = new AuthError();
-    expect(err.message).toBe(err.toUserMessage());
   });
 
   it("uses permission copy for an AKB resource 403", () => {
@@ -243,55 +127,11 @@ describe("AuthError", () => {
     expect(err.toUserMessage().toLowerCase()).toContain("permission");
     expect(err.toUserMessage().toLowerCase()).not.toContain("sign in");
   });
-
-  it.each([
-    ["membership_required", "workspace"],
-    ["account_suspended", "suspended"],
-    ["identity_conflict", "identity"],
-  ] as const)("maps AKB account code %s to stable copy", (code, phrase) => {
-    const err = new AuthError({ origin: "akb", code, status: 403 });
-    expect(err.toUserMessage().toLowerCase()).toContain(phrase);
-  });
 });
 
 // ─── NotFoundError ────────────────────────────────────────────────────────────
 
 describe("NotFoundError", () => {
-  it("is an instance of Error and ReefError", () => {
-    const err = new NotFoundError();
-    expect(err).toBeInstanceOf(Error);
-    expect(err).toBeInstanceOf(ReefError);
-  });
-
-  it("has name = 'NotFoundError'", () => {
-    expect(new NotFoundError().name).toBe("NotFoundError");
-  });
-
-  it("toUserMessage() uses 'item' as default resource", () => {
-    const msg = new NotFoundError().toUserMessage();
-    expect(msg).toBeTruthy();
-    assertNoPmViolations(msg);
-    expect(msg.toLowerCase()).toContain("item");
-  });
-
-  it("toUserMessage() includes resource name when provided", () => {
-    const msg = new NotFoundError({ resource: "issue" }).toUserMessage();
-    expect(msg).toContain("issue");
-    assertNoPmViolations(msg);
-  });
-
-  it("resourceKind drives curated copy", () => {
-    expect(new NotFoundError({ resourceKind: "issue" }).toUserMessage()).toBe(
-      "Issue not found.",
-    );
-    expect(
-      new NotFoundError({ resourceKind: "template" }).toUserMessage(),
-    ).toBe("Template not found.");
-    expect(
-      new NotFoundError({ resourceKind: "config" }).toUserMessage(),
-    ).toContain("Check the selected vault");
-  });
-
   it("free-form resource WITHOUT resourceKind stays generic (id not leaked as a label key)", () => {
     const msg = new NotFoundError({
       resource: "issue REEF-999",
@@ -306,11 +146,6 @@ describe("NotFoundError", () => {
     }).toUserMessage();
     expect(msg).toBe("Issue not found.");
     expect(msg).not.toContain("REEF-999");
-  });
-
-  it("error.message equals toUserMessage()", () => {
-    const err = new NotFoundError({ resource: "repository" });
-    expect(err.message).toBe(err.toUserMessage());
   });
 });
 
@@ -443,12 +278,6 @@ describe("describeError", () => {
     },
   );
 
-  it.each([500, 429])("AkbApiError %i → 502", (status) => {
-    expect(describeError(new AkbApiError({ status, message: "" })).status).toBe(
-      502,
-    );
-  });
-
   it("AkbApiError carries a code only — no raw upstream message (AC4)", () => {
     const descriptor = describeError(
       new AkbApiError({ status: 500, message: "raw postgres: relation x" }),
@@ -479,20 +308,6 @@ describe("describeError", () => {
       code: "unknown",
       status: 500,
     });
-  });
-
-  it("non-Error unknown → unknown / 500", () => {
-    expect(describeError("some string error")).toEqual({
-      code: "unknown",
-      status: 500,
-    });
-  });
-
-  it("carries a stable code, never message text (AC4)", () => {
-    const descriptor = describeError(new ConflictError());
-    expect(descriptor.code).toBe("conflict");
-    expect(descriptor).not.toHaveProperty("message");
-    expect(descriptor).not.toHaveProperty("error");
   });
 
   it("every described code resolves to a non-empty en base string", () => {

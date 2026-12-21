@@ -68,22 +68,4 @@ describe("ChatMarkdown", () => {
       expect(link).toHaveTextContent("REEF-77");
     });
   });
-
-  it("renders no in-app issue link when no ids are known", async () => {
-    // Reference an id that no other test in this file marks known: Streamdown
-    // keeps a module-level processor cache, so the `isKnown` closure from an
-    // earlier render can be reused — an id that is unknown in every closure
-    // stays plain text regardless of test order.
-    const { container } = render(
-      <ChatMarkdown vault="reef-e2e" knownIssueIds={new Set()}>
-        See REEF-9.
-      </ChatMarkdown>,
-    );
-
-    // Wait for the prose to render, then assert there is no in-app link.
-    await screen.findByText(/REEF-9/);
-    expect(container.querySelectorAll('a[href^="/workspace/"]')).toHaveLength(
-      0,
-    );
-  });
 });

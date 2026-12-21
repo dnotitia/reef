@@ -28,7 +28,6 @@ vi.mock("./akb/accountDenialClient", () => ({
 
 import {
   apiClient,
-  apiFetch,
   abortAuthScopedRequests,
   classifyAuthResponse,
 } from "./apiClient";
@@ -63,45 +62,6 @@ describe("apiClient.fetch — browser request headers", () => {
     await db.config.clear();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
-  });
-
-  it("does not attach Authorization from browser state", async () => {
-    await apiClient.fetch("/api/issues?repo=owner/repo");
-
-    expect(mockFetch).toHaveBeenCalledOnce();
-    const [, init] = (mockFetch as Mock).mock.calls[0] as [
-      RequestInfo | URL,
-      RequestInit,
-    ];
-    const headers = new Headers(init.headers);
-    expect(headers.get("Authorization")).toBeNull();
-  });
-
-  it("preserves existing headers without adding Authorization", async () => {
-    await apiClient.fetch("/api/issues?repo=owner/repo", {
-      headers: { "Content-Type": "application/json" },
-    });
-
-    const [, init] = (mockFetch as Mock).mock.calls[0] as [
-      RequestInfo | URL,
-      RequestInit,
-    ];
-    const headers = new Headers(init.headers);
-    expect(headers.get("Authorization")).toBeNull();
-    expect(headers.get("Content-Type")).toBe("application/json");
-  });
-
-  it("exposes `apiFetch` as a bound alias of `apiClient.fetch`", async () => {
-    // Destructure to assert `this`-binding is preserved even when detached.
-    const detached = apiFetch;
-    await detached("/api/issues");
-
-    expect(mockFetch).toHaveBeenCalledOnce();
-    const [, init] = (mockFetch as Mock).mock.calls[0] as [
-      RequestInfo | URL,
-      RequestInit,
-    ];
-    expect(new Headers(init.headers).get("Authorization")).toBeNull();
   });
 
   it("clears authenticated browser data when the server passively expires auth", async () => {
@@ -146,15 +106,6 @@ describe("apiClient.fetch — browser request headers", () => {
     expect(clearAuthenticatedBrowserState).not.toHaveBeenCalled();
     expect(wipeAkbScopedBrowserState).not.toHaveBeenCalled();
     expect(recordAkbAccountDenial).not.toHaveBeenCalled();
-  });
-
-  it("keeps browser state for a retryable auth dependency outage", async () => {
-    mockFetch.mockResolvedValueOnce(mockResponse(503));
-
-    await apiClient.fetch("/api/auth/akb/me");
-
-    expect(clearAuthenticatedBrowserState).not.toHaveBeenCalled();
-    expect(wipeAkbScopedBrowserState).not.toHaveBeenCalled();
   });
 
   it("does not sign out on a first-visit plain 401", async () => {
@@ -252,21 +203,6 @@ describe("apiClient.fetch — deployment-managed LLM", () => {
     await db.config.clear();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
-  });
-
-  it("does not attach X-Reef-LLM even when older LLM values are stored", async () => {
-    await setConfigValue("llm_base_url", "https://api.openai.com/v1");
-    await setConfigValue("llm_model", "gpt-4o");
-
-    await apiClient.fetch("/api/agents/runs");
-
-    const [, init] = (mockFetch as Mock).mock.calls[0] as [
-      RequestInfo | URL,
-      RequestInit,
-    ];
-    const headers = new Headers(init.headers);
-    expect(headers.get("X-Reef-LLM")).toBeNull();
-    expect(headers.get("Authorization")).toBeNull();
   });
 
   it("preserves caller headers while omitting deployment-managed secret headers", async () => {

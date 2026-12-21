@@ -42,30 +42,6 @@ describe("useActiveVault", () => {
     paramsRef.current = {};
   });
 
-  it("reads the active vault from Dexie via getActiveVault", async () => {
-    mockGetActiveVault.mockResolvedValue("reef-acme");
-    const queryClient = createTestQueryClient();
-
-    const { result } = renderHook(() => useActiveVault(), {
-      wrapper: createQueryWrapper(queryClient),
-    });
-
-    await waitFor(() => expect(result.current.vault).toBe("reef-acme"));
-    expect(mockGetActiveVault).toHaveBeenCalledOnce();
-  });
-
-  it('returns vault="" when Dexie has no value', async () => {
-    mockGetActiveVault.mockResolvedValue("");
-    const queryClient = createTestQueryClient();
-
-    const { result } = renderHook(() => useActiveVault(), {
-      wrapper: createQueryWrapper(queryClient),
-    });
-
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.vault).toBe("");
-  });
-
   it("isLoading stays true while query is pending (covers persist-restoration window)", () => {
     mockGetActiveVault.mockReturnValue(new Promise(() => {})); // does not resolves
     const queryClient = createTestQueryClient();

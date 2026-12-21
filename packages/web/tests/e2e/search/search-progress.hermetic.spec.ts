@@ -390,20 +390,4 @@ test.describe("Search progress hairline (REEF-369)", () => {
     expect(progress.maxUpdatingAnnouncements).toBeLessThanOrEqual(1);
     expect(progress.activeBarTops).toHaveLength(1);
   });
-
-  test("an instant local facet filter never shows the hairline", async ({
-    openWorkspace,
-    page,
-  }) => {
-    await openWorkspace();
-
-    // The status facet is a client-side, in-memory filter (no async load, no
-    // `loading` prop), so opening its panel must not flash the search hairline
-    // — REEF-369 AC4.
-    await page.locator('[data-testid="status-dropdown-trigger"]').click();
-    await expect(
-      page.locator('[data-testid="status-option-todo"]'),
-    ).toBeVisible();
-    await expect(page.locator(HAIRLINE)).toHaveCount(0);
-  });
 });

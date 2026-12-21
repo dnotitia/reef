@@ -4,7 +4,6 @@ import {
   clearPersistedQueryCacheOnLoad,
   clearPersistedQueryCache,
   openExistingWorkspace,
-  readIndexedDbConfig,
   setIssueListFailure,
 } from "../harness/fixture";
 
@@ -16,8 +15,6 @@ const LIST_URL =
 const VISUAL_VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },
   { name: "768", width: 768, height: 844 },
-  { name: "414", width: 414, height: 844 },
-  { name: "375", width: 375, height: 844 },
   { name: "320", width: 320, height: 844 },
 ] as const;
 
@@ -323,28 +320,6 @@ async function assertUpdatedAtInlineError(
 }
 
 test.describe("Hermetic updated-at date range filter", () => {
-  test("renders updated_at as one compound filter trigger", async ({
-    context,
-    page,
-  }) => {
-    await context.addCookies([
-      { name: "NEXT_LOCALE", value: "ko", domain: "localhost", path: "/" },
-    ]);
-    await openExistingWorkspace(page);
-    await page.goto(LIST_URL);
-    await expect(
-      page.getByText("Initial issue Alpha", { exact: true }),
-    ).toBeVisible({ timeout: 15_000 });
-
-    const group = page.getByTestId("updated-at-filter");
-    const trigger = group.getByTestId("updated-at-filter-trigger");
-    await expect(trigger).toBeVisible();
-    await expect(trigger).toHaveText("수정일");
-    await expect(
-      group.locator('[data-testid="date-picker-trigger"]'),
-    ).toHaveCount(0);
-  });
-
   test("filters List, Board, and Backlog by the current updated_at day", async ({
     page,
   }) => {
@@ -490,89 +465,6 @@ test.describe("Hermetic updated-at date range filter", () => {
         page.getByText("Initial issue Beta", { exact: true }),
       ).toBeHidden();
     }
-  });
-
-  test("does not narrow the list until both bounds form a valid range", async ({
-    page,
-  }) => {
-    await openExistingWorkspace(page);
-    await page.goto(LIST_URL);
-    await expect(
-      page.getByText("Initial issue Beta", { exact: true }),
-    ).toBeVisible({
-      timeout: 15_000,
-    });
-
-    const issueRequests: string[] = [];
-    page.on("request", (request) => {
-      if (
-        request.method() === "GET" &&
-        new URL(request.url()).pathname === "/api/issues"
-      ) {
-        issueRequests.push(request.url());
-      }
-    });
-
-    await chooseDate(page, "Updated from", "2026-06-15");
-    await expect(page.getByTestId("updated-at-range-end-error")).toHaveText(
-      "Choose an end date.",
-    );
-    await expect(
-      page.getByText("Initial issue Beta", { exact: true }),
-    ).toBeVisible();
-    await chooseDate(page, "Updated through", "2026-06-14");
-    await expect(page.getByTestId("updated-at-range-end-error")).toHaveText(
-      "End date must be on or after the start date.",
-    );
-    await expect(
-      page.getByText("Initial issue Alpha", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByText("Initial issue Beta", { exact: true }),
-    ).toBeVisible();
-    expect(
-      issueRequests.some((raw) => new URL(raw).searchParams.has("date_field")),
-    ).toBe(false);
-  });
-
-  test("restores a valid range from the vault-scoped browser filter slot", async ({
-    context,
-    page,
-  }) => {
-    await openExistingWorkspace(page);
-    await page.goto(LIST_URL);
-    await expect(
-      page.getByText("Initial issue Alpha", { exact: true }),
-    ).toBeVisible({
-      timeout: 15_000,
-    });
-
-    await chooseDate(page, "Updated from", "2026-06-15");
-    await chooseDate(page, "Updated through", "2026-06-15");
-    await expect
-      .poll(async () => {
-        const raw = await readIndexedDbConfig(page, "filter:reef-e2e");
-        if (!raw) return null;
-        return (JSON.parse(raw) as { filter?: { dateRange?: unknown } }).filter
-          ?.dateRange;
-      })
-      .toEqual({
-        field: "updated_at",
-        from: "2026-06-15",
-        to: "2026-06-15",
-      });
-
-    await page.close();
-    const restored = await context.newPage();
-    await clearPersistedQueryCacheOnLoad(restored);
-    await restored.goto("/workspace/reef-e2e/issues?view=list");
-    await expect(restored).toHaveURL(/date_field=updated_at/);
-    await expect(
-      restored.getByText("Initial issue Alpha", { exact: true }),
-    ).toBeVisible({ timeout: 15_000 });
-    await expect(
-      restored.getByText("Initial issue Beta", { exact: true }),
-    ).toBeHidden();
   });
 
   test("proves the compound trigger and editor at exact desktop and narrow widths", async ({

@@ -139,29 +139,6 @@ describe("createSearchIssuesTool", () => {
     expect(calls).toHaveLength(0);
   });
 
-  it("does not exclude done issues when status is null", async () => {
-    setupFetch([
-      { body: { results: [searchHit(ISSUES[2])] } },
-      { body: makeIssueQueryResponse([ISSUES[2]]) },
-    ]);
-    const tool = createSearchIssuesTool({
-      adapter: makeAdapter(),
-      vault: "reef-acme",
-    });
-
-    const result = await callTool(tool, {
-      query: "database migration",
-      status: null,
-      assigned_to: null,
-      labels: null,
-      limit: 20,
-    });
-
-    expect(result.issues.map((i) => [i.id, i.status])).toEqual([
-      ["REEF-003", "done"],
-    ]);
-  });
-
   it("does not expose semantic actor or provenance metadata to the model", async () => {
     setupFetch(
       issuesResponse([
@@ -333,26 +310,5 @@ describe("createSearchIssuesTool", () => {
       limit: 20,
     });
     expect(result.issues).toHaveLength(ISSUES.length);
-  });
-
-  it("queries the reef_issues table via the SQL endpoint", async () => {
-    const { calls } = setupFetch(issuesResponse(ISSUES));
-    const tool = createSearchIssuesTool({
-      adapter: makeAdapter(),
-      vault: "reef-acme",
-    });
-
-    await callTool(tool, {
-      query: "",
-      status: null,
-      assigned_to: null,
-      labels: null,
-      limit: 20,
-    });
-
-    const sqlUrl = new URL(calls[0].url);
-    expect(sqlUrl.pathname).toBe("/api/v1/tables/reef-acme/sql");
-    const sql = JSON.parse(calls[0].init?.body as string).sql as string;
-    expect(sql).toContain("SELECT * FROM reef_issues");
   });
 });

@@ -3,26 +3,6 @@ import { describe, expect, it } from "vitest";
 import { SettingsGroup } from "./SettingsGroup";
 
 describe("SettingsGroup", () => {
-  it("renders the title, description, and children", () => {
-    render(
-      <SettingsGroup title="Workspace" description="Shared with the team.">
-        <p>child</p>
-      </SettingsGroup>,
-    );
-    expect(screen.getByText("Workspace")).toBeInTheDocument();
-    expect(screen.getByText("Shared with the team.")).toBeInTheDocument();
-    expect(screen.getByText("child")).toBeInTheDocument();
-  });
-
-  it("shows the access badge when an access level is given", () => {
-    render(
-      <SettingsGroup title="Workspace" description="x" access="view-only">
-        <p>child</p>
-      </SettingsGroup>,
-    );
-    expect(screen.getByTestId("access-badge-view-only")).toBeInTheDocument();
-  });
-
   it("omits the badge while the access level is undefined (role unresolved)", () => {
     render(
       <SettingsGroup title="Workspace" description="x">

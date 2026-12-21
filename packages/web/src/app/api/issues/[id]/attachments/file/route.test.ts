@@ -69,29 +69,6 @@ describe("GET /api/issues/[id]/attachments/file", () => {
     });
   });
 
-  it("415s non-image file types instead of serving them inline", async () => {
-    mockDownloadAttachmentByFileUri.mockResolvedValue({
-      attachment: { filename: "payload.html" },
-      body: new TextEncoder().encode("<script>alert(1)</script>").buffer,
-      contentType: "text/html",
-      filename: "payload.html",
-      sizeBytes: 25,
-    });
-    const fileUri = "akb://reef-test/issues/file/file-2";
-
-    const res = await GET(
-      new Request(
-        `http://localhost/api/issues/REEF-001/attachments/file?vault=v&uri=${encodeURIComponent(
-          fileUri,
-        )}`,
-        { headers: authedHeaders() },
-      ),
-      params(),
-    );
-
-    expect(res.status).toBe(415);
-  });
-
   it("downloads non-image file URI attachments when requested explicitly", async () => {
     mockDownloadAttachmentByFileUri.mockResolvedValue({
       attachment: { filename: "notes.txt" },

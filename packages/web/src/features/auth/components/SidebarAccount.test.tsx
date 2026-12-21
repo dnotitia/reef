@@ -129,12 +129,6 @@ describe("deriveIdentity", () => {
 });
 
 describe("releaseNotesUrl", () => {
-  it("builds the release tag URL from a bare app version", () => {
-    expect(releaseNotesUrl("0.4.0")).toBe(
-      "https://github.com/dnotitia/reef/releases/tag/v0.4.0",
-    );
-  });
-
   it("does not duplicate a leading v in the app version", () => {
     expect(releaseNotesUrl("v0.4.0")).toBe(
       "https://github.com/dnotitia/reef/releases/tag/v0.4.0",
@@ -199,13 +193,6 @@ describe("SidebarAccount", () => {
     ).toHaveAttribute("title", "Alice Example");
   });
 
-  it("falls back to an Account label when there is no session", () => {
-    currentUserState.value = { data: null, isLoading: false };
-    render(wrap(<SidebarAccount appVersion="0.4.0" collapsed={false} />));
-
-    expect(screen.getAllByText("Account").length).toBeGreaterThan(0);
-  });
-
   it("signs out and redirects to /login on success", async () => {
     signOutOfWorkspace.mockResolvedValue({});
     const user = userEvent.setup();
@@ -234,15 +221,6 @@ describe("SidebarAccount", () => {
       ),
     );
     expect(router.push).not.toHaveBeenCalled();
-  });
-
-  it("keeps global shortcuts out of the account identity row (REEF-170)", () => {
-    render(wrap(<SidebarAccount appVersion="0.4.0" collapsed={false} />));
-
-    expect(
-      screen.queryByRole("button", { name: "Keyboard shortcuts" }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Account menu" })).toBeVisible();
   });
 
   it("renders only the account control when collapsed (REEF-170)", () => {
@@ -314,19 +292,5 @@ describe("SidebarAccount", () => {
     const trigger = screen.getByRole("button", { name: "Account menu" });
     expect(trigger).toHaveClass("min-h-11", "min-w-11");
     expect(screen.getByText("Alice Example")).toBeInTheDocument();
-  });
-
-  it("reuses the shared sign-out flow from the utility placement", async () => {
-    signOutOfWorkspace.mockResolvedValue({});
-    const user = userEvent.setup();
-    render(wrap(<AccountMenu appVersion="0.4.0" placement="utility" />));
-
-    await user.click(screen.getByRole("button", { name: "Account menu" }));
-    const signOutItem = screen.getByTestId("account-signout");
-    expect(signOutItem).toHaveClass("min-h-11");
-    await user.click(signOutItem);
-
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/login"));
-    expect(signOutOfWorkspace).toHaveBeenCalledOnce();
   });
 });

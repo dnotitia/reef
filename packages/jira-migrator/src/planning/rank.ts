@@ -1,5 +1,4 @@
 import {
-  type IssueMetadata,
   JIRA_RANK_MAPPED,
   type JiraRankMappingResult,
   type JiraRankUnmappedReason,
@@ -32,23 +31,14 @@ export interface JiraRankImportPlan {
   };
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function jiraCustomFieldsForPlan(
   plan: Pick<
     JiraRankImportPlan,
     "jiraKey" | "rank" | "reportClassification" | "reportReason" | "provenance"
   >,
-  existing?: IssueMetadata["custom_fields"],
 ): Record<string, unknown> {
-  const base = isRecord(existing) ? { ...existing } : {};
-  const existingJira = isRecord(base.jira) ? base.jira : {};
   return {
-    ...base,
     jira: {
-      ...existingJira,
       key: plan.jiraKey,
       rank: plan.provenance.value,
       rank_mapping: {
@@ -96,20 +86,4 @@ export function buildJiraRankImportPlan(
     })),
   );
   return inputs.map((input, index) => planFromMapping(input, mappings[index]));
-}
-
-export function applyJiraRankImportPlan(
-  issue: IssueMetadata,
-  plan: JiraRankImportPlan,
-): IssueMetadata {
-  if (issue.id !== plan.reefId) {
-    throw new Error(
-      `Rank import plan for ${plan.reefId} cannot be applied to ${issue.id}`,
-    );
-  }
-  return {
-    ...issue,
-    ...(plan.issueFields.rank !== undefined && { rank: plan.issueFields.rank }),
-    custom_fields: jiraCustomFieldsForPlan(plan, issue.custom_fields),
-  };
 }

@@ -39,7 +39,7 @@ import { getAkbCurrentActor } from "@/lib/api/requestHelpers";
 import { logger } from "@/lib/logging/logger";
 import { createGitHubAppInstallationTokenProvider } from "@/server/adapters/github/appAuth";
 import { createGitHubAdapter } from "@/server/adapters/githubAdapter";
-import { GitHubApiError, NotFoundError } from "@reef/core";
+import { GitHubApiError } from "@reef/core";
 import { GET } from "./route";
 
 const mockCreateGitHubAdapter = vi.mocked(createGitHubAdapter);
@@ -155,28 +155,6 @@ describe("GET /api/repos - server-managed GitHub App path", () => {
     });
   });
 
-  it("ignores an Authorization header when the App is configured", async () => {
-    const { listInstallationRepositories } = mockInstallationRepoList();
-    listInstallationRepositories.mockResolvedValue({
-      kind: "ok",
-      repos: [],
-      etag: null,
-    });
-
-    const res = await GET(
-      makeRequest({ Authorization: "Bearer ghp_browser_pat" }),
-    );
-
-    expect(res.status).toBe(200);
-    expect(mockCreateGitHubAdapter).toHaveBeenCalledWith({
-      token: "ghs_minted_installation_token",
-    });
-    expect(mockCreateGitHubAdapter).not.toHaveBeenCalledWith({
-      token: "ghp_browser_pat",
-    });
-    expect(listInstallationRepositories).toHaveBeenCalledTimes(1);
-  });
-
   it("forwards If-None-Match and returns the ETag on the App path", async () => {
     const { listInstallationRepositories } = mockInstallationRepoList();
     listInstallationRepositories.mockResolvedValue({
@@ -207,20 +185,6 @@ describe("GET /api/repos - server-managed GitHub App path", () => {
     expect(res.headers.get("etag")).toBe('W/"inst-old"');
     expect(res.body).toBeNull();
     expect(mockLogError).not.toHaveBeenCalled();
-  });
-
-  it("maps NotFoundError through repository copy", async () => {
-    const { listInstallationRepositories } = mockInstallationRepoList();
-    listInstallationRepositories.mockRejectedValue(
-      new NotFoundError({ resource: "repository" }),
-    );
-
-    const res = await GET(makeRequest());
-
-    expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({
-      error: "The requested repository could not be found.",
-    });
   });
 
   it("maps other GitHubApiError statuses to generic GitHub 502 copy", async () => {
@@ -297,22 +261,6 @@ describe("GET /api/repos - server-managed PAT path (REEF-290)", () => {
       ifNoneMatch: null,
     });
     expect(mockGetActor).toHaveBeenCalledTimes(1);
-  });
-
-  it("returns the session 401 without listing when akb rejects the session", async () => {
-    const listAuthenticatedRepositories = mockAuthenticatedRepoList();
-    mockGetActor.mockResolvedValue({
-      response: Response.json(
-        { error: "Your session has expired. Please sign in again." },
-        { status: 401 },
-      ),
-    });
-
-    const res = await GET(makeRequest());
-
-    expect(res.status).toBe(401);
-    expect(listAuthenticatedRepositories).not.toHaveBeenCalled();
-    expect(mockLogError).not.toHaveBeenCalled();
   });
 
   it("ignores a browser PAT header when the server PAT is configured", async () => {

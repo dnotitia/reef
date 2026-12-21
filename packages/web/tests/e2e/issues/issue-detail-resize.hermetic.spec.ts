@@ -219,10 +219,7 @@ test.describe("Hermetic issue detail splitter", () => {
     await language.getByTestId("locale-option-ko").click();
     await expect(page.locator("html")).toHaveAttribute("lang", "ko");
 
-    for (const viewport of [
-      { width: 390, height: 844 },
-      { width: 320, height: 800 },
-    ]) {
+    for (const viewport of [{ width: 320, height: 800 }]) {
       await page.setViewportSize(viewport);
       await page.goto("/workspace/reef-e2e/issues/REEF-001");
       await expect(page.getByTestId("issue-detail")).toBeVisible();

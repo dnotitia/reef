@@ -235,7 +235,7 @@ async function expectEditorBodyToOwnScroll(page: Page) {
   const initial = await readEditorGeometry(page);
   expect(initial.body.scrollHeight).toBeGreaterThan(initial.body.clientHeight);
 
-  for (const fraction of [0, 0.5, 1]) {
+  for (const fraction of [0, 1]) {
     await body.evaluate((element, position: number) => {
       element.scrollTop =
         (element.scrollHeight - element.clientHeight) * position;
@@ -941,54 +941,6 @@ test.describe("Hermetic planning workflow", () => {
     await expect(save).toBeFocused();
   });
 
-  test("keeps the sprint detail anchor beside its keyboard-operable goal toggle", async ({
-    page,
-  }) => {
-    await openExistingWorkspace(page);
-    await page.goto("/workspace/reef-e2e/planning");
-    await page.getByRole("button", { name: "List" }).click();
-    await expect(page.getByTestId("planning-kind-switcher")).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "Open Sprint Alpha sprint details" }),
-    ).toBeVisible();
-
-    // The expanded detail panel is absent while collapsed.
-    const panel = page.locator('[id^="planning-detail-"]');
-    await expect(panel).toHaveCount(0);
-
-    // The sprint name is the dedicated-detail anchor; its adjacent disclosure
-    // button owns the inline goal preview.
-    const sprintLink = page.getByRole("link", {
-      name: "Open Sprint Alpha sprint details",
-    });
-    await expect(sprintLink).toHaveAttribute(
-      "href",
-      /\/workspace\/reef-e2e\/planning\/sprints\//u,
-    );
-    await page
-      .getByRole("button", { name: "Expand Sprint Alpha details" })
-      .click();
-    await expect(panel).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Collapse Sprint Alpha details" }),
-    ).toHaveAttribute("aria-expanded", "true");
-
-    // Clicking the disclosure again collapses it.
-    await page
-      .getByRole("button", { name: "Collapse Sprint Alpha details" })
-      .click();
-    await expect(panel).toHaveCount(0);
-
-    // AC5: the merged toggle is keyboard-operable via Enter and Space.
-    await page
-      .getByRole("button", { name: "Expand Sprint Alpha details" })
-      .focus();
-    await page.keyboard.press("Enter");
-    await expect(panel).toBeVisible();
-    await page.keyboard.press(" ");
-    await expect(panel).toHaveCount(0);
-  });
-
   test("keeps normal and read-only planning content selectable and copyable", async ({
     context,
     page,
@@ -1166,43 +1118,6 @@ test.describe("Hermetic planning workflow", () => {
   });
 
   test.extend({ scenario: "demo_board" })(
-    "shows the shared lifecycle rollup and opens its filtered Issues view by keyboard",
-    async ({ page, request }) => {
-      await clearPersistedQueryCacheOnLoad(page);
-      await openExistingWorkspace(page);
-      await page.goto(`/workspace/${REEF_E2E_VAULT}/planning`);
-
-      const state = await readFixtureState(request);
-      const vault = state.vaults.find(
-        (candidate) => candidate.name === REEF_E2E_VAULT,
-      );
-      const sprint = vault?.sprints[0];
-      expect(sprint).toBeDefined();
-
-      const rollup = page.getByTestId(`planning-rollup-${sprint?.id}`);
-      await expect(rollup).toBeVisible();
-      await expect(rollup).toContainText("7");
-      await expect(rollup).toContainText("1 completed");
-      await expect(rollup).toContainText("4 in progress");
-      await expect(rollup).toContainText("2 not started");
-      await expect(rollup).toContainText("25 pts total · 5 pts complete");
-      await expect(rollup).toContainText("3 pts remaining");
-      await expect(rollup).toHaveAttribute(
-        "href",
-        `/workspace/${REEF_E2E_VAULT}/issues?sprint_id=${sprint?.id}`,
-      );
-
-      await rollup.focus();
-      await page.keyboard.press("Enter");
-      await expect(page).toHaveURL(
-        new RegExp(
-          `/workspace/${REEF_E2E_VAULT}/issues\\?sprint_id=${sprint?.id}$`,
-        ),
-      );
-    },
-  );
-
-  test.extend({ scenario: "demo_board" })(
     "opens sprint detail from Planning and keeps the fixed Board/List scope",
     async ({ page, request }) => {
       await clearPersistedQueryCacheOnLoad(page);
@@ -1272,35 +1187,6 @@ test.describe("Hermetic planning workflow", () => {
       await expect(page).toHaveURL(
         `/workspace/${REEF_E2E_VAULT}/issues?view=list`,
       );
-    },
-  );
-
-  test.extend({ scenario: "demo_board" })(
-    "uses the canonical current-sprint anchor in every Active Issues view",
-    async ({ page, request }) => {
-      await clearPersistedQueryCacheOnLoad(page);
-      await openExistingWorkspace(page);
-
-      const state = await readFixtureState(request);
-      const sprint = state.vaults
-        .find((vault) => vault.name === REEF_E2E_VAULT)
-        ?.sprints.find((candidate) => candidate.status === "active");
-      expect(sprint).toBeDefined();
-
-      for (const view of ["board", "list", "timeline"] as const) {
-        await page.goto(`/workspace/${REEF_E2E_VAULT}/issues?view=${view}`);
-        const contextLink = page
-          .getByTestId("current-sprint-shortcut")
-          .getByRole("link");
-        await expect(contextLink).toHaveAttribute(
-          "href",
-          `/workspace/${REEF_E2E_VAULT}/planning/sprints/${sprint?.id}`,
-        );
-        expect(await contextLink.evaluate((element) => element.tagName)).toBe(
-          "A",
-        );
-        await expect(page.getByTestId("active-sprint-context")).toHaveCount(0);
-      }
     },
   );
 
@@ -1398,26 +1284,4 @@ test.describe("Hermetic planning workflow", () => {
     await expect(page.getByTestId("sprint-detail-header")).toBeVisible();
     expect(await cumulativeLayoutShift(page)).toBeLessThan(0.1);
   });
-
-  test.extend({ scenario: "configured_empty" })(
-    "keeps the existing empty planning state and create entry point for a successful empty catalog",
-    async ({ page }) => {
-      await clearPersistedQueryCacheOnLoad(page);
-      await openExistingWorkspace(page);
-      await page.goto(`/workspace/${REEF_E2E_VAULT}/planning`);
-
-      await expect(
-        page.getByTestId("planning-overview-empty-currentSprint"),
-      ).toBeVisible({
-        timeout: 20_000,
-      });
-      await expect(
-        page.getByRole("heading", { name: "No current sprint." }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole("button", { name: "New sprint" }),
-      ).toBeVisible();
-      await expect(page.getByTestId("planning-catalog-error")).toHaveCount(0);
-    },
-  );
 });

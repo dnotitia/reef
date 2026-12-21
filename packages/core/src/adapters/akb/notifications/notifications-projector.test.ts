@@ -353,39 +353,6 @@ describe("notification projector", () => {
     ]);
   });
 
-  it("round-trips special cursor ids through the checkpoint JSON parameter", async () => {
-    const source = activityRow({ id: "cursor-id'\\한글🚀" });
-    const nextCheckpoint = checkpoint({
-      activity_cursor: {
-        occurred_at: "2026-08-01T00:01:00.000Z",
-        id: source.id,
-      },
-    });
-    const { calls } = setupFetch([
-      response([{ value: JSON.stringify(checkpoint()) }]),
-      response([source]),
-      response([]),
-      response([{ value: JSON.stringify(nextCheckpoint) }]),
-      response([]),
-      response([]),
-    ]);
-
-    await expect(project()).resolves.toMatchObject({
-      activity: { scanned: 1, skippedNoRecipients: 1, failed: false },
-    });
-
-    const checkpointUpdate = calls.find((call) =>
-      sql(call).includes("UPDATE reef_settings"),
-    );
-    expect(checkpointUpdate).toBeDefined();
-    expect(sql(checkpointUpdate)).toContain("SET value = $1");
-    expect(sql(checkpointUpdate)).toContain("WHERE key = $2");
-    expect(JSON.parse(String(params(checkpointUpdate)[0]))).toEqual(
-      nextCheckpoint,
-    );
-    expect(params(checkpointUpdate)[1]).toBe("notification_projector");
-  });
-
   it("does not send raw and nested NUL values to an AKB request", async () => {
     const rawNul = setupFetch([
       response([

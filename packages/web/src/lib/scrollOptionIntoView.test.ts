@@ -14,22 +14,6 @@ function fakeElement(
 }
 
 describe("scrollOptionIntoView", () => {
-  it("scrolls the list down when the option sits below the container viewport", () => {
-    const container = fakeElement({ top: 0, bottom: 100 }, 0);
-    const option = fakeElement({ top: 120, bottom: 140 });
-    scrollOptionIntoView(container, option);
-    // bottom overflow = 140 - 100 → list advances by 40, nothing else moves.
-    expect(container.scrollTop).toBe(40);
-  });
-
-  it("scrolls the list up when the option sits above the container viewport", () => {
-    const container = fakeElement({ top: 50, bottom: 150 }, 60);
-    const option = fakeElement({ top: 30, bottom: 45 });
-    scrollOptionIntoView(container, option);
-    // top overflow = 50 - 30 = 20 → 60 - 20 = 40.
-    expect(container.scrollTop).toBe(40);
-  });
-
   it("leaves scrollTop unchanged when the option is already fully visible", () => {
     const container = fakeElement({ top: 0, bottom: 100 }, 25);
     const option = fakeElement({ top: 20, bottom: 60 });

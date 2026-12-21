@@ -230,15 +230,6 @@ describe("TimelineBody", () => {
     expect(screen.queryByText("Backlog only")).toBeNull();
   });
 
-  it("renders issues without dates in the Unscheduled section", async () => {
-    render(wrap(<TimelineBody vault="reef-acme" />));
-
-    expect(
-      await screen.findByTestId("timeline-unscheduled"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("No dates")).toBeInTheDocument();
-  });
-
   it("renders planning overlays when the current quarter has no issues", async () => {
     mockApiFetch.mockImplementation(async (url) => {
       const path = String(url);
@@ -463,20 +454,6 @@ describe("TimelineBody", () => {
 
     expect(await screen.findByText("Blocked scheduled")).toBeInTheDocument();
     expect(screen.queryByText("Scheduled A")).toBeNull();
-  });
-
-  it("opens the issue detail sheet route when a timeline item is clicked", async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    render(wrap(<TimelineBody vault="reef-acme" />));
-
-    const issueButtons = await screen.findAllByRole("button", {
-      name: /REEF-100/i,
-    });
-    await user.click(issueButtons[0]);
-
-    expect(mockPush).toHaveBeenCalledWith(
-      "/workspace/reef-acme/issues/REEF-100",
-    );
   });
 
   it("preserves the current ?view= when opening an issue (REEF-222)", async () => {

@@ -83,15 +83,6 @@ describe("GET /api/documents/search", () => {
     expect(mockSearchDocuments).not.toHaveBeenCalled();
   });
 
-  it("400s without a vault param", async () => {
-    const res = await GET(
-      new Request("http://localhost/api/documents/search?q=spec", {
-        headers: authedHeaders(),
-      }),
-    );
-    expect(res.status).toBe(400);
-  });
-
   it("filters out non-document hits (tables/files)", async () => {
     mockCreateAkbAdapter.mockReturnValue({ request: vi.fn() });
     mockSearchDocuments.mockResolvedValue([

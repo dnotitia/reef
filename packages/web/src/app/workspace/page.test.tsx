@@ -39,20 +39,6 @@ describe("workspace root page (REEF-424)", () => {
     });
   });
 
-  it.each(["pending", "redirecting"] as const)(
-    "keeps the board app shell while workspace resume is %s",
-    (status) => {
-      useAuthRedirect.mockReturnValue("active");
-      useWorkspaceAutoResume.mockReturnValue({ status, retry: vi.fn() });
-
-      render(<WorkspaceRootPage />);
-
-      expect(screen.getByTestId("app-shell-skeleton")).toBeInTheDocument();
-      expect(screen.getByTestId("board-columns-skeleton")).toBeInTheDocument();
-      expect(screen.queryByTestId("workspace-resume-loading")).toBeNull();
-    },
-  );
-
   it("keeps workspace resume errors and retry inside the app shell", () => {
     useAuthRedirect.mockReturnValue("active");
     const retry = vi.fn();

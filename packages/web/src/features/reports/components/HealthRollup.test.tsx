@@ -149,12 +149,6 @@ describe("HealthRollup", () => {
     expect(screen.queryByTestId("health-rollup-row-M1")).toBeNull();
   });
 
-  it("calls onDrill with the dimension and id when a row is clicked", () => {
-    const { onDrill } = renderRollup();
-    fireEvent.click(screen.getByTestId("health-rollup-row-M1"));
-    expect(onDrill).toHaveBeenCalledWith("milestone", "M1");
-  });
-
   it("reveals shipped items when the toggle is pressed", () => {
     renderRollup();
     const toggle = screen.getByTestId("health-rollup-show-shipped");

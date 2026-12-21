@@ -20,30 +20,6 @@ it("keeps the sample before paint and every later frame", () => {
   expect(result.findIndex(({ panelOnscreen }) => panelOnscreen)).toBe(1);
 });
 
-it("does not hide missing, disappearing or duplicate panels after paint", () => {
-  const delayed = framesAtFirstContentfulPaint(
-    [frame(1, false), frame(2, false), frame(3, false), frame(4, true)],
-    1.5,
-  );
-  expect(
-    delayed.findIndex(({ panelOnscreen }) => panelOnscreen),
-  ).toBeGreaterThan(1);
-  const disappeared = framesAtFirstContentfulPaint(
-    [frame(1, true), frame(2, true), frame(3, false)],
-    1.5,
-  );
-  expect(disappeared.every(({ panelOnscreen }) => panelOnscreen)).toBe(false);
-  const duplicate = framesAtFirstContentfulPaint(
-    [frame(1, true), frame(2, true), frame(3, true, 2, 2)],
-    1.5,
-  );
-  expect(
-    duplicate.every(
-      ({ panelCount, dialogCount }) => panelCount === 1 && dialogCount === 1,
-    ),
-  ).toBe(false);
-});
-
 it("handles paint before the first sample and exactly on a sample", () => {
   const frames = [frame(10, false), frame(20, true), frame(30, true)];
   expect(framesAtFirstContentfulPaint(frames, 5)).toEqual(frames);

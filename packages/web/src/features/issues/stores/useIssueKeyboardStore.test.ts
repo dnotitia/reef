@@ -49,19 +49,6 @@ describe("useIssueKeyboardStore", () => {
     );
   });
 
-  it("keeps backlog focus in its own visible-id projection", () => {
-    const store = useIssueKeyboardStore.getState();
-    store.setVisibleIssueIds("backlog", ["REEF-030", "REEF-031"]);
-
-    useIssueKeyboardStore.getState().moveFocus("backlog", 1);
-
-    expect(useIssueKeyboardStore.getState().focusedIssueId.backlog).toBe(
-      "REEF-030",
-    );
-    expect(useIssueKeyboardStore.getState().focusedIssueId.list).toBeNull();
-    expect(useIssueKeyboardStore.getState().focusedIssueId.board).toBeNull();
-  });
-
   it("keeps list and board focus independent", () => {
     const store = useIssueKeyboardStore.getState();
     store.setVisibleIssueIds("list", ["REEF-001"]);

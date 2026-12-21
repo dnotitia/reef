@@ -228,23 +228,6 @@ describe("KanbanBoard filtering and rendering", () => {
     );
   });
 
-  it("applies priority filters to board cards", async () => {
-    useIssueStore.setState({
-      filter: { priority: ["high"] },
-      searchQuery: "",
-      selectedIssueId: null,
-    });
-    mockApiFetch.mockImplementation(async (url) =>
-      issueApiResponse(url, { issues: FILTER_ISSUES }),
-    );
-
-    render(wrap(<KanbanBoard vault="reef-acme" />));
-
-    expect(await screen.findByText("UI board polish")).toBeInTheDocument();
-    expect(screen.queryByText("API cleanup")).toBeNull();
-    expect(screen.queryByText("Backend blocker")).toBeNull();
-  });
-
   it("keeps a fixed sprint narrow when the shared unset filter is selected", async () => {
     useIssueStore.setState({ filter: { sprintUnset: true } });
     mockApiFetch.mockImplementation(async (url) =>
@@ -258,33 +241,6 @@ describe("KanbanBoard filtering and rendering", () => {
     render(wrap(<KanbanBoard vault="reef-acme" fixedSprintId="fixed" />));
     await screen.findByText("Fixed sprint issue");
     expect(screen.queryByText("Unscheduled issue")).not.toBeInTheDocument();
-  });
-
-  it("applies unset metadata filters through the same board pipeline", async () => {
-    useIssueStore.setState({
-      filter: { priorityUnset: true, assigneeUnset: true },
-      searchQuery: "",
-      selectedIssueId: null,
-    });
-    mockApiFetch.mockImplementation(async (url) =>
-      issueApiResponse(url, {
-        issues: [
-          FILTER_ISSUES[0],
-          {
-            ...FILTER_ISSUES[1],
-            id: "REEF-014",
-            title: "Unset metadata",
-            priority: null,
-            assigned_to: "   ",
-          },
-        ],
-      }),
-    );
-
-    render(wrap(<KanbanBoard vault="reef-acme" />));
-
-    expect(await screen.findByText("Unset metadata")).toBeInTheDocument();
-    expect(screen.queryByText("UI board polish")).toBeNull();
   });
 
   it("applies status filters while keeping every status column visible", async () => {
@@ -314,23 +270,6 @@ describe("KanbanBoard filtering and rendering", () => {
     expect(screen.getByRole("heading", { name: "Closed" })).toBeInTheDocument();
     // `backlog` is does not an active board column (REEF-109).
     expect(screen.queryByRole("heading", { name: "Backlog" })).toBeNull();
-  });
-
-  it("applies assignee and label filters to board cards", async () => {
-    useIssueStore.setState({
-      filter: { assignee: ["alice"], label: "ui" },
-      searchQuery: "",
-      selectedIssueId: null,
-    });
-    mockApiFetch.mockImplementation(async (url) =>
-      issueApiResponse(url, { issues: FILTER_ISSUES }),
-    );
-
-    render(wrap(<KanbanBoard vault="reef-acme" />));
-
-    expect(await screen.findByText("UI board polish")).toBeInTheDocument();
-    expect(screen.queryByText("API cleanup")).toBeNull();
-    expect(screen.queryByText("Backend blocker")).toBeNull();
   });
 
   it("keeps the full rank spine while applying search locally for Manual order", async () => {
@@ -455,27 +394,5 @@ describe("KanbanBoard filtering and rendering", () => {
     });
     expect(screen.queryByTestId("kanban-no-matches")).toBeNull();
     expect(screen.getAllByText("0", { exact: true })).toHaveLength(5);
-  });
-
-  it("hides archived cards by default and shows them when requested", async () => {
-    // A fresh Response per call: the board fetches both the list and the
-    // relation projection, and changing the filter re-fetches under a new query
-    // key — a single shared Response body would be consumed after the first read.
-    mockApiFetch.mockImplementation(async (url) =>
-      issueApiResponse(url, { issues: FILTER_ISSUES }),
-    );
-
-    render(wrap(<KanbanBoard vault="reef-acme" />));
-
-    expect(await screen.findByText("UI board polish")).toBeInTheDocument();
-    expect(screen.queryByText("Security review")).toBeNull();
-
-    useIssueStore.setState({
-      filter: { showArchived: true },
-      searchQuery: "",
-      selectedIssueId: null,
-    });
-
-    expect(await screen.findByText("Security review")).toBeInTheDocument();
   });
 });

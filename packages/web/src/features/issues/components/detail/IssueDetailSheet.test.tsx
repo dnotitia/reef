@@ -81,37 +81,6 @@ describe("IssueDetailSheet", () => {
     setViewportWidth(1024);
   });
 
-  it("renders the skeleton path while vault is loading", () => {
-    render(
-      wrap(
-        <IssueDetailSheet
-          entryRoute="modal"
-          issueId="REEF-001"
-          vault="reef-e2e"
-          onClose={() => {}}
-        />,
-      ),
-    );
-    // Skeletons render a series of <Skeleton/> elements — no error thrown is the smoke check.
-    expect(screen.getByTestId("issue-detail-modal")).toBeInTheDocument();
-    expect(mockUseIssue).toHaveBeenCalledWith("REEF-001", "reef-e2e");
-    expect(mockUseIssueList).toHaveBeenCalledWith("reef-e2e");
-  });
-
-  it("mounts IssueDetail from the owning route workspace", () => {
-    render(
-      wrap(
-        <IssueDetailSheet
-          entryRoute="modal"
-          issueId="REEF-001"
-          vault="reef-acme"
-          onClose={() => {}}
-        />,
-      ),
-    );
-    expect(mockUseIssue).toHaveBeenCalledWith("REEF-001", "reef-acme");
-  });
-
   // REEF-111: opting out of the shared SheetContent X should not leave a sheet
   // state without a visible close control. Every state exposes exactly one
   // close button — the in-flow replacement (data-testid="issue-close"), does not
@@ -153,24 +122,6 @@ describe("IssueDetailSheet", () => {
     // The bar also owns the single Close, so the left id + right Close pair is
     // present without an empty band in any state.
     expect(bar).toContainElement(screen.getByTestId("issue-close"));
-  });
-
-  it("dismisses through the fallback close button in a header-less state (REEF-111)", async () => {
-    const user = userEvent.setup();
-    const onClose = vi.fn();
-    render(
-      wrap(
-        <IssueDetailSheet
-          entryRoute="modal"
-          issueId="REEF-001"
-          vault="reef-acme"
-          onClose={onClose}
-        />,
-      ),
-    );
-
-    await user.click(screen.getByTestId("issue-close"));
-    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the sheet open when a child layer has already consumed Escape", async () => {

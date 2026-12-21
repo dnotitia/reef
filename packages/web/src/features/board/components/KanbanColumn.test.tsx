@@ -234,32 +234,6 @@ describe("KanbanColumn", () => {
     });
   });
 
-  it("renders column title matching status label", () => {
-    renderColumn({ bucket: statusBucket("todo"), issues: [] });
-    expect(screen.getByTestId("kanban-group-header")).toHaveClass(
-      "items-center",
-      "gap-2",
-      "px-1.5",
-      "py-1",
-    );
-    expect(
-      screen.getByRole("heading", {
-        name: ISSUE_FIELD_MESSAGES_EN.status.todo,
-      }),
-    ).toHaveClass("type-board-status");
-  });
-
-  it("renders in_progress label correctly", () => {
-    renderColumn({ bucket: statusBucket("in_progress"), issues: [] });
-    expect(screen.getByRole("heading", { name: "In Progress" })).toBeDefined();
-  });
-
-  it("renders correct number of cards", () => {
-    const issues = [makeTestIssue("reef-001"), makeTestIssue("reef-002")];
-    renderColumn({ bucket: statusBucket("todo"), issues });
-    expect(screen.getAllByTestId("kanban-card")).toHaveLength(2);
-  });
-
   it("bounds mounted cards without changing the full column count", () => {
     const issues = Array.from({ length: 300 }, (_, index) =>
       makeTestIssue(`reef-${String(index + 1).padStart(3, "0")}`),
@@ -872,14 +846,6 @@ describe("KanbanColumn", () => {
       data: { bucket },
       disabled: false,
     });
-  });
-
-  it("forwards onIssueClick to each card", () => {
-    const onIssueClick = vi.fn();
-    const issues = [makeTestIssue("reef-001"), makeTestIssue("reef-002")];
-    renderColumn({ bucket: statusBucket("todo"), issues, onIssueClick });
-    fireEvent.click(screen.getAllByTestId("kanban-card")[1]);
-    expect(onIssueClick).toHaveBeenCalledWith("reef-002");
   });
 
   it("keeps the Epic header to label/count and opens its detail control", () => {

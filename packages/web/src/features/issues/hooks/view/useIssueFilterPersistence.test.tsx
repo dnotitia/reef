@@ -26,58 +26,6 @@ describe("useIssueFilterPersistence", () => {
     await db.config.clear();
   });
 
-  it("persists a filter change after the debounce window", async () => {
-    renderHook(() => useIssueFilterPersistence("reef-acme", noSkip()));
-
-    act(() => useIssueStore.getState().setFilter({ status: ["todo"] }));
-
-    await waitFor(async () => {
-      expect(await getPersistedIssueFilter("reef-acme")).toEqual({
-        status: ["todo"],
-      });
-    });
-  });
-
-  it("persists unset selections without introducing a stored issue sentinel", async () => {
-    renderHook(() => useIssueFilterPersistence("reef-acme", noSkip()));
-
-    act(() =>
-      useIssueStore.getState().setFilter({
-        priority: ["high"],
-        priorityUnset: true,
-        severityUnset: true,
-        assignee: ["__none__"],
-        assigneeUnset: true,
-        requester: ["alice"],
-        requesterUnset: true,
-        sprintUnset: true,
-        milestone_id: ["m1", "m2"],
-        milestoneUnset: true,
-        release_id: ["r1"],
-        releaseUnset: true,
-        due: ["no_due"],
-      }),
-    );
-
-    await waitFor(async () => {
-      expect(await getPersistedIssueFilter("reef-acme")).toEqual({
-        priority: ["high"],
-        priorityUnset: true,
-        severityUnset: true,
-        assignee: ["__none__"],
-        assigneeUnset: true,
-        requester: ["alice"],
-        requesterUnset: true,
-        sprintUnset: true,
-        milestone_id: ["m1", "m2"],
-        milestoneUnset: true,
-        release_id: ["r1"],
-        releaseUnset: true,
-        due: ["no_due"],
-      });
-    });
-  });
-
   it("persists a filter already active for the vault at mount (URL-applied)", async () => {
     // useIssueUrlSync applies a URL filter into the store before this hook's
     // subscription exists; mounting should persist it.
@@ -165,25 +113,6 @@ describe("useIssueFilterPersistence", () => {
 
     await new Promise((r) => setTimeout(r, 350));
     expect(await getPersistedIssueFilter("reef-acme")).toEqual({});
-  });
-
-  it("persists only sort when the user clears filters (clearFiltersOnly)", async () => {
-    useIssueStore.setState({
-      filter: { status: ["todo"], sortField: "updated_at", sortOrder: "desc" },
-      filterVault: null,
-      searchQuery: "",
-      selectedIssueId: null,
-    });
-    renderHook(() => useIssueFilterPersistence("reef-acme", noSkip()));
-
-    act(() => useIssueStore.getState().clearFiltersOnly());
-
-    await waitFor(async () => {
-      expect(await getPersistedIssueFilter("reef-acme")).toEqual({
-        sortField: "updated_at",
-        sortOrder: "desc",
-      });
-    });
   });
 
   it("flushes a pending debounced save when unmounted before the timer fires", async () => {

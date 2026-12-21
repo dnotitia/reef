@@ -134,18 +134,4 @@ describe("source reconciliation worker", () => {
     );
     expect(project).not.toHaveBeenCalled();
   });
-
-  it.each([0, -1, Number.NaN])(
-    "rejects an invalid interval %s",
-    async (reconciliationIntervalMs) => {
-      const project = vi.fn();
-      await expect(
-        runEventProcessor(
-          { projectNotifications: project },
-          { reconciliationIntervalMs },
-        ),
-      ).rejects.toThrow(RangeError);
-      expect(project).not.toHaveBeenCalled();
-    },
-  );
 });

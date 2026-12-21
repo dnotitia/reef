@@ -102,30 +102,6 @@ describe("DropdownMenu", () => {
     expect(screen.getByTestId("trigger").parentElement).toHaveClass("w-full");
   });
 
-  it("closes the menu on an outside click", async () => {
-    const user = userEvent.setup();
-    render(<Harness />);
-
-    await user.click(screen.getByTestId("trigger"));
-    expect(screen.queryByTestId("content")).not.toBeNull();
-
-    await user.click(screen.getByTestId("outside"));
-    expect(screen.queryByTestId("content")).toBeNull();
-  });
-
-  it("toggles open and closed from the keyboard", async () => {
-    const user = userEvent.setup();
-    render(<Harness />);
-    const trigger = screen.getByTestId("trigger");
-
-    trigger.focus();
-    await user.keyboard("{Enter}");
-    expect(screen.queryByTestId("content")).not.toBeNull();
-
-    await user.keyboard(" ");
-    expect(screen.queryByTestId("content")).toBeNull();
-  });
-
   it("moves focus with the menu keyboard contract and skips disabled items", async () => {
     const user = userEvent.setup();
     render(<KeyboardHarness />);
@@ -212,17 +188,6 @@ describe("DropdownMenuContent", () => {
     render(<Menu side="top" />);
     await user.click(screen.getByRole("button", { name: "Open" }));
     expect(screen.getByTestId("content")).toHaveAttribute("data-side", "top");
-  });
-
-  it("closes on Escape", async () => {
-    const user = userEvent.setup();
-    render(<Menu />);
-
-    await user.click(screen.getByRole("button", { name: "Open" }));
-    expect(screen.getByRole("menu")).toBeInTheDocument();
-
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
   it("uses motion-safe animation classes so reduced-motion can suppress them (REEF-171)", async () => {

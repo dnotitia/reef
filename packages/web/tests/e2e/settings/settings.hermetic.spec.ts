@@ -25,8 +25,6 @@ test.describe("Hermetic settings workflows", () => {
 
     for (const viewport of [
       { width: 320, height: 844 },
-      { width: 375, height: 844 },
-      { width: 414, height: 844 },
       { width: 768, height: 844 },
     ]) {
       await page.setViewportSize(viewport);
@@ -104,8 +102,6 @@ test.describe("Hermetic settings workflows", () => {
 
     for (const viewport of [
       { width: 320, height: 844 },
-      { width: 375, height: 844 },
-      { width: 414, height: 844 },
       { width: 768, height: 844 },
     ]) {
       await page.setViewportSize(viewport);

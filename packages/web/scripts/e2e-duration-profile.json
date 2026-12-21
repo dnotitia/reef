@@ -62,7 +62,6 @@
     "chromium/workspace/workspace-favorites.hermetic.spec.ts": 2399,
     "chromium/workspace/workspace-routing.hermetic.spec.ts": 729,
     "chromium/workspace/workspace-skill.hermetic.spec.ts": 891,
-    "chromium/workspace/workspace-vaults-hydration.hermetic.spec.ts": 3094,
     "visual-matrix/issues/issue-surfaces.hermetic.spec.ts": 2132,
     "visual-matrix/system/runtime-contract.hermetic.spec.ts": 2104,
     "visual-matrix/system/typography.hermetic.spec.ts": 2791,
@@ -71,8 +70,6 @@
   "tests": {
     "[chromium] › auth/auth-soft-navigation.hermetic.spec.ts › auth soft navigation › captures fixed surfaces before hydration and after settlement": 7459,
     "[chromium] › auth/auth-soft-navigation.hermetic.spec.ts › auth soft navigation › compares fixed chrome across supported surfaces, viewport, locale, and theme": 6049,
-    "[chromium] › auth/auth-soft-navigation.hermetic.spec.ts › auth soft navigation › keeps protected content hidden and offers retry when initial verification times out": 11720,
-    "[chromium] › auth/auth-soft-navigation.hermetic.spec.ts › auth soft navigation › preserves an established workspace through a bounded auth probe timeout and retry": 11612,
     "[chromium] › issues/issue-detail-entry-continuity.hermetic.spec.ts › Hermetic issue detail hard-entry continuity › keeps the same panel through three cold and three warm hard entries": 8308,
     "[chromium] › issues/issue-drill-nav.hermetic.spec.ts › Direct detail first relationship move › keeps one 1440×900 sheet through the delayed first move in three fresh contexts": 6056,
     "[chromium] › issues/issue-layout-restore.hermetic.spec.ts › Hermetic persisted issue layout › holds the saved panel and Description geometry through reload loading states": 5559,

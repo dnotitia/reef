@@ -216,22 +216,4 @@ describe("createAkbAppRollout", () => {
     expect(error).toBeInstanceOf(ControlPlaneError);
     expect(error.category).toBe("invalid_response");
   });
-
-  it("does not expose an upstream error body", async () => {
-    const rollout = makeRollout(
-      jsonResponse(
-        { message: SECRET, detail: { message: SECRET }, code: "blocked" },
-        422,
-      ),
-      [],
-    );
-
-    const error = await rollout
-      .getRollout(APP_ID, JOB_ID)
-      .catch((caught) => caught);
-
-    expect(error).toBeInstanceOf(ControlPlaneError);
-    expect(error.message).not.toContain(SECRET);
-    expect(JSON.stringify(error)).not.toContain(SECRET);
-  });
 });

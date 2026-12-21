@@ -148,27 +148,4 @@ describe("SprintRolloverNudge", () => {
       ),
     ).toHaveClass("[word-break:keep-all]");
   });
-
-  it("keeps the nudge secondary when a resumable rollover is already visible", () => {
-    render(
-      wrap(
-        <SprintRolloverNudge
-          sprint={SPRINT}
-          issues={ISSUES}
-          issueState="available"
-          now={Date.parse("2026-09-06T00:00:00Z")}
-          canEdit
-          priority="secondary"
-          onOpen={vi.fn()}
-        />,
-      ),
-    );
-
-    const nudge = screen.getByTestId("sprint-rollover-nudge");
-    expect(nudge).toHaveAttribute("data-priority", "secondary");
-    expect(nudge).toHaveTextContent("Sprint 14 has passed its end date");
-    expect(
-      screen.getByRole("button", { name: "Close and roll over" }),
-    ).toBeEnabled();
-  });
 });

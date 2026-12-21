@@ -39,31 +39,6 @@ describe("useUserSearch", () => {
     vi.clearAllMocks();
   });
 
-  it("returns collaborator list on success", async () => {
-    mockApiFetch.mockResolvedValue(
-      new Response(JSON.stringify({ users: mockCollaborators }), {
-        status: 200,
-      }),
-    );
-
-    const { result } = renderHook(() => useUserSearch("", "owner/repo"), {
-      wrapper: createQueryWrapper(),
-    });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toEqual(mockCollaborators);
-  });
-
-  it("is in loading state initially", () => {
-    mockApiFetch.mockReturnValue(new Promise(() => {})); // does not resolves
-
-    const { result } = renderHook(() => useUserSearch("", "owner/repo"), {
-      wrapper: createQueryWrapper(),
-    });
-
-    expect(result.current.isLoading).toBe(true);
-  });
-
   it("surfaces isError on non-200 response", async () => {
     mockApiFetch.mockResolvedValue(
       new Response(JSON.stringify({ error: "Authentication required." }), {
@@ -87,23 +62,6 @@ describe("useUserSearch", () => {
     // enabled: false → fetchStatus is 'idle' (not fetching)
     expect(result.current.fetchStatus).toBe("idle");
     expect(mockApiFetch).not.toHaveBeenCalled();
-  });
-
-  it("passes query param in URL when query is non-empty", async () => {
-    mockApiFetch.mockResolvedValue(
-      new Response(JSON.stringify({ users: [mockCollaborators[0]] }), {
-        status: 200,
-      }),
-    );
-
-    const { result } = renderHook(() => useUserSearch("alice", "owner/repo"), {
-      wrapper: createQueryWrapper(),
-    });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(mockApiFetch).toHaveBeenCalledWith(
-      expect.stringContaining("q=alice"),
-    );
   });
 
   it("keeps separate cached results when the query changes on one client", async () => {

@@ -118,21 +118,6 @@ describe("useIssueList", () => {
     expect(mockApiFetch).not.toHaveBeenCalled();
   });
 
-  it("surfaces isError on non-200 response", async () => {
-    mockApiFetch.mockResolvedValue(
-      new Response(JSON.stringify({ error: "Workspace not found." }), {
-        status: 404,
-      }),
-    );
-
-    const { result } = renderHook(() => useIssueList("reef-acme"), {
-      wrapper: createQueryWrapper(),
-    });
-
-    await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(result.current.error?.message).toContain("Workspace not found");
-  });
-
   it("refetches an issue failure into a successful empty result", async () => {
     mockApiFetch
       .mockResolvedValueOnce(

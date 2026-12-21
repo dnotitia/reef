@@ -83,13 +83,4 @@ describe("GET /api/issues/similar", () => {
     expect(mockCreateAkbAdapter).not.toHaveBeenCalled();
     expect(mockSearchSimilarIssues).not.toHaveBeenCalled();
   });
-
-  it("400s without a vault param", async () => {
-    const res = await GET(
-      new Request("http://localhost/api/issues/similar?q=duplicate", {
-        headers: authedHeaders(),
-      }),
-    );
-    expect(res.status).toBe(400);
-  });
 });

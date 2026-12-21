@@ -121,18 +121,6 @@ describe("OnboardingPanel", () => {
     window.localStorage.clear();
   });
 
-  it("renders the greenfield form by default with REEF as the prefix", async () => {
-    setupMockApi();
-
-    render(wrap(<OnboardingPanel resumeState={emptyResumeState()} />));
-
-    expect(await screen.findByTestId("onboarding-panel")).toBeInTheDocument();
-    expect(screen.getByTestId("greenfield-vault-name-input")).toBeVisible();
-    expect(screen.getByTestId("greenfield-project-prefix-input")).toHaveValue(
-      "REEF",
-    );
-  });
-
   it("includes optional monitored repos (with github_id) in the create request", async () => {
     // The repo picker fetches through the deployment-managed GitHub App.
     setupMockApi({

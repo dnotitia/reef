@@ -53,19 +53,6 @@ describe("useThemeStore", () => {
     expect(useThemeStore.getState().theme).toBe("system");
   });
 
-  it("hydrate is idempotent — a second call does not clobber a newer value", async () => {
-    await setConfigValue("theme", "dark");
-    await useThemeStore.getState().hydrate();
-    expect(useThemeStore.getState().theme).toBe("dark");
-
-    // A control changed the theme after hydration; re-running hydrate (e.g. a
-    // re-mount) should not reset it to the stale stored read.
-    useThemeStore.setState({ theme: "light" });
-    await useThemeStore.getState().hydrate();
-
-    expect(useThemeStore.getState().theme).toBe("light");
-  });
-
   it("does not revert a theme picked while the initial read is in flight", async () => {
     // Race: the menu/Settings controls are live before hydrate's async Dexie
     // read resolves. A quick switch mid-hydration should win over the stale

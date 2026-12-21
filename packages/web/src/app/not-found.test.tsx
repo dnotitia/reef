@@ -26,27 +26,4 @@ describe("app/not-found", () => {
       screen.queryByText("This page could not be found."),
     ).not.toBeInTheDocument();
   });
-
-  it("renders the same information architecture from the Korean catalog", () => {
-    render(
-      <IntlTestProvider locale="ko">
-        <NotFound />
-      </IntlTestProvider>,
-    );
-
-    expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: "페이지를 찾을 수 없습니다",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "찾으시는 페이지가 없거나 다른 위치로 이동했을 수 있습니다.",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "reef 홈으로 이동" }),
-    ).toHaveAttribute("href", "/");
-  });
 });

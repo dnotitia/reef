@@ -27,18 +27,6 @@ describe("WorkspaceSubNav (REEF-183)", () => {
     navigationState.pathname = "/workspace/reef-test/settings/workspace";
   });
 
-  it("renders the General and Members sub-views as addressable links (AC3)", () => {
-    render(<WorkspaceSubNav />);
-    expect(screen.getByRole("link", { name: "General" })).toHaveAttribute(
-      "href",
-      "/workspace/reef-test/settings/workspace",
-    );
-    expect(screen.getByRole("link", { name: "Members" })).toHaveAttribute(
-      "href",
-      "/workspace/reef-test/settings/workspace/members",
-    );
-  });
-
   it("activates General on the index route only", () => {
     render(<WorkspaceSubNav />);
     expect(screen.getByRole("link", { name: "General" })).toHaveAttribute(

@@ -69,17 +69,6 @@ describe("GET /api/issues/[id]/comments", () => {
     );
   });
 
-  it("400s without a vault param", async () => {
-    const res = await GET(
-      new Request("http://localhost/api/issues/REEF-001/comments", {
-        headers: authedHeaders(),
-      }),
-      params(),
-    );
-    expect(res.status).toBe(400);
-    expect(mockListComments).not.toHaveBeenCalled();
-  });
-
   it("400s on a malformed issue id", async () => {
     const res = await GET(
       new Request("http://localhost/api/issues/nope/comments?vault=v", {
@@ -148,19 +137,6 @@ describe("POST /api/issues/[id]/comments", () => {
       "alice",
       parentId,
     );
-  });
-
-  it("400s a non-UUID reply target", async () => {
-    const res = await POST(
-      new Request("http://localhost/api/issues/REEF-001/comments?vault=v", {
-        method: "POST",
-        headers: authedHeaders(),
-        body: JSON.stringify({ body: "reply", parent_comment_id: "not-uuid" }),
-      }),
-      params(),
-    );
-    expect(res.status).toBe(400);
-    expect(mockCreateComment).not.toHaveBeenCalled();
   });
 
   it("returns a PM-facing parent error without leaking cross-issue existence", async () => {

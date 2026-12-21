@@ -62,10 +62,6 @@ describe("findPlanningName", () => {
 });
 
 describe("selectActiveSprint", () => {
-  it("returns the lone active sprint", () => {
-    expect(selectActiveSprint(catalog.sprints)?.id).toBe("spr-1");
-  });
-
   it("chooses the latest active start date, then the highest id", () => {
     expect(
       selectActiveSprint([

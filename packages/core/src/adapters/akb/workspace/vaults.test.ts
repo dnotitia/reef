@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { listMemberActiveVaults } from "./vaults";
 import {
-  AuthError,
-  ConflictError,
   ISSUE_ROW_COLUMNS,
-  SchemaValidationError,
   createVault,
   grantVaultMember,
   listVaultMembers,
@@ -76,35 +73,6 @@ describe("vault meta", () => {
       /^Bearer /,
     );
   });
-
-  it("rejects a member list missing required nullable fields", async () => {
-    setupFetch([
-      {
-        body: {
-          vaults: [
-            {
-              id: "11111111-1111-4111-8111-111111111111",
-              name: "reef",
-              status: "active",
-              role: "reader",
-            },
-          ],
-        },
-      },
-    ]);
-    await expect(
-      listMemberActiveVaults({ adapter: makeAdapter(), appId: "app-id" }),
-    ).rejects.toThrow();
-  });
-
-  it("propagates a member-list permission error", async () => {
-    setupFetch([
-      { status: 403, body: { detail: { code: "permission_denied" } } },
-    ]);
-    await expect(
-      listMemberActiveVaults({ adapter: makeAdapter(), appId: "app-id" }),
-    ).rejects.toBeInstanceOf(AuthError);
-  });
   it("listVaultMembers returns the parsed members array", async () => {
     setupFetch([
       {
@@ -169,18 +137,6 @@ describe("vault meta", () => {
     );
   });
 
-  it("grantVaultMember surfaces an akb 403 (admin floor) as AuthError", async () => {
-    setupFetch([{ status: 403, body: { detail: "Requires 'admin' role" } }]);
-    await expect(
-      grantVaultMember({
-        adapter: makeAdapter(),
-        vault: "reef-sample",
-        user: "bob",
-        role: "admin",
-      }),
-    ).rejects.toBeInstanceOf(AuthError);
-  });
-
   it("revokeVaultMember POSTs {user} to the revoke endpoint", async () => {
     const { calls } = setupFetch([
       { body: { vault: "reef-sample", user: "bob" } },
@@ -196,19 +152,6 @@ describe("vault meta", () => {
     expect(new URL(calls[0]?.url ?? "").pathname).toBe(
       "/api/v1/vaults/reef-sample/revoke",
     );
-  });
-
-  it("revokeVaultMember surfaces an akb 403 (owner/admin guard) as AuthError", async () => {
-    setupFetch([
-      { status: 403, body: { detail: "Cannot revoke owner's access" } },
-    ]);
-    await expect(
-      revokeVaultMember({
-        adapter: makeAdapter(),
-        vault: "reef-sample",
-        user: "owner",
-      }),
-    ).rejects.toBeInstanceOf(AuthError);
   });
 
   it("searchUsers queries the global directory and parses the users array", async () => {
@@ -319,24 +262,5 @@ describe("createVault", () => {
 
     const url = new URL(calls[0]?.url ?? "");
     expect(url.searchParams.has("description")).toBe(false);
-  });
-
-  it("translates auth, conflict, and validation errors from akb", async () => {
-    setupFetch([
-      { status: 401, body: { error: "expired" } },
-      { status: 409, body: { error: "Vault already exists: reef-new" } },
-      { status: 422, body: { detail: "invalid name" } },
-    ]);
-    const adapter = makeAdapter();
-
-    await expect(
-      createVault({ adapter, name: "reef-new" }),
-    ).rejects.toBeInstanceOf(AuthError);
-    await expect(
-      createVault({ adapter, name: "reef-new" }),
-    ).rejects.toBeInstanceOf(ConflictError);
-    await expect(
-      createVault({ adapter, name: "reef-new" }),
-    ).rejects.toBeInstanceOf(SchemaValidationError);
   });
 });

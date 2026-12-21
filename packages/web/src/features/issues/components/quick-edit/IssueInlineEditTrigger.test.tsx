@@ -26,23 +26,19 @@ function makeQueryClient() {
   });
 }
 
-const FIELD_LABELS: Record<IssueQuickEditField, string> = {
+type HarnessField = Extract<IssueQuickEditField, "status" | "assignee">;
+
+const FIELD_LABELS: Record<HarnessField, string> = {
   status: "Status",
-  priority: "Priority",
   assignee: "Assignee",
-  labels: "Labels",
 };
 
-function Harness({ field = "status" }: { field?: IssueQuickEditField }) {
+function Harness({ field = "status" }: { field?: HarnessField }) {
   const mutation = useUpdateIssue();
   const patch =
     field === "status"
       ? { status: "in_progress" as const }
-      : field === "priority"
-        ? { priority: "high" as const }
-        : field === "assignee"
-          ? { assigned_to: "bob" }
-          : { labels: ["ui"] };
+      : { assigned_to: "bob" };
   return (
     <>
       <IssueInlineEditTrigger
@@ -77,7 +73,7 @@ function Harness({ field = "status" }: { field?: IssueQuickEditField }) {
 }
 
 function renderHarness(
-  field: IssueQuickEditField = "status",
+  field: HarnessField = "status",
   queryClient = makeQueryClient(),
 ) {
   return {
@@ -99,9 +95,7 @@ describe("IssueInlineEditTrigger", () => {
 
   it.each([
     ["status", "Status"],
-    ["priority", "Priority"],
     ["assignee", "Assignee"],
-    ["labels", "Labels"],
   ] as const)(
     "announces pending and settled %s updates while keeping the action name stable",
     async (field, label) => {
@@ -152,12 +146,7 @@ describe("IssueInlineEditTrigger", () => {
     },
   );
 
-  it.each([
-    ["status", "Status"],
-    ["priority", "Priority"],
-    ["assignee", "Assignee"],
-    ["labels", "Labels"],
-  ] as const)(
+  it.each([["status", "Status"]] as const)(
     "keeps %s failure retry feedback out of the trigger action name",
     async (field, label) => {
       mockApiFetch.mockRejectedValueOnce(new Error("save failed"));

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   IssueAttachmentCreateInputSchema,
   IssueAttachmentSchema,
-  IssueAttachmentSourceEnum,
 } from "./attachment";
 
 describe("IssueAttachmentSchema (REEF-349)", () => {
@@ -24,14 +23,6 @@ describe("IssueAttachmentSchema (REEF-349)", () => {
 
     expect(attachment.file_uri).toBe("akb://reef-test/issues/file/file-1");
     expect(attachment.inline).toBe(true);
-  });
-
-  it("recognizes all user/import attachment sources", () => {
-    expect(IssueAttachmentSourceEnum.options).toEqual([
-      "issue_body",
-      "comment",
-      "jira_import",
-    ]);
   });
 
   it("rejects negative byte sizes and invalid sources", () => {

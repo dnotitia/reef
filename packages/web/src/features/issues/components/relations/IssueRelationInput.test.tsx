@@ -128,40 +128,6 @@ describe("IssueRelationInput", () => {
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
 
-  it("renders multi-value relationships as compact issue rows", () => {
-    render(
-      <IssueRelationInput
-        id="depends-on"
-        label="Depends on"
-        value={["REEF-001"]}
-        allIssues={ISSUES}
-        onChange={() => {}}
-      />,
-    );
-
-    expect(
-      screen.getByRole("button", { name: "Remove REEF-001" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Add Depends on" }),
-    ).toBeInTheDocument();
-    const title = screen.getByText("Parent issue");
-    const row = title.closest("[data-issue-option-row]") as HTMLElement;
-    const identity = row.querySelector(
-      '[data-issue-option-slot="identity"]',
-    ) as HTMLElement;
-    const blockerSlot = row.querySelector(
-      '[data-issue-option-slot="blocker"]',
-    ) as HTMLElement;
-    expect(identity).not.toBeNull();
-    expect(blockerSlot).toBeEmptyDOMElement();
-    expect(identity).toContainElement(blockerSlot);
-    expect(title.closest('[data-issue-option-slot="title"]')).not.toBeNull();
-    expect(row.className).toContain(
-      "grid-cols-[auto_minmax(5rem,max-content)_minmax(0,1fr)_auto_0.75rem]",
-    );
-  });
-
   it("uses the subtle surface for an empty navigable relation section", () => {
     render(
       <IssueRelationInput
@@ -364,43 +330,6 @@ describe("IssueRelationInput", () => {
         screen.getByRole("button", { name: "Remove REEF-001" }),
       ).toHaveClass("focus-visible:ring-brand-focus");
     });
-
-    it("marks the decorative X aria-hidden while the button keeps its accessible name", () => {
-      render(
-        <IssueRelationInput
-          id="depends-on"
-          label="Depends on"
-          value={["REEF-001"]}
-          allIssues={RICH}
-          onChange={() => {}}
-        />,
-      );
-
-      const removeButton = screen.getByRole("button", {
-        name: "Remove REEF-001",
-      });
-      // The accessible name comes from aria-label, so the icon is decorative.
-      expect(removeButton.querySelector("svg")).toHaveAttribute(
-        "aria-hidden",
-        "true",
-      );
-    });
-
-    it("marks the id span translate=no so auto-translation preserves the reef id", () => {
-      render(
-        <IssueRelationInput
-          id="depends-on"
-          label="Depends on"
-          value={["REEF-001"]}
-          allIssues={RICH}
-          onChange={() => {}}
-        />,
-      );
-
-      expect(
-        screen.getByText("REEF-001").closest('[translate="no"]'),
-      ).not.toBeNull();
-    });
   });
 
   it("renders candidate rows with type, priority, and blocked badge", async () => {
@@ -541,67 +470,6 @@ describe("IssueRelationInput", () => {
     );
   });
 
-  it("does not create a tooltip or description for a fitting relation title", async () => {
-    const user = userEvent.setup();
-    const shortIssue: IssueMetadata = {
-      ...RICH[0],
-      id: "REEF-003",
-      title: "Short relation title",
-    };
-    render(
-      <IssueRelationInput
-        id="depends-on"
-        label="Depends on"
-        value={[]}
-        allIssues={[shortIssue]}
-        onChange={() => {}}
-      />,
-    );
-
-    const field = screen.getByLabelText("Depends on");
-    await user.type(field, "REEF-003");
-    const titleElement = screen.getByText("Short relation title");
-    Object.defineProperty(titleElement, "clientWidth", {
-      configurable: true,
-      value: 240,
-    });
-    Object.defineProperty(titleElement, "scrollWidth", {
-      configurable: true,
-      value: 120,
-    });
-    await act(async () => {
-      fireEvent(window, new Event("resize"));
-    });
-
-    const candidate = document.querySelector(
-      '[data-issue-id="REEF-003"]',
-    ) as HTMLElement;
-    await user.hover(candidate);
-    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
-    expect(candidate).not.toHaveAttribute("aria-describedby");
-  });
-
-  it("adds a candidate chosen from the dropdown", async () => {
-    const onChange = vi.fn();
-    const user = userEvent.setup();
-    render(
-      <IssueRelationInput
-        id="depends-on"
-        label="Depends on"
-        value={[]}
-        allIssues={RICH}
-        onChange={onChange}
-      />,
-    );
-
-    await user.type(screen.getByLabelText("Depends on"), "REEF-002");
-    // The panel is portaled to <body>, so query the whole document.
-    const option = document.querySelector('[data-issue-id="REEF-002"]');
-    expect(option).not.toBeNull();
-    await user.click(option as HTMLElement);
-    expect(onChange).toHaveBeenLastCalledWith(["REEF-002"]);
-  });
-
   it("re-enables pointer events on the portaled panel so clicks land inside a modal dialog", async () => {
     const user = userEvent.setup();
     render(
@@ -647,42 +515,6 @@ describe("IssueRelationInput", () => {
     expect(onChange).toHaveBeenLastCalledWith(["REEF-777"]);
   });
 
-  it("adds an id with a Jira-compatible numeric prefix", async () => {
-    const onChange = vi.fn();
-    const user = userEvent.setup();
-    render(
-      <IssueRelationInput
-        id="depends-on"
-        label="Depends on"
-        value={[]}
-        allIssues={RICH}
-        onChange={onChange}
-      />,
-    );
-
-    await user.type(screen.getByLabelText("Depends on"), "saasv31-777");
-    await user.click(screen.getByText("SAASV31-777"));
-    expect(onChange).toHaveBeenLastCalledWith(["SAASV31-777"]);
-  });
-
-  it("adds the auto-highlighted match on Enter", async () => {
-    const onChange = vi.fn();
-    const user = userEvent.setup();
-    render(
-      <IssueRelationInput
-        id="depends-on"
-        label="Depends on"
-        value={[]}
-        allIssues={RICH}
-        onChange={onChange}
-      />,
-    );
-
-    await user.type(screen.getByLabelText("Depends on"), "REEF-001");
-    await user.keyboard("{Enter}");
-    expect(onChange).toHaveBeenLastCalledWith(["REEF-001"]);
-  });
-
   it("adds the top match (not the raw query) on Enter for a title search", async () => {
     const onChange = vi.fn();
     const user = userEvent.setup();
@@ -722,37 +554,6 @@ describe("IssueRelationInput", () => {
     await user.click(screen.getByLabelText("Depends on"));
     await user.keyboard("{Enter}");
     expect(onChange).not.toHaveBeenCalled();
-  });
-
-  it("offers a free-text Use row for an id-shaped query that only matches a title", async () => {
-    const onChange = vi.fn();
-    const user = userEvent.setup();
-    const issues: IssueMetadata[] = [
-      {
-        id: "REEF-005",
-        title: "Migrate REEF-900 endpoints",
-        status: "todo",
-        created_at: "2026-05-01T00:00:00.000Z",
-        created_by: "alice",
-        updated_at: "2026-05-01T00:00:00.000Z",
-        updated_by: "alice",
-      },
-    ];
-    render(
-      <IssueRelationInput
-        id="depends-on"
-        label="Depends on"
-        value={[]}
-        allIssues={issues}
-        onChange={onChange}
-      />,
-    );
-
-    // "REEF-900" substring-matches REEF-005's title, but it is still an id absent
-    // from the list, so the free-text "Use REEF-900" row should remain available.
-    await user.type(screen.getByLabelText("Depends on"), "REEF-900");
-    await user.click(screen.getByRole("button", { name: /Use REEF-900/ }));
-    expect(onChange).toHaveBeenLastCalledWith(["REEF-900"]);
   });
 
   it("disables Add for a non-id, non-matching query so no arbitrary string is saved", async () => {

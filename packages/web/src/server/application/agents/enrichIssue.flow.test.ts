@@ -133,7 +133,6 @@ describe("enrichIssue", () => {
       });
     const adapter = {
       model: vi.fn(),
-      streamText: vi.fn(),
       generateText,
     } as unknown as LlmAdapter;
 
@@ -235,39 +234,9 @@ describe("enrichIssue", () => {
     expect(adapter.generateText).not.toHaveBeenCalled();
   });
 
-  it("returns an empty result when the LLM produces no usable suggestions", async () => {
-    const adapter = mockAdapter(
-      JSON.stringify({ suggestions: [{ field: "priority", value: "bogus" }] }),
-    );
-    const result = await enrichIssue({
-      adapter,
-      akbAdapter: { request: vi.fn() } as unknown as AkbAdapter,
-      githubAdapter: stubGithubAdapter,
-      request: baseRequest,
-    });
-    expect(result.suggestions).toEqual([]);
-  });
-
-  it("wraps non-LlmError failures in LlmError", async () => {
-    const adapter = {
-      model: vi.fn(),
-      streamText: vi.fn(),
-      generateText: vi.fn().mockRejectedValue(new Error("network down")),
-    } as unknown as LlmAdapter;
-    await expect(
-      enrichIssue({
-        adapter,
-        akbAdapter: { request: vi.fn() } as unknown as AkbAdapter,
-        githubAdapter: stubGithubAdapter,
-        request: baseRequest,
-      }),
-    ).rejects.toBeInstanceOf(LlmError);
-  });
-
   it("does not classify optional GitHub tool auth failures as workspace auth", async () => {
     const adapter = {
       model: vi.fn(),
-      streamText: vi.fn(),
       generateText: vi.fn().mockRejectedValue(new AuthError({})),
     } as unknown as LlmAdapter;
 
@@ -294,7 +263,6 @@ describe("enrichIssue", () => {
 
     const adapter = {
       model: vi.fn(),
-      streamText: vi.fn(),
       generateText: vi.fn().mockRejectedValue(retryError),
     } as unknown as LlmAdapter;
 

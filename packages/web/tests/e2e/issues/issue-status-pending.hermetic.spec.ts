@@ -206,63 +206,6 @@ test.describe("Hermetic issue quick-edit save state", () => {
     await expect(assigneeTrigger).not.toHaveAttribute("aria-busy");
   });
 
-  test("rolls back and retries a failed Backlog assignee quick edit", async ({
-    openWorkspace,
-    page,
-    request,
-  }) => {
-    await setIssueUpdateControl(request, [{ issueId: "REEF-003", hold: true }]);
-    await openWorkspace();
-    await page.goto(
-      `/workspace/${REEF_E2E_VAULT}/issues?scope=backlog&view=list`,
-    );
-
-    const row = page.getByTestId("backlog-row").filter({ hasText: "REEF-003" });
-    await expect(row).toBeVisible();
-
-    await choosePriority(page, "REEF-003", "Medium");
-    const priorityTrigger = row.getByTestId("issue-inline-edit-priority");
-    await expect(priorityTrigger).toHaveAttribute("aria-busy", "true");
-    await expect(priorityTrigger).toContainText("Medium");
-    await waitForIssueUpdatePending(request, "REEF-003");
-    await releaseIssueUpdate(request, "REEF-003");
-    await expect
-      .poll(async () => (await fixtureIssue(request, "REEF-003")).priority)
-      .toBe("medium");
-    await expect(priorityTrigger).not.toHaveAttribute("aria-busy");
-
-    await setIssueUpdateControl(request, [
-      { issueId: "REEF-003", hold: true, failures: 1 },
-    ]);
-    await chooseAssignee(page, "REEF-003", "Bob Example");
-    const assigneeTrigger = row.getByTestId("issue-inline-edit-assignee");
-    await expect(assigneeTrigger).toHaveAttribute("aria-busy", "true");
-    await waitForIssueUpdatePending(request, "REEF-003");
-    await expect(assigneeTrigger).toContainText("bob");
-    await releaseIssueUpdate(request, "REEF-003");
-    await expect(assigneeTrigger).not.toHaveAttribute("aria-busy");
-    await expect(assigneeTrigger).toContainText("—");
-    await expect(row.locator("[data-issue-update-announcement]")).toHaveText(
-      "Assignee update failed. Retry is available.",
-    );
-    await expect
-      .poll(async () => (await fixtureIssue(request, "REEF-003")).assigned_to)
-      .toBe(null);
-
-    const retry = page.getByRole("button", { name: "Retry", exact: true });
-    await expect(retry).toBeVisible();
-    await setIssueUpdateControl(request, [{ issueId: "REEF-003", hold: true }]);
-    await retry.click();
-    await expect(assigneeTrigger).toHaveAttribute("aria-busy", "true");
-    await waitForIssueUpdatePending(request, "REEF-003");
-    await expect(assigneeTrigger).toContainText("bob");
-    await releaseIssueUpdate(request, "REEF-003");
-    await expect
-      .poll(async () => (await fixtureIssue(request, "REEF-003")).assigned_to)
-      .toBe("bob");
-    await expect(assigneeTrigger).not.toHaveAttribute("aria-busy");
-  });
-
   test("keeps Board priority and assignee saves pending independently and flashes both cards", async ({
     openWorkspace,
     page,

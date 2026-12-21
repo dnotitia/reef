@@ -38,11 +38,6 @@ describe("extractAkbSession", () => {
     }
   });
 
-  it("throws AuthError when __reef_session cookie is missing among other cookies", () => {
-    const req = makeRequest("other=1; another=2");
-    expect(() => extractAkbSession(req)).toThrow(AuthError);
-  });
-
   it("AuthError context distinguishes expired cookie", () => {
     const jwt = makeJwt({ exp: pastExp });
     try {

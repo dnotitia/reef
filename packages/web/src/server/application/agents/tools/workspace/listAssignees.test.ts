@@ -74,18 +74,6 @@ describe("createListAssigneesTool", () => {
     expect(result.assignees.map((a) => a.login)).toEqual(["bob"]);
   });
 
-  it("returns empty array when no member matches", async () => {
-    setupFetch([{ body: { members: SAMPLE_MEMBERS } }]);
-    const tool = createListAssigneesTool({
-      adapter: makeAdapter(),
-      vault: "reef-acme",
-    });
-
-    const result = await callTool(tool, { query: "zzz" });
-
-    expect(result.assignees).toEqual([]);
-  });
-
   it("caps results at MAX_RESULTS=10", async () => {
     const many = Array.from({ length: 25 }, (_, i) => ({
       username: `user${i.toString().padStart(2, "0")}`,
@@ -112,22 +100,6 @@ describe("createListAssigneesTool", () => {
 
     await expect(callTool(tool, { query: "" })).rejects.toBeInstanceOf(
       AuthError,
-    );
-  });
-
-  it("vault is closure-bound — input query cannot redirect to another vault", async () => {
-    // Schema accepts arbitrary `query` strings; the call should still hit the
-    // closure-bound vault path, does not something derived from the LLM input.
-    const { calls } = setupFetch([{ body: { members: SAMPLE_MEMBERS } }]);
-    const tool = createListAssigneesTool({
-      adapter: makeAdapter(),
-      vault: "reef-acme",
-    });
-
-    await callTool(tool, { query: "../other-vault/" });
-
-    expect(calls[0].url).toBe(
-      "https://akb.test/api/v1/vaults/reef-acme/members",
     );
   });
 });

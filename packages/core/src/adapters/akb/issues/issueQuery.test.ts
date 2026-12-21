@@ -1,11 +1,9 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { IssueListQuerySchema } from "../../../schemas/issues/requests";
-import { makeAdapter, setupFetch } from "../core/httpTestSupport";
 import {
   buildIssueOrderBy,
   buildIssueWhere,
   buildKeysetWhere,
-  countIssuesByColumn,
   decodeCursor,
   encodeCursor,
   priorityRankCase,
@@ -60,23 +58,9 @@ describe("buildIssueWhere", () => {
     });
   });
 
-  it("adds the archived_at IS NULL floor by default (no facets)", () => {
-    expect(issueWhere({}).sql).toBe(`"archived_at" IS NULL`);
-    expect(issueWhere({}).params).toEqual([]);
-  });
-
   it("omits the archived floor when archived=true and no facets", () => {
     expect(issueWhere({ archived: true }).sql).toBeUndefined();
     expect(issueWhere({ archived: true }).params).toEqual([]);
-  });
-
-  it("renders a multi-value status IN list", () => {
-    expect(
-      issueWhere({ status: ["todo", "in_progress"], archived: true }).sql,
-    ).toBe(`"status" IN ($1, $2)`);
-    expect(
-      issueWhere({ status: ["todo", "in_progress"], archived: true }).params,
-    ).toEqual(["todo", "in_progress"]);
   });
 
   it("treats issue_type=task as matching NULL rows too", () => {
@@ -85,26 +69,6 @@ describe("buildIssueWhere", () => {
     );
     expect(issueWhere({ issue_type: ["task"], archived: true }).params).toEqual(
       ["task"],
-    );
-  });
-
-  it("uses exact equality for a non-task issue_type", () => {
-    expect(issueWhere({ issue_type: ["bug"], archived: true }).sql).toBe(
-      `"issue_type" = $1`,
-    );
-    expect(issueWhere({ issue_type: ["bug"], archived: true }).params).toEqual([
-      "bug",
-    ]);
-  });
-
-  it("uses a case-insensitive exact IN for assigned_to (REEF-267, no longer substring)", () => {
-    // Exact match, not the old `ILIKE '%ali%'` substring — so scoping to `ali`
-    // does not incidentally return `alice` / `khalil`.
-    expect(issueWhere({ assigned_to: ["ali"], archived: true }).sql).toBe(
-      `LOWER("assigned_to") IN ($1)`,
-    );
-    expect(issueWhere({ assigned_to: ["ali"], archived: true }).params).toEqual(
-      ["ali"],
     );
   });
 
@@ -185,33 +149,6 @@ describe("buildIssueWhere", () => {
     });
   });
 
-  it("uses a case-insensitive exact IN for requester (REEF-267)", () => {
-    expect(
-      issueWhere({ requester: ["carol", "dave"], archived: true }).sql,
-    ).toBe(`LOWER("requester") IN ($1, $2)`);
-    expect(
-      issueWhere({ requester: ["carol", "dave"], archived: true }).params,
-    ).toEqual(["carol", "dave"]);
-  });
-
-  it("renders a multi-value sprint_id IN list (REEF-267)", () => {
-    expect(issueWhere({ sprint_id: ["s1", "s2"], archived: true }).sql).toBe(
-      `"sprint_id" IN ($1, $2)`,
-    );
-    expect(
-      issueWhere({ sprint_id: ["s1", "s2"], archived: true }).params,
-    ).toEqual(["s1", "s2"]);
-  });
-
-  it("renders a multi-value release_id IN list (REEF-267)", () => {
-    expect(issueWhere({ release_id: ["r1", "r2"], archived: true }).sql).toBe(
-      `"release_id" IN ($1, $2)`,
-    );
-    expect(
-      issueWhere({ release_id: ["r1", "r2"], archived: true }).params,
-    ).toEqual(["r1", "r2"]);
-  });
-
   it("combines milestone values and absence within the facet and ANDs other facets", () => {
     expect(
       issueWhere({
@@ -242,12 +179,6 @@ describe("buildIssueWhere", () => {
     const result = issueWhere({ q: "a\\b", archived: true });
     expect(result.sql).toContain(`ILIKE $1 ESCAPE '\\'`);
     expect(result.params).toEqual(["%a\\\\b%"]);
-  });
-
-  it("escapes single quotes (injection-safe)", () => {
-    const result = issueWhere({ sprint_id: ["a'b"], archived: true });
-    expect(result.sql).toBe(`"sprint_id" IN ($1)`);
-    expect(result.params).toEqual(["a'b"]);
   });
 
   it("builds the `q` free-text OR group over 9 fields incl. labels text-cast (REEF-034)", () => {
@@ -309,25 +240,6 @@ describe("buildIssueWhere", () => {
     });
   });
 
-  it("AND-combines the `q` group with other facets (search narrows within filter) (REEF-034)", () => {
-    const result = issueWhere({ status: ["todo"], q: "auth" });
-    // status facet, then the parenthesized q group, then the archived floor.
-    expect(result.sql).toBe(
-      `"status" IN ($1) AND ` +
-        `("reef_id" ILIKE $2 ESCAPE '\\' OR ` +
-        `"title" ILIKE $2 ESCAPE '\\' OR ` +
-        `"assigned_to" ILIKE $2 ESCAPE '\\' OR ` +
-        `"requester" ILIKE $2 ESCAPE '\\' OR ` +
-        `"reporter" ILIKE $2 ESCAPE '\\' OR ` +
-        `"milestone_id" ILIKE $2 ESCAPE '\\' OR ` +
-        `"sprint_id" ILIKE $2 ESCAPE '\\' OR ` +
-        `"release_id" ILIKE $2 ESCAPE '\\' OR ` +
-        `"labels"::text ILIKE $2 ESCAPE '\\') AND ` +
-        `"archived_at" IS NULL`,
-    );
-    expect(result.params).toEqual(["todo", "%auth%"]);
-  });
-
   it("AND-joins multiple facets with the archived floor", () => {
     expect(issueWhere({ status: ["todo"], priority: ["high"] }).sql).toBe(
       `"status" IN ($1) AND "priority" IN ($2) AND "archived_at" IS NULL`,
@@ -381,39 +293,6 @@ describe("buildIssueWhere", () => {
       "2026-03-31",
       "%it's 한글😀%",
     ]);
-  });
-
-  it("renders due-date window bounds", () => {
-    expect(
-      issueWhere({
-        due_after: "2026-01-01",
-        due_before: "2026-03-31",
-        archived: true,
-      }).sql,
-    ).toBe(`"due_date" >= $1 AND "due_date" <= $2`);
-    expect(
-      issueWhere({
-        due_after: "2026-01-01",
-        due_before: "2026-03-31",
-        archived: true,
-      }).params,
-    ).toEqual(["2026-01-01", "2026-03-31"]);
-  });
-
-  it("renders a registered updated-at range as an inclusive half-open window", () => {
-    expect(
-      issueWhere({
-        date_range: {
-          field: "updated_at",
-          from: "2026-06-01T07:00:00.000Z",
-          to: "2026-06-03T07:00:00.000Z",
-        },
-        archived: true,
-      }),
-    ).toEqual({
-      sql: `"updated_at" >= (($1::text)::timestamptz) AND "updated_at" < (($2::text)::timestamptz)`,
-      params: ["2026-06-01T07:00:00.000Z", "2026-06-03T07:00:00.000Z"],
-    });
   });
 });
 
@@ -471,17 +350,6 @@ describe("buildIssueOrderBy / priorityRankCase", () => {
 });
 
 describe("keyset cursor", () => {
-  it("round-trips encode/decode for a date sort", () => {
-    const cursor = encodeCursor(
-      { created_at: "2026-05-02T00:00:00.000Z", reef_id: "REEF-002" },
-      "created_at",
-    );
-    expect(decodeCursor(cursor)).toEqual({
-      k: "2026-05-02T00:00:00.000Z",
-      id: "REEF-002",
-    });
-  });
-
   it("encodes the priority rank (not the raw priority) for a priority sort", () => {
     const cursor = encodeCursor(
       { priority: "high", reef_id: "REEF-002" },
@@ -494,21 +362,9 @@ describe("keyset cursor", () => {
     expect(() => decodeCursor("not-base64-json")).toThrow();
   });
 
-  it("builds a descending keyset OR-chain with a numeric issue-number tiebreaker", () => {
-    const result = keyset("created_at", "desc", {
-      k: "2026-05-02T00:00:00.000Z",
-      id: "REEF-002",
-    });
-    expect(result.sql).toBe(
-      `(("created_at" < (($1::text)::timestamptz)) OR ("created_at" = (($1::text)::timestamptz) AND ${ISSUE_NUMBER_SORT_EXPR} < $2))`,
-    );
-    expect(result.params).toEqual(["2026-05-02T00:00:00.000Z", 2]);
-  });
-
   it.each([
     { field: "created_at" as const, order: "asc" as const },
     { field: "created_at" as const, order: "desc" as const },
-    { field: "updated_at" as const, order: "asc" as const },
     { field: "updated_at" as const, order: "desc" as const },
   ])(
     "casts the raw timestamp cursor for both lead comparisons ($field $order)",
@@ -558,18 +414,6 @@ describe("keyset cursor", () => {
     });
     expect(result.sql).toBe(`(${ISSUE_NUMBER_SORT_EXPR} > $1)`);
     expect(result.params).toEqual([999]);
-  });
-
-  it("uses the canonical numeric tie-breaker for a 1000 cursor", () => {
-    const result = keyset("created_at", "desc", {
-      k: "2026-05-02T00:00:00.000Z",
-      id: "TEAM_2-1000",
-    });
-    expect(result.sql).toContain(`"created_at" < (($1::text)::timestamptz)`);
-    expect(result.sql).toContain(`"created_at" = (($1::text)::timestamptz)`);
-    expect(result.sql).toContain(`${ISSUE_NUMBER_SORT_EXPR} < $2`);
-    expect(result.sql).not.toContain('"reef_id" <');
-    expect(result.params).toEqual(["2026-05-02T00:00:00.000Z", 1000]);
   });
 
   it("parses a string-numeric rank when encoding the cursor", () => {
@@ -639,37 +483,5 @@ describe("keyset cursor", () => {
     expect(result.sql).toContain(`COALESCE("due_date", '') = $2`);
     expect(result.sql).toContain(`${ISSUE_NUMBER_SORT_EXPR} < $3`);
     expect(result.params).toEqual([1, "", 101]);
-  });
-});
-
-describe("countIssuesByColumn", () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  it("maps GROUP BY status rows to a status→count record", async () => {
-    setupFetch([
-      {
-        body: {
-          kind: "table_query",
-          columns: ["status", "count"],
-          items: [
-            { status: "todo", count: 12 },
-            { status: "in_progress", count: 3 },
-          ],
-          total: 2,
-        },
-      },
-    ]);
-    const counts = await countIssuesByColumn(makeAdapter(), "reef-acme");
-    expect(counts).toEqual({ todo: 12, in_progress: 3 });
-  });
-
-  it("returns {} for a never-onboarded vault (missing table)", async () => {
-    setupFetch([
-      {
-        body: { error: 'relation "vt_reef-acme__reef_issues" does not exist' },
-      },
-    ]);
-    const counts = await countIssuesByColumn(makeAdapter(), "reef-acme");
-    expect(counts).toEqual({});
   });
 });

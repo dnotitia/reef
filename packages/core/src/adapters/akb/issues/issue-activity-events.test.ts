@@ -19,7 +19,6 @@ import {
   reconcileJiraImportedAttachmentActivityActor,
   setupFetch,
   sqlRequestBody,
-  statusChangeEventKey,
 } from "../core/akb.testSupport";
 
 // REEF-063: the immutable issue activity log (reef_activity).
@@ -56,18 +55,6 @@ function makeActivityRow(
     ...overrides,
   };
 }
-
-function lastSql(body: unknown): string {
-  return JSON.parse(body as string).sql as string;
-}
-
-describe("statusChangeEventKey", () => {
-  it("is a deterministic from→to@timestamp key", () => {
-    expect(
-      statusChangeEventKey("todo", "in_progress", "2026-06-18T01:00:00.000Z"),
-    ).toBe("status_change:todo->in_progress@2026-06-18T01:00:00.000Z");
-  });
-});
 
 describe("issue body mention activity", () => {
   it("uses the document commit as its idempotency key", () => {
@@ -169,26 +156,6 @@ describe("appendStatusChangeEvent", () => {
     // Semantic actor / event time / provenance live in meta.
     expect(insertSql).toContain("$4::json");
     expect(insertSql).toContain("$5::json");
-  });
-
-  it("reports a replay as not inserted when the composite key conflicts", async () => {
-    const { calls } = setupFetch([
-      { body: makeSqlQueryResponse([], ["id"]) }, // INSERT … RETURNING id → 0 rows (guard matched)
-    ]);
-
-    await appendStatusChangeEvent(makeAdapter(), "reef-sample", {
-      reefId: "REEF-063",
-      from: "todo",
-      to: "in_progress",
-      at: "2026-06-18T01:00:00.000Z",
-      actor: "alice",
-    });
-
-    expect(calls).toHaveLength(1);
-    const insertSql = lastSql(calls[0]?.init?.body);
-    expect(insertSql).toContain(
-      "ON CONFLICT (reef_id, event_key) DO NOTHING RETURNING id",
-    );
   });
 
   it("defaults meta.source to null when no provenance is given", async () => {

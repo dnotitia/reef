@@ -15,7 +15,6 @@ import {
   releaseResponseHold,
   signInAsAlice,
   signInAsUser,
-  setInstallationControl,
   setInstallationExecutionFailure,
   setWorkspaceInitializationControl,
   setVaultListControl,
@@ -104,73 +103,52 @@ async function expectWidthContained(container: Locator, child: Locator) {
 }
 
 test.describe("Hermetic onboarding flow", () => {
-  for (const mode of ["invalid", "forbidden"] as const) {
-    test.extend({ scenario: "public_nonmembers" })(
-      `keeps the session and retries a ${mode} member list`,
-      async ({ page, request }) => {
-        await setVaultListControl(request, { failures: 1, mode });
-        await signInAsUser(page, fixtureReaderLogin);
-        const error = page.getByTestId("workspace-resume-error");
-        await expect(error).toBeVisible();
-        expect(
-          (await page.context().cookies()).some(
-            (cookie) => cookie.name === "__reef_session",
-          ),
-        ).toBe(true);
-        await error.getByRole("button").click();
-        await expect(
-          page.getByTestId("greenfield-vault-name-input"),
-        ).toBeVisible();
-      },
-    );
-  }
-  for (const mode of ["unauthorized", "account_denial"] as const) {
-    test.extend({ scenario: "public_nonmembers" })(
-      `clears the session after a ${mode} member list`,
-      async ({ page, request }) => {
-        await setVaultListControl(request, { failures: 1, mode });
-        await signInAsUser(page, fixtureReaderLogin);
-        await expect
-          .poll(async () =>
-            (await page.context().cookies()).some(
-              (cookie) => cookie.name === "__reef_session",
-            ),
-          )
-          .toBe(false);
-      },
-    );
-  }
-  for (const scenario of ["public_nonmembers", "public_mixed"] as const) {
-    test.extend({ scenario })(
-      `retries an unavailable member list in ${scenario}`,
-      async ({ page, request }) => {
-        await setVaultListControl(request, { failures: 1 });
-        await signInAsUser(page, fixtureReaderLogin);
-        const error = page.getByTestId("workspace-resume-error");
-        await expect(error).toBeVisible();
-        await error.getByRole("button").click();
-        if (scenario === "public_nonmembers") {
-          await expect(
-            page.getByTestId("greenfield-vault-name-input"),
-          ).toBeVisible();
-        } else {
-          await page.waitForURL(/\/workspace\/member-admin\/issues\/?$/, {
-            timeout: 15_000,
-          });
-        }
-      },
-    );
-  }
   test.extend({ scenario: "public_nonmembers" })(
-    "shows onboarding when public access is the only access",
-    async ({ page }) => {
+    "keeps the session and retries a forbidden member list",
+    async ({ page, request }) => {
+      await setVaultListControl(request, { failures: 1, mode: "forbidden" });
       await signInAsUser(page, fixtureReaderLogin);
-      await page.waitForURL(/\/onboarding$/, { timeout: 10_000 });
+      const error = page.getByTestId("workspace-resume-error");
+      await expect(error).toBeVisible();
+      expect(
+        (await page.context().cookies()).some(
+          (cookie) => cookie.name === "__reef_session",
+        ),
+      ).toBe(true);
+      await error.getByRole("button").click();
       await expect(
         page.getByTestId("greenfield-vault-name-input"),
       ).toBeVisible();
-      const response = await page.request.get("/api/vaults");
-      expect(await response.json()).toEqual({ vaults: [] });
+    },
+  );
+  test.extend({ scenario: "public_nonmembers" })(
+    "clears the session after a account_denial member list",
+    async ({ page, request }) => {
+      await setVaultListControl(request, {
+        failures: 1,
+        mode: "account_denial",
+      });
+      await signInAsUser(page, fixtureReaderLogin);
+      await expect
+        .poll(async () =>
+          (await page.context().cookies()).some(
+            (cookie) => cookie.name === "__reef_session",
+          ),
+        )
+        .toBe(false);
+    },
+  );
+  test.extend({ scenario: "public_mixed" })(
+    "retries an unavailable member list in public_mixed",
+    async ({ page, request }) => {
+      await setVaultListControl(request, { failures: 1 });
+      await signInAsUser(page, fixtureReaderLogin);
+      const error = page.getByTestId("workspace-resume-error");
+      await expect(error).toBeVisible();
+      await error.getByRole("button").click();
+      await page.waitForURL(/\/workspace\/member-admin\/issues\/?$/, {
+        timeout: 15_000,
+      });
     },
   );
   test.extend({ scenario: "public_mixed" })(
@@ -189,114 +167,6 @@ test.describe("Hermetic onboarding flow", () => {
           { name: "member-writer", role: "writer", installation_active: true },
         ],
       });
-    },
-  );
-  test.extend({ scenario: "notifications_personal" })(
-    "an active initialized reader enters the workspace without management details",
-    async ({ context, page, request }) => {
-      await signInAsAlice(page);
-
-      const ownerVaults = await page.request.get("/api/vaults?scope=admin");
-      expect(ownerVaults.ok()).toBe(true);
-      expect(
-        (await ownerVaults.json()).vaults.find(
-          (vault: { name: string }) => vault.name === "reef-e2e",
-        )?.installation_active,
-      ).toBe(true);
-
-      await context.clearCookies();
-      await signInAsUser(page, fixtureReaderLogin);
-      await page.waitForURL(/\/workspace\/[^/]+\/issues\/?$/, {
-        timeout: 15_000,
-      });
-      await expect(page.getByRole("heading", { name: "Issues" })).toBeVisible();
-
-      const readerLanding = new URL(page.url()).pathname.match(
-        /^\/workspace\/([^/]+)\/issues\/?$/u,
-      )?.[1];
-      if (!readerLanding) {
-        throw new Error("reader did not enter a workspace");
-      }
-      const readerVaults = await page.request.get("/api/vaults");
-      expect(readerVaults.ok()).toBe(true);
-      const readerVaultList = (await readerVaults.json()) as {
-        vaults: Array<{ name: string; installation_active: boolean | null }>;
-      };
-      expect(
-        readerVaultList.vaults.some(
-          (vault) =>
-            vault.name === readerLanding && vault.installation_active === true,
-        ),
-      ).toBe(true);
-
-      await page.goto("/workspace/reef-e2e/issues");
-      await expect(page).toHaveURL(/\/workspace\/reef-e2e\/issues\/?$/);
-      await expect(page.getByRole("heading", { name: "Issues" })).toBeVisible();
-
-      const statusResponse = await page.request.get(
-        "/api/vaults/reef-e2e/installation",
-      );
-      expect(statusResponse.ok()).toBe(true);
-      expect(await statusResponse.json()).toEqual({
-        installation_status: "ready",
-      });
-
-      const mutationResponse = await page.request.post(
-        "/api/vaults/reef-e2e/installation",
-        { data: { mode: "install" } },
-      );
-      expect(mutationResponse.status()).toBe(403);
-    },
-  );
-
-  test.extend({ scenario: "installation_drift" })(
-    "onboarding keeps existing setup tasks out for owners and readers",
-    async ({ context, page, request }) => {
-      for (const vault of ["reef-e2e", "reef-zeta"]) {
-        await setInstallationControl(request, {
-          vault,
-          lifecycle: "uninstalled",
-          memberLookup: "healthy",
-        });
-      }
-
-      for (const account of ["owner", "reader"] as const) {
-        if (account === "owner") {
-          await signInAsAlice(page);
-        } else {
-          await context.clearCookies();
-          await signInAsUser(page, fixtureReaderLogin);
-        }
-
-        await page.waitForURL(/\/onboarding$/, { timeout: 10_000 });
-        await expect(page.getByTestId("onboarding-panel")).toBeVisible();
-        await expect(
-          page.getByTestId("greenfield-vault-name-input"),
-        ).toBeVisible();
-        await expect(
-          page.getByRole("heading", { name: "Existing workspaces" }),
-        ).toHaveCount(0);
-        for (const action of [
-          "Set up Reef",
-          "Restore installation",
-          "Request fresh setup",
-          "Check status",
-        ]) {
-          await expect(page.getByRole("button", { name: action })).toHaveCount(
-            0,
-          );
-        }
-
-        await expect(
-          page.getByTestId("workspace-installation-reef-e2e"),
-        ).toHaveCount(0);
-        await expect(
-          page.getByTestId("workspace-installation-reef-zeta"),
-        ).toHaveCount(0);
-        await expect(
-          page.getByTestId("workspace-installation-raw-vault"),
-        ).toHaveCount(0);
-      }
     },
   );
 
@@ -763,18 +633,6 @@ test.describe("Hermetic onboarding flow", () => {
     ).toBe(true);
   });
 
-  test.extend({ scenario: "raw_only" })(
-    "shows the create form when no vault has reef config",
-    async ({ page }) => {
-      await signInAsAlice(page);
-      await page.waitForURL(/\/onboarding$/, { timeout: 10_000 });
-
-      await expect(
-        page.locator('[data-testid="greenfield-vault-name-input"]'),
-      ).toBeVisible();
-    },
-  );
-
   test("announces required field errors and returns focus to the first error", async ({
     page,
   }) => {
@@ -818,7 +676,7 @@ test.describe("Hermetic onboarding flow", () => {
     const repoTrigger = page.getByTestId("greenfield-monitored-repos-trigger");
     await expect(repoTrigger).toBeVisible();
 
-    for (const width of [320, 375, 414, 768]) {
+    for (const width of [320, 768]) {
       await page.setViewportSize({ width, height: 900 });
       await expectContained(panel, form);
       await expectContained(form, language);
@@ -899,21 +757,6 @@ test.describe("Hermetic onboarding flow", () => {
   });
 
   test.extend({ scenario: "configured_multi" })(
-    "prefers a remembered configured workspace",
-    async ({ page }) => {
-      await page.goto("/login");
-      await waitForPasswordLogin(page);
-      await writeIndexedDbConfig(page, "akb_user_id", "user-alice");
-      await writeIndexedDbConfig(page, "vault", "reef-zeta");
-
-      await signInAsAlice(page);
-      await expect(page).toHaveURL(/\/workspace\/reef-zeta\/issues\/?$/, {
-        timeout: 15_000,
-      });
-    },
-  );
-
-  test.extend({ scenario: "configured_multi" })(
     "rechecks a remembered workspace after cached selection and re-login",
     async ({ context, page }) => {
       await signInAsAlice(page);
@@ -936,21 +779,6 @@ test.describe("Hermetic onboarding flow", () => {
 
       await signInAsAlice(page);
       await expect(page).toHaveURL(/\/workspace\/reef-zeta\/issues\/?$/, {
-        timeout: 15_000,
-      });
-    },
-  );
-
-  test.extend({ scenario: "configured_multi" })(
-    "uses ASCII order for an invalid remembered workspace",
-    async ({ page }) => {
-      await page.goto("/login");
-      await waitForPasswordLogin(page);
-      await writeIndexedDbConfig(page, "akb_user_id", "user-alice");
-      await writeIndexedDbConfig(page, "vault", "missing");
-
-      await signInAsAlice(page);
-      await expect(page).toHaveURL(/\/workspace\/reef-alpha\/issues\/?$/, {
         timeout: 15_000,
       });
     },

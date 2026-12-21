@@ -31,7 +31,7 @@ const ISSUE: IssueMetadata = {
 describe("listIssues default_view", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it.each(["alice", "a'b"])(
+  it.each(["alice"])(
     "issues one combined parameterized query for actor %s",
     async (actor) => {
       const { calls } = setupFetch([

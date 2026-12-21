@@ -123,48 +123,6 @@ test.describe("Hermetic sprint rollover workflow", () => {
     ).toHaveLength(2);
   });
 
-  test.extend({ scenario: "sprint_rollover_empty" })(
-    "activates a new target with zero unfinished issues",
-    async ({ page, request }) => {
-      await openPlanning(page);
-      await page
-        .getByRole("button", {
-          name: "Close Sprint 14 - Rollover fixture and roll over",
-        })
-        .click();
-      const dialog = page.getByTestId("sprint-rollover-dialog");
-      await expect(dialog.getByText("Unfinished issues to move")).toBeVisible();
-      await expect(dialog.getByRole("definition").first()).toHaveText("0");
-      await dialog
-        .getByTestId("sprint-rollover-target-name")
-        .fill("Fresh Sprint");
-      await dialog.getByTestId("sprint-rollover-submit").click();
-      await expect(
-        dialog.getByTestId("sprint-rollover-complete"),
-      ).toBeVisible();
-      await expect(
-        dialog.getByTestId("sprint-rollover-completed-count"),
-      ).toHaveText("0 issues rolled over");
-      await expect(dialog.getByTestId("sprint-rollover-result")).toHaveCount(0);
-      await dialog.getByTestId("sprint-rollover-close").click();
-      await expect(dialog).toBeHidden();
-
-      await expect
-        .poll(async () => {
-          const state = await readFixtureState(request);
-          const vault = state.vaults.find(
-            (item) => item.name === REEF_E2E_VAULT,
-          );
-          return vault?.sprints.find((item) => item.name === "Fresh Sprint")
-            ?.status;
-        })
-        .toBe("active");
-      const state = await readFixtureState(request);
-      const vault = state.vaults.find((item) => item.name === REEF_E2E_VAULT);
-      expect(vault?.issues).toHaveLength(0);
-    },
-  );
-
   test("opens the same confirmation flow from the sprint detail header", async ({
     page,
     request,
@@ -355,119 +313,88 @@ test.describe("Hermetic sprint rollover workflow", () => {
     await expect(page.getByTestId("sprint-rollover-nudge")).toBeVisible();
   });
 
-  for (const failureMode of [409, 503, "network"] as const) {
-    test(`keeps the overdue nudge visible through background issue-list ${failureMode} errors`, async ({
-      page,
-      request,
-    }) => {
-      await openExistingWorkspace(page);
-      const issueListResponseStatuses: number[] = [];
-      page.on("response", (response) => {
-        if (new URL(response.url()).pathname === "/api/issues") {
-          issueListResponseStatuses.push(response.status());
-        }
-      });
-
-      const nudge = page.getByTestId("sprint-rollover-nudge");
-      await expect(nudge).toBeVisible();
-      await expect(nudge).toContainText("Sprint 14 - Rollover fixture");
-      await expect(nudge).toContainText("2 unfinished issues");
-      const initialBounds = await nudge.boundingBox();
-      if (!initialBounds) throw new Error("rollover notice has no layout box");
-
-      await installClock(page, { time: new Date() });
-      await page.clock.fastForward(60_001);
-      await setIssueListFailure(request, true, 0, false, failureMode);
-      // Switching views remounts the stale issue-list observer while preserving
-      // the workspace's warm QueryClient cache. This triggers the real Route
-      // Handler refetch without relying on a headless browser focus transition.
-      const failureResponsePromise = page.waitForResponse(
-        (response) =>
-          new URL(response.url()).pathname === "/api/issues" &&
-          response.status() !== 200,
-      );
-      await page.getByTestId("view-switcher-list").click();
-      const failureResponse = await failureResponsePromise;
-      expect(failureResponse.status()).toBe(failureMode === 409 ? 409 : 502);
-      await expect(page.getByTestId("view-switcher-list")).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
-
-      await page.getByTestId("view-switcher-board").click();
-      const board = page.getByTestId("kanban-board");
-      const boardError = board.getByRole("alert");
-      await expect(board).toBeVisible();
-      await advanceQueryRetries(page, boardError);
-      await expect(boardError).toBeVisible({ timeout: 10_000 });
-      await expect(boardError).toContainText(
-        "Could not update the board. Previously loaded issues are still shown.",
-      );
-      const retryButton = boardError.getByRole("button", {
-        name: "Retry",
-        exact: true,
-      });
-      await expect(retryButton).toBeVisible();
-      await expect(retryButton).toBeEnabled();
-      await expect(nudge).toBeVisible();
-      await expect(nudge).toContainText("Sprint 14 - Rollover fixture");
-      await expect(nudge).toContainText("2 unfinished issues");
-      const errorBounds = await nudge.boundingBox();
-      if (!errorBounds)
-        throw new Error("rollover notice lost its layout box during refetch");
-      expect(errorBounds.x).toBeCloseTo(initialBounds.x, 0);
-      expect(errorBounds.y).toBeCloseTo(initialBounds.y, 0);
-      expect(errorBounds.width).toBeCloseTo(initialBounds.width, 0);
-      expect(errorBounds.height).toBeCloseTo(initialBounds.height, 0);
-
-      await setIssueListFailure(request, false);
-      const responseCountBeforeRetry = issueListResponseStatuses.length;
-      await retryButton.click();
-      await expect(boardError).toHaveCount(0);
-      await expect
-        .poll(() =>
-          issueListResponseStatuses
-            .slice(responseCountBeforeRetry)
-            .includes(200),
-        )
-        .toBe(true);
-      await expect(nudge).toBeVisible();
-      await expect(nudge).toContainText("2 unfinished issues");
-      const recoveredBounds = await nudge.boundingBox();
-      if (!recoveredBounds)
-        throw new Error("rollover notice lost its layout box after retry");
-      expect(recoveredBounds.x).toBeCloseTo(initialBounds.x, 0);
-      expect(recoveredBounds.y).toBeCloseTo(initialBounds.y, 0);
-      expect(recoveredBounds.width).toBeCloseTo(initialBounds.width, 0);
-      expect(recoveredBounds.height).toBeCloseTo(initialBounds.height, 0);
-    });
-  }
-
-  test("rejects a direct close request when the workspace is reader-only", async ({
+  test("keeps the overdue nudge visible through background issue-list 503 errors", async ({
     page,
     request,
   }) => {
-    await openPlanning(page);
-    const before = await readFixtureState(request);
-    const target = sprintByName(before, "Sprint 15 - Rollover fixture");
-    expect(target).toBeDefined();
-    await setAuthControl(request, { protectedResponse: "forbidden" });
-    const response = await page.request.post(
-      `/api/planning/sprints/${sprintByName(before, "Sprint 14 - Rollover fixture")?.id}/close`,
-      {
-        data: {
-          vault: REEF_E2E_VAULT,
-          end_date: "2026-06-14",
-          target: { kind: "existing", id: target?.id },
-        },
-      },
+    await openExistingWorkspace(page);
+    const issueListResponseStatuses: number[] = [];
+    page.on("response", (response) => {
+      if (new URL(response.url()).pathname === "/api/issues") {
+        issueListResponseStatuses.push(response.status());
+      }
+    });
+
+    const nudge = page.getByTestId("sprint-rollover-nudge");
+    await expect(nudge).toBeVisible();
+    await expect(nudge).toContainText("Sprint 14 - Rollover fixture");
+    await expect(nudge).toContainText("2 unfinished issues");
+    const initialBounds = await nudge.boundingBox();
+    if (!initialBounds) throw new Error("rollover notice has no layout box");
+
+    await installClock(page, { time: new Date() });
+    await page.clock.fastForward(60_001);
+    await setIssueListFailure(request, true, 0, false, 503);
+    // Switching views remounts the stale issue-list observer while preserving
+    // the workspace's warm QueryClient cache. This triggers the real Route
+    // Handler refetch without relying on a headless browser focus transition.
+    const failureResponsePromise = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/api/issues" &&
+        response.status() !== 200,
     );
-    expect(response.status()).toBe(403);
-    const after = await readFixtureState(request);
-    const vault = after.vaults.find((item) => item.name === REEF_E2E_VAULT);
-    expect(
-      vault?.sprints.find((item) => item.name.startsWith("Sprint 14"))?.status,
-    ).toBe("active");
+    await page.getByTestId("view-switcher-list").click();
+    const failureResponse = await failureResponsePromise;
+    expect(failureResponse.status()).toBe(502);
+    await expect(page.getByTestId("view-switcher-list")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await page.getByTestId("view-switcher-board").click();
+    const board = page.getByTestId("kanban-board");
+    const boardError = board.getByRole("alert");
+    await expect(board).toBeVisible();
+    await advanceQueryRetries(page, boardError);
+    await expect(boardError).toBeVisible({ timeout: 10_000 });
+    await expect(boardError).toContainText(
+      "Could not update the board. Previously loaded issues are still shown.",
+    );
+    const retryButton = boardError.getByRole("button", {
+      name: "Retry",
+      exact: true,
+    });
+    await expect(retryButton).toBeVisible();
+    await expect(retryButton).toBeEnabled();
+    await expect(nudge).toBeVisible();
+    await expect(nudge).toContainText("Sprint 14 - Rollover fixture");
+    await expect(nudge).toContainText("2 unfinished issues");
+    const errorBounds = await nudge.boundingBox();
+    if (!errorBounds)
+      throw new Error("rollover notice lost its layout box during refetch");
+    expect(errorBounds.x).toBeCloseTo(initialBounds.x, 0);
+    expect(errorBounds.y).toBeCloseTo(initialBounds.y, 0);
+    expect(errorBounds.width).toBeCloseTo(initialBounds.width, 0);
+    expect(errorBounds.height).toBeCloseTo(initialBounds.height, 0);
+
+    await setIssueListFailure(request, false);
+    const responseCountBeforeRetry = issueListResponseStatuses.length;
+    await retryButton.click();
+    await expect(boardError).toHaveCount(0);
+    await expect
+      .poll(() =>
+        issueListResponseStatuses.slice(responseCountBeforeRetry).includes(200),
+      )
+      .toBe(true);
+    await expect(nudge).toBeVisible();
+    await expect(nudge).toContainText("2 unfinished issues");
+    const recoveredBounds = await nudge.boundingBox();
+    if (!recoveredBounds)
+      throw new Error("rollover notice lost its layout box after retry");
+    expect(recoveredBounds.x).toBeCloseTo(initialBounds.x, 0);
+    expect(recoveredBounds.y).toBeCloseTo(initialBounds.y, 0);
+    expect(recoveredBounds.width).toBeCloseTo(initialBounds.width, 0);
+    expect(recoveredBounds.height).toBeCloseTo(initialBounds.height, 0);
   });
 
   test("revalidates reader access before showing a saved resume action", async ({

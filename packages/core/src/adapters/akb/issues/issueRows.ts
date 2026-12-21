@@ -14,7 +14,6 @@ import type { AkbAdapter } from "../core/http";
 import {
   type AkbSqlResponse,
   decodeSettingsValue,
-  isMissingTableError,
   SqlParameterBuilder,
   quoteIdent,
   runSql,
@@ -423,39 +422,6 @@ export function stringArraysEqual(
   const x = a ?? [];
   const y = b ?? [];
   return x.length === y.length && x.every((v, i) => v === y[i]);
-}
-
-/**
- * Per-status row counts under an optional `WHERE`, for board column headers.
- * Tolerates a does not-onboarded vault (missing table → `{}`). Any status absent
- * from the result is implicitly zero for the caller.
- */
-export async function countIssuesByColumn(
-  adapter: AkbAdapter,
-  vault: string,
-  where?: string,
-): Promise<Record<string, number>> {
-  const sql = `SELECT "status", COUNT(*) AS count FROM ${tableRef(
-    REEF_ISSUES_TABLE,
-  )}${where ? ` WHERE ${where}` : ""} GROUP BY "status"`;
-  let res: AkbSqlResponse;
-  try {
-    res = await runSql(adapter, vault, sql);
-  } catch (err) {
-    if (isMissingTableError(err)) return {};
-    throw err;
-  }
-  const counts: Record<string, number> = {};
-  if (res.kind === "table_query") {
-    for (const row of res.items) {
-      const status = row.status;
-      const n = typeof row.count === "number" ? row.count : Number(row.count);
-      if (typeof status === "string" && Number.isFinite(n)) {
-        counts[status] = n;
-      }
-    }
-  }
-  return counts;
 }
 
 /**

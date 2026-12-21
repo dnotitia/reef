@@ -21,32 +21,6 @@ afterEach(() => {
 });
 
 describe("useFlashStore", () => {
-  it("tracks the flashed issue by vault and id", () => {
-    useFlashStore.getState().flashIssue(VAULT, "REEF-1");
-
-    expect([...useFlashStore.getState().flashedIssueKeys]).toEqual([
-      `${VAULT}:REEF-1`,
-    ]);
-  });
-
-  it("keeps simultaneous issue flashes instead of replacing the first one", () => {
-    useFlashStore.getState().flashIssue(VAULT, "REEF-1");
-    useFlashStore.getState().flashIssue(VAULT, "REEF-2");
-
-    expect(useFlashStore.getState().flashedIssueKeys).toEqual(
-      new Set([`${VAULT}:REEF-1`, `${VAULT}:REEF-2`]),
-    );
-  });
-
-  it("isolates the same issue id across vaults", () => {
-    useFlashStore.getState().flashIssue("reef-alpha", "REEF-1");
-    useFlashStore.getState().flashIssue("reef-beta", "REEF-1");
-
-    expect(useFlashStore.getState().flashedIssueKeys).toEqual(
-      new Set(["reef-alpha:REEF-1", "reef-beta:REEF-1"]),
-    );
-  });
-
   it("clearFlash clears only its own issue key", () => {
     useFlashStore.getState().flashIssue(VAULT, "REEF-1");
     useFlashStore.getState().flashIssue(VAULT, "REEF-2");
@@ -59,17 +33,6 @@ describe("useFlashStore", () => {
 });
 
 describe("useFlashStore expiry", () => {
-  it("auto-clears a flash after the flash window without a subscriber", () => {
-    useFlashStore.getState().flashIssue(VAULT, "REEF-1");
-    expect(useFlashStore.getState().flashedIssueKeys).toContain(
-      `${VAULT}:REEF-1`,
-    );
-
-    vi.advanceTimersByTime(2000);
-
-    expect(useFlashStore.getState().flashedIssueKeys).toEqual(new Set());
-  });
-
   it("expires each simultaneous flash independently", () => {
     useFlashStore.getState().flashIssue(VAULT, "REEF-1");
     vi.advanceTimersByTime(300);

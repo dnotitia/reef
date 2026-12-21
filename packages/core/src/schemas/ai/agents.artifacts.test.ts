@@ -1,19 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-  AgentArtifactSchema,
-  AgentArtifactTypeEnum,
-  AgentRunEventSchema,
-} from "./agents";
+import { AgentArtifactSchema, AgentRunEventSchema } from "./agents";
 import { baseArtifact } from "./agents.testSupport";
 
 describe("agent artifact schemas", () => {
-  it("keeps only artifacts emitted by the live chat and enrichment flows", () => {
-    expect(AgentArtifactTypeEnum.options).toEqual([
-      "chat_message",
-      "field_suggestion",
-    ]);
-  });
-
   it("parses chat and field-suggestion artifacts", () => {
     const artifacts = [
       {

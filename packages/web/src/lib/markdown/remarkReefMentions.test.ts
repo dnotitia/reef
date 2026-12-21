@@ -46,13 +46,6 @@ describe("remarkReefMentions", () => {
     expect(out[4].value).toBe(".");
   });
 
-  it("returns a single text node when no known id is present", () => {
-    const out = run(paragraph({ type: "text", value: "no ids here" }), [
-      "REEF-1",
-    ]);
-    expect(out).toEqual([{ type: "text", value: "no ids here" }]);
-  });
-
   it("matches ids case-insensitively but links to the uppercase id", () => {
     const out = run(paragraph({ type: "text", value: "ref reef-42 done" }), [
       "REEF-42",

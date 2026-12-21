@@ -226,28 +226,6 @@ describe("DashboardShell", () => {
     expect(screen.queryByTestId("global-search-input")).not.toBeInTheDocument();
   });
 
-  it("shows only the brand mark in the collapsed sidebar header", () => {
-    useViewStore.setState({ sidebarCollapsed: true });
-
-    render(
-      wrap(
-        <DashboardShell appVersion="0.0.0">
-          <div>children</div>
-        </DashboardShell>,
-      ),
-    );
-
-    expect(screen.getByTestId("sidebar-brand-mark")).toBeInTheDocument();
-    expect(screen.queryByTestId("sidebar-brand-name")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Expand sidebar" }),
-    ).toBeInTheDocument();
-    expect(screen.getByTestId("new-issue-trigger")).toHaveClass(
-      "[@media(pointer:coarse)]:min-h-11",
-      "[@media(pointer:coarse)]:min-w-11",
-    );
-  });
-
   it("collapses the sidebar on narrow viewports to keep the content column usable", () => {
     vi.stubGlobal(
       "matchMedia",
@@ -503,24 +481,6 @@ describe("DashboardShell", () => {
     expect(dot).toHaveAccessibleName("1 overdue, 1 due soon");
   });
 
-  it("renders visible navigation icons when the sidebar is collapsed", () => {
-    useViewStore.setState({ sidebarCollapsed: true });
-
-    render(
-      wrap(
-        <DashboardShell appVersion="0.0.0">
-          <div>children</div>
-        </DashboardShell>,
-      ),
-    );
-
-    expect(screen.getByRole("link", { name: "Issues" })).toBeInTheDocument();
-    expect(screen.getByTestId("sidebar-nav-icon-issues")).toBeVisible();
-    expect(screen.getByTestId("sidebar-nav-icon-planning")).toBeVisible();
-    expect(screen.getByTestId("sidebar-nav-icon-reports")).toBeVisible();
-    expect(screen.getByTestId("sidebar-nav-icon-settings")).toBeVisible();
-  });
-
   it("opens keyboard shortcuts from the sidebar footer utility button (REEF-170)", async () => {
     const user = userEvent.setup();
     render(
@@ -557,6 +517,29 @@ describe("DashboardShell", () => {
     expect(
       await screen.findByTestId("keyboard-shortcuts-dialog"),
     ).toBeVisible();
+  });
+
+  it("keeps the collapsed shortcuts utility after workspace navigation (REEF-170)", () => {
+    useViewStore.setState({ sidebarCollapsed: true });
+
+    render(
+      wrap(
+        <DashboardShell appVersion="0.0.0">
+          <div>children</div>
+        </DashboardShell>,
+      ),
+    );
+
+    const utility = screen.getByTestId("sidebar-footer-shortcuts");
+    const shortcut = within(utility).getByTestId("sidebar-shortcuts-trigger");
+    const workspace = screen.getByTestId("sidebar-workspace-group");
+
+    expect(utility).toHaveClass("py-1");
+    expect(shortcut).toHaveClass("h-8", "w-8", "justify-center");
+    expect(shortcut).not.toHaveTextContent("Keyboard shortcuts");
+    expect(workspace.compareDocumentPosition(utility)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
   });
 
   it("routes Ctrl+K through the shell's single shortcut dispatcher", async () => {
@@ -659,29 +642,6 @@ describe("DashboardShell", () => {
     ).toHaveAttribute("title", "New issue (Ctrl+Alt+N)");
   });
 
-  it("opens the new issue dialog on the advertised macOS issue shortcut", () => {
-    mockNavigatorPlatform({
-      platform: "MacIntel",
-      userAgent:
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
-    });
-
-    render(
-      wrap(
-        <DashboardShell appVersion="0.0.0">
-          <div>children</div>
-        </DashboardShell>,
-      ),
-    );
-
-    fireEvent.keyDown(window, {
-      key: "I",
-      code: "KeyI",
-      metaKey: true,
-    });
-    expect(useViewStore.getState().newIssueDialogOpen).toBe(true);
-  });
-
   it("opens the new issue dialog on the advertised Firefox fallback", () => {
     mockNavigatorPlatform({
       platform: "Win32",
@@ -743,29 +703,6 @@ describe("DashboardShell", () => {
     expect(useViewStore.getState().newIssueDialogOpen).toBe(true);
   });
 
-  it("keeps the collapsed shortcuts utility after workspace navigation (REEF-170)", () => {
-    useViewStore.setState({ sidebarCollapsed: true });
-
-    render(
-      wrap(
-        <DashboardShell appVersion="0.0.0">
-          <div>children</div>
-        </DashboardShell>,
-      ),
-    );
-
-    const utility = screen.getByTestId("sidebar-footer-shortcuts");
-    const shortcut = within(utility).getByTestId("sidebar-shortcuts-trigger");
-    const workspace = screen.getByTestId("sidebar-workspace-group");
-
-    expect(utility).toHaveClass("py-1");
-    expect(shortcut).toHaveClass("h-8", "w-8", "justify-center");
-    expect(shortcut).not.toHaveTextContent("Keyboard shortcuts");
-    expect(workspace.compareDocumentPosition(utility)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-  });
-
   it("shows the Settings skill-update dot when the active workspace skill is outdated (REEF-257)", () => {
     skillStatusState.data = { up_to_date: false };
     render(
@@ -787,20 +724,6 @@ describe("DashboardShell", () => {
     expect(badge).toBeEmptyDOMElement();
   });
 
-  it("hides the Settings skill-update dot when the workspace skill is up to date (REEF-257 AC3)", () => {
-    skillStatusState.data = { up_to_date: true };
-    render(
-      wrap(
-        <DashboardShell appVersion="0.0.0">
-          <div>children</div>
-        </DashboardShell>,
-      ),
-    );
-    expect(
-      screen.queryByTestId("workspace-skill-badge"),
-    ).not.toBeInTheDocument();
-  });
-
   it("hides the Settings skill-update dot while the status is indeterminate (REEF-257 AC3)", () => {
     // Loading, errored, or a vault-less shell all leave `data` undefined.
     skillStatusState.data = undefined;
@@ -814,37 +737,6 @@ describe("DashboardShell", () => {
     expect(
       screen.queryByTestId("workspace-skill-badge"),
     ).not.toBeInTheDocument();
-  });
-
-  it("hides the Settings skill-update dot while on /settings — the page owns the drift (REEF-257)", () => {
-    navigationState.pathname = "/workspace/reef-acme/settings/workspace";
-    skillStatusState.data = { up_to_date: false };
-    render(
-      wrap(
-        <DashboardShell appVersion="0.0.0">
-          <div>children</div>
-        </DashboardShell>,
-      ),
-    );
-    expect(
-      screen.queryByTestId("workspace-skill-badge"),
-    ).not.toBeInTheDocument();
-  });
-
-  it("reduces the Settings skill-update badge to a dot when collapsed (REEF-257)", () => {
-    useViewStore.setState({ sidebarCollapsed: true });
-    skillStatusState.data = { up_to_date: false };
-    render(
-      wrap(
-        <DashboardShell appVersion="0.0.0">
-          <div>children</div>
-        </DashboardShell>,
-      ),
-    );
-    const dot = screen.getByTestId("workspace-skill-dot");
-    expect(dot).toBeVisible();
-    expect(dot).toHaveClass("bg-priority-high");
-    expect(dot).toHaveAccessibleName("Workspace instructions update available");
   });
 
   it("removes the Settings dot once the workspace skill is updated (REEF-257 AC2)", () => {
@@ -873,6 +765,21 @@ describe("DashboardShell", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("hides the Settings skill-update dot while on /settings — the page owns the drift (REEF-257)", () => {
+    navigationState.pathname = "/workspace/reef-acme/settings/workspace";
+    skillStatusState.data = { up_to_date: false };
+    render(
+      wrap(
+        <DashboardShell appVersion="0.0.0">
+          <div>children</div>
+        </DashboardShell>,
+      ),
+    );
+    expect(
+      screen.queryByTestId("workspace-skill-badge"),
+    ).not.toBeInTheDocument();
+  });
+
   it("keeps Issues active on the /issues/[id] detail route", () => {
     navigationState.pathname = "/workspace/reef-acme/issues/REEF-001";
     render(
@@ -887,32 +794,5 @@ describe("DashboardShell", () => {
       "aria-current",
       "page",
     );
-  });
-
-  it("keeps Settings active across the scope tabs (/settings/workspace) (REEF-183)", () => {
-    navigationState.pathname = "/workspace/reef-acme/settings/workspace";
-    render(
-      wrap(
-        <DashboardShell appVersion="0.0.0">
-          <div>children</div>
-        </DashboardShell>,
-      ),
-    );
-
-    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-  });
-
-  it("renders children inside the layout", () => {
-    render(
-      wrap(
-        <DashboardShell appVersion="0.0.0">
-          <div data-testid="child-content">hello</div>
-        </DashboardShell>,
-      ),
-    );
-    expect(screen.getByTestId("child-content")).toHaveTextContent("hello");
   });
 });

@@ -1,5 +1,11 @@
+import { LlmError } from "@reef/core";
 import { describe, expect, it } from "vitest";
-import { validateSuggestions } from "./enrichIssue/validation";
+import {
+  parseEnrichmentReferences,
+  parseEnrichmentResponse,
+  validateReferences,
+  validateSuggestions,
+} from "./enrichIssue/validation";
 import { baseContext } from "./enrichIssue.testSupport";
 
 describe("validateSuggestions", () => {
@@ -251,19 +257,63 @@ describe("validateSuggestions", () => {
     );
     expect(out.map((s) => s.field)).toEqual(["sprint_id", "release_id"]);
   });
+});
 
-  it("drops planning suggestions when planning catalog is unavailable", () => {
-    const out = validateSuggestions(
-      [
-        {
-          field: "sprint_id",
-          value: "11111111-1111-4111-8111-111111111111",
-          reasoning: "No catalog.",
-          confidence: 0.8,
-        },
-      ],
-      { context: baseContext },
-    );
-    expect(out).toHaveLength(0);
+describe("parseEnrichmentResponse", () => {
+  it("returns [] when the response is shaped wrong but parses", () => {
+    expect(parseEnrichmentResponse(JSON.stringify({}))).toEqual([]);
+    expect(
+      parseEnrichmentResponse(JSON.stringify({ suggestions: "no" })),
+    ).toEqual([]);
+  });
+
+  it("throws LlmError on empty response", () => {
+    expect(() => parseEnrichmentResponse("")).toThrow(LlmError);
+    expect(() => parseEnrichmentResponse("   ")).toThrow(LlmError);
+  });
+});
+
+const DOC = "akb://v/coll/specs/doc/oauth.md";
+
+describe("parseEnrichmentReferences", () => {
+  it("extracts the references array from enrichment JSON", () => {
+    const raw = JSON.stringify({
+      suggestions: [],
+      references: [{ uri: DOC, reasoning: "supports", confidence: 0.8 }],
+    });
+    expect(parseEnrichmentReferences(raw)).toEqual([
+      {
+        uri: "akb://v/coll/specs/doc/oauth.md",
+        reasoning: "supports",
+        confidence: 0.8,
+      },
+    ]);
+  });
+});
+
+describe("validateReferences", () => {
+  it("keeps a reference whose title is null (akb hit without a title)", () => {
+    const out = validateReferences([
+      { uri: DOC, title: null, reasoning: "supports", confidence: 0.8 },
+    ]);
+    expect(out).toHaveLength(1);
+    expect(out[0].uri).toBe(DOC);
+  });
+
+  it("drops non-document / malformed entries and dedupes by uri", () => {
+    const out = validateReferences([
+      { uri: DOC, reasoning: "supports", confidence: 0.8 },
+      { uri: DOC, reasoning: "dup", confidence: 0.5 },
+      { uri: "https://example.com", reasoning: "web", confidence: 0.9 },
+      { uri: "akb://v/table/pipeline", reasoning: "table", confidence: 0.7 },
+      { uri: DOC, confidence: 0.4 },
+    ]);
+    expect(out).toEqual([
+      {
+        uri: "akb://v/coll/specs/doc/oauth.md",
+        reasoning: "supports",
+        confidence: 0.8,
+      },
+    ]);
   });
 });

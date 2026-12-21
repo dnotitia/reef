@@ -324,39 +324,6 @@ test.describe("Hermetic Backlog quick edit", () => {
     await expect(page.getByTestId("issue-detail")).toHaveCount(0);
   });
 
-  test("promotes a Backlog issue through the shared mutation and removes it from the view", async ({
-    openWorkspace,
-    page,
-    request,
-  }) => {
-    await openWorkspace();
-    await page.goto(
-      `/workspace/${REEF_E2E_VAULT}/issues?scope=backlog&view=list`,
-    );
-
-    const row = page.getByTestId("backlog-row").filter({
-      hasText: "REEF-003",
-    });
-    await expect(row).toBeVisible();
-
-    const patch = page.waitForResponse((response) => {
-      const url = new URL(response.url());
-      return (
-        response.ok() &&
-        response.request().method() === "PATCH" &&
-        url.pathname === "/api/issues/REEF-003"
-      );
-    });
-    await row.getByTestId("issue-inline-edit-status").click();
-    await page.getByRole("option", { name: "Todo" }).click();
-    await patch;
-
-    await expect
-      .poll(async () => (await fixtureIssue(request, "REEF-003")).status)
-      .toBe("todo");
-    await expect(row).toHaveCount(0);
-  });
-
   test("keeps the shared close-reason confirmation when closing from Backlog", async ({
     openWorkspace,
     page,

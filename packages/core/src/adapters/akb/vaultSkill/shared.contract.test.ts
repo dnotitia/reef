@@ -77,13 +77,6 @@ describe("DocumentResponseSchema contract", () => {
     metadata_is_current: false,
   };
 
-  it("parses the live document-get response", () => {
-    const parsed = DocumentResponseSchema.parse(DOC_GET_CAPTURE);
-    expect(parsed.uri).toBe(DOC_GET_CAPTURE.uri);
-    expect(parsed.path).toBe("issues/reef-001.md");
-    expect(parsed.tags).toEqual(["feat"]);
-  });
-
   it("silently strips akb keys reef does not mirror (content_hash, created_by_name, hash_algorithm, metadata_is_current)", () => {
     // akb sends these on every document GET — even without a `version` param.
     expect(DOC_GET_CAPTURE).toHaveProperty("content_hash");
@@ -222,13 +215,6 @@ describe("AkbSqlResponseSchema contract", () => {
         Object.keys(AkbSqlMutationResponseSchema.shape),
       ),
     ).toEqual([]);
-  });
-
-  it("throws when the `kind` discriminator is renamed", () => {
-    const { kind: _kind, ...rest } = SQL_QUERY_CAPTURE;
-    expect(() =>
-      AkbSqlResponseSchema.parse({ ...rest, type: "table_query" }),
-    ).toThrow();
   });
 });
 

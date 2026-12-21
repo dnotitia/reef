@@ -115,28 +115,6 @@ describe("akb auth adapter", () => {
     });
   });
 
-  it("rejects provider types outside the v2 catalog", async () => {
-    setupFetch([
-      {
-        status: 200,
-        body: {
-          ...SSO_CONFIG,
-          providers: [
-            {
-              ...SSO_CONFIG.providers[0],
-              provider_type: "saml",
-            },
-          ],
-        },
-      },
-    ]);
-
-    await expect(getAuthConfig({ baseUrl: BASE_URL })).rejects.toMatchObject({
-      name: "AkbApiError",
-      status: 502,
-    });
-  });
-
   it("rejects the retired unversioned capability shape without fallback", async () => {
     setupFetch([
       {

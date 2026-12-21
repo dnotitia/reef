@@ -38,7 +38,6 @@ export function mockAdapter(
 ): LlmAdapter {
   return {
     model: vi.fn(),
-    streamText: vi.fn(),
     // v5 LanguageModelV2Usage uses inputTokens / outputTokens / totalTokens
     // (renamed from v4 promptTokens / completionTokens).
     generateText: vi.fn().mockResolvedValue({
@@ -68,7 +67,6 @@ export function mockAdapterSequence(texts: string[]): LlmAdapter {
   }
   return {
     model: vi.fn(),
-    streamText: vi.fn(),
     generateText,
   } as unknown as LlmAdapter;
 }

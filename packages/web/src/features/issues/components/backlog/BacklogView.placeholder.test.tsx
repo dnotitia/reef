@@ -71,12 +71,6 @@ describe("BacklogView reorder freshness guard (REEF-129)", () => {
     });
   });
 
-  it("shows the drag grip on fresh, settled data", () => {
-    mockUseIssueList.mockReturnValue(listResult(false));
-    render(wrap(<BacklogView vault="reef-acme" />));
-    expect(screen.getByTestId("backlog-grip-REEF-1")).toBeInTheDocument();
-  });
-
   it("hides the drag grip while the list is still placeholder data", () => {
     mockUseIssueList.mockReturnValue(listResult(true));
     render(wrap(<BacklogView vault="reef-acme" />));

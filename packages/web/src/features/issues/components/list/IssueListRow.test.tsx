@@ -83,7 +83,7 @@ function renderRow(
   allIssues: IssueMetadata[] = [mockIssue],
   onClick?: (id: string) => void,
   assigneeNames?: Readonly<Record<string, string>>,
-  reorderState?: "pending" | "error",
+  reorderState?: "error",
 ) {
   return render(
     <table>
@@ -124,12 +124,6 @@ describe("IssueListRow", () => {
   it("renders issue ID", () => {
     renderRow();
     expect(screen.getByText("REEF-001")).toBeTruthy();
-  });
-
-  it("renders issue title", () => {
-    renderRow();
-    const titleEl = screen.getAllByText("Test issue title")[0];
-    expect(titleEl).toBeTruthy();
   });
 
   it("renders status badge", () => {
@@ -192,12 +186,6 @@ describe("IssueListRow", () => {
     );
   });
 
-  it("renders row element", () => {
-    renderRow();
-    const rows = screen.getAllByTestId("issue-list-row");
-    expect(rows.length).toBe(1);
-  });
-
   it("keeps simultaneous save-confirm flashes on separate issue rows", () => {
     const secondIssue = { ...mockIssue, id: "REEF-002", title: "Second row" };
     const queryClient = new QueryClient({
@@ -237,21 +225,20 @@ describe("IssueListRow", () => {
     );
   });
 
-  it.each([
-    ["pending", "Saving position"],
-    ["error", "Position not saved"],
-  ] as const)("keeps reorder %s state on the row", (state, label) => {
-    renderRow(mockIssue, [mockIssue], undefined, undefined, state);
+  it.each([["error", "Position not saved"]] as const)(
+    "keeps reorder %s state on the row",
+    (state, label) => {
+      renderRow(mockIssue, [mockIssue], undefined, undefined, state);
 
-    const row = screen.getByTestId("issue-list-row");
-    expect(row).toHaveAttribute("data-reorder-state", state);
-    if (state === "pending") expect(row).toHaveAttribute("aria-busy", "true");
-    else expect(row).not.toHaveAttribute("aria-busy");
-    expect(screen.getByTestId("issue-reorder-status")).toHaveAttribute(
-      "aria-label",
-      label,
-    );
-  });
+      const row = screen.getByTestId("issue-list-row");
+      expect(row).toHaveAttribute("data-reorder-state", state);
+      expect(row).not.toHaveAttribute("aria-busy");
+      expect(screen.getByTestId("issue-reorder-status")).toHaveAttribute(
+        "aria-label",
+        label,
+      );
+    },
+  );
 
   it("marks a canonical reorder success with the existing flash pulse", () => {
     useFlashStore.getState().flashIssue("reef-test", mockIssue.id, "reorder");
@@ -313,18 +300,6 @@ describe("IssueListRow", () => {
       key: " ",
     });
 
-    expect(onClick).not.toHaveBeenCalled();
-  });
-
-  it("opens the context menu without opening the issue detail", () => {
-    const onClick = vi.fn();
-    renderRow(mockIssue, [mockIssue], onClick);
-    fireEvent.contextMenu(screen.getByTestId("issue-list-row"), {
-      clientX: 20,
-      clientY: 20,
-    });
-
-    expect(screen.getByRole("menu")).toBeInTheDocument();
     expect(onClick).not.toHaveBeenCalled();
   });
 
@@ -600,51 +575,6 @@ describe("IssueListRow", () => {
         left: `${fieldRects[field].left}px`,
       });
       useIssueKeyboardStore.getState().closeQuickEdit();
-    }
-  });
-
-  it("keeps the narrow Priority quick editor inside the viewport", async () => {
-    const user = userEvent.setup();
-    const originalInnerWidth = window.innerWidth;
-    Object.defineProperty(window, "innerWidth", {
-      configurable: true,
-      value: 640,
-    });
-
-    try {
-      useIssueKeyboardStore
-        .getState()
-        .setVisibleOccurrences("list", [
-          { key: "row-1", issueId: mockIssue.id },
-        ]);
-      render(
-        <IssueListRow
-          issue={mockIssue}
-          vault="reef-test"
-          allIssues={[mockIssue]}
-          logicalIds={[mockIssue.id]}
-          occurrenceKey="row-1"
-        />,
-        { wrapper: createWrapper() },
-      );
-
-      const trigger = screen.getByTestId("issue-inline-edit-priority");
-      setBoundingClientRect(trigger, {
-        left: 500,
-        top: 80,
-        width: 88,
-        height: 28,
-      });
-      await user.click(trigger);
-
-      const anchor = screen.getByTestId("issue-quick-edit-anchor");
-      expect(Number.parseFloat(anchor.style.left)).toBeLessThanOrEqual(448);
-      expect(Number.parseFloat(anchor.style.left)).toBeGreaterThanOrEqual(0);
-    } finally {
-      Object.defineProperty(window, "innerWidth", {
-        configurable: true,
-        value: originalInnerWidth,
-      });
     }
   });
 

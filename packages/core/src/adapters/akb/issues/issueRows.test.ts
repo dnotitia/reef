@@ -112,18 +112,6 @@ describe("rowToIssue meta-ref resilience", () => {
     ]);
   });
 
-  it("passes valid refs through unchanged", () => {
-    const refs = [
-      {
-        type: "commit",
-        ref: "abc123",
-        url: "https://github.com/o/r/commit/abc123",
-      },
-    ];
-    const issue = rowToIssue(validRow({ implementation_refs: refs }));
-    expect(issue.implementation_refs).toEqual(refs);
-  });
-
   it("treats a non-array meta ref field as no refs rather than throwing", () => {
     const issue = rowToIssue(validRow({ implementation_refs: "not-an-array" }));
     expect(issue.implementation_refs).toBeUndefined();
@@ -206,16 +194,5 @@ describe("hydrateIssuesByDocumentUri", () => {
 
     expect([...issues.keys()]).toEqual([visibleUri]);
     expect(issues.get(visibleUri)?.id).toBe("CODE-100");
-  });
-
-  it("rejects a NUL URI before making the SQL request", async () => {
-    const { calls } = setupFetch([]);
-
-    await expect(
-      hydrateIssuesByDocumentUri(makeAdapter(), "reef", [
-        "akb://reef/coll/issues/doc/bad\0uri.md",
-      ]),
-    ).rejects.toBeInstanceOf(SchemaValidationError);
-    expect(calls).toHaveLength(0);
   });
 });

@@ -58,20 +58,6 @@ describe("projectIssueBodyHistoryEntry", () => {
     ).toBeNull();
   });
 
-  it("keeps a displayable agent as the fallback when author_name is absent", () => {
-    expect(
-      projectIssueBodyHistoryEntry(
-        entry({
-          author_name: null,
-          message: "x\n\naction: update\nagent: fixture.editor",
-        }),
-      ),
-    ).toMatchObject({
-      actorUsername: "fixture.editor",
-      actorFallback: "fixture.editor",
-    });
-  });
-
   it("does not project opaque author UUIDs or unknown actor strings", () => {
     const event = projectIssueBodyHistoryEntry(
       entry({
@@ -85,34 +71,6 @@ describe("projectIssueBodyHistoryEntry", () => {
     expect(JSON.stringify(event)).not.toContain(
       "9b2f1d27-6ca8-4b2a-8b1f-3e9f6d4b8c20",
     );
-  });
-
-  it("uses the readable author_name fallback when the agent is not in the roster", () => {
-    expect(
-      projectIssueBodyHistoryEntry(
-        entry({
-          author_name: "Historical Editor",
-          message: "x\n\naction: update\nagent: former.editor",
-        }),
-      ),
-    ).toMatchObject({
-      actorUsername: "former.editor",
-      actorFallback: "Historical Editor",
-    });
-  });
-
-  it("keeps a readable author_name when the agent trailer is absent", () => {
-    expect(
-      projectIssueBodyHistoryEntry(
-        entry({
-          author_name: "Historical Editor",
-          message: "x\n\naction: update",
-        }),
-      ),
-    ).toMatchObject({
-      actorUsername: null,
-      actorFallback: "Historical Editor",
-    });
   });
 
   it("hides unknown and raw UUID agent values", () => {

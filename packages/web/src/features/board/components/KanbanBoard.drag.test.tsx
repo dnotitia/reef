@@ -148,19 +148,15 @@ describe("KanbanBoard drag and status updates", () => {
     });
   });
 
-  it.each(["in_progress", "closed"] as const)(
+  it.each(["closed"] as const)(
     "PATCHes only the target status when moving a %s card backward",
     async (status) => {
       useFieldOrdering();
       const source: IssueMetadata = {
         ...ISSUES[1],
         status,
-        ...(status === "closed"
-          ? {
-              closed_at: "2026-05-20T00:00:00.000Z",
-              closed_reason: "completed" as const,
-            }
-          : {}),
+        closed_at: "2026-05-20T00:00:00.000Z",
+        closed_reason: "completed",
       };
       mockApiFetch.mockImplementation(async (url, init) => {
         if (String(url).startsWith("/api/issues?vault=reef-acme")) {

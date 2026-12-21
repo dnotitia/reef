@@ -126,15 +126,6 @@ describe("CreateWorkspaceForm", () => {
     window.localStorage.clear();
   });
 
-  it("uses the given idPrefix for its field test ids", () => {
-    setupMockApi();
-    render(wrap(<CreateWorkspaceForm idPrefix="greenfield" />));
-    expect(screen.getByTestId("greenfield-vault-name-input")).toBeVisible();
-    expect(screen.getByTestId("greenfield-project-prefix-input")).toHaveValue(
-      "REEF",
-    );
-  });
-
   it("waits for install approval before setup and navigation (AC4)", async () => {
     setupMockApi();
     const onCreated = vi.fn();

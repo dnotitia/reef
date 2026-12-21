@@ -26,24 +26,6 @@ describe("DueBadge", () => {
     expect(icon).not.toHaveAttribute("aria-label");
     expect(icon?.getAttribute("class") ?? "").toContain("text-due-overdue");
   });
-
-  it("colors the glyph distinctly per due state", () => {
-    const { container: overdue } = render(<DueBadge due="overdue" />);
-    expect(overdue.querySelector("svg")?.getAttribute("class") ?? "").toContain(
-      "text-due-overdue",
-    );
-    const { container: soon } = render(<DueBadge due="due_soon" />);
-    expect(soon.querySelector("svg")?.getAttribute("class") ?? "").toContain(
-      "text-due-soon",
-    );
-  });
-
-  it("merges a caller className onto the wrapper", () => {
-    render(<DueBadge due="due_soon" className="ml-auto" />);
-    expect(
-      screen.getByText("Due soon").parentElement?.className ?? "",
-    ).toContain("ml-auto");
-  });
 });
 
 describe("DueIcon", () => {
@@ -52,14 +34,6 @@ describe("DueIcon", () => {
     const icon = screen.getByRole("img", { name: "Due: Overdue" });
     expect(icon).toBeInTheDocument();
     expect(icon).not.toHaveAttribute("aria-hidden");
-  });
-
-  it("is hidden from the a11y tree when decorative", () => {
-    const { container } = render(<DueIcon due="overdue" decorative />);
-    const icon = container.querySelector("svg");
-    expect(icon).toHaveAttribute("aria-hidden", "true");
-    expect(icon).not.toHaveAttribute("role");
-    expect(icon).not.toHaveAttribute("aria-label");
   });
 
   it("maps each due state to a distinct glyph", () => {

@@ -1,5 +1,5 @@
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { act, render, screen } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useEffect } from "react";
 import { clearAuthScopedClientCache } from "@/lib/storage/clientCache";
@@ -26,26 +26,6 @@ describe("QueryProvider", () => {
   });
 
   afterEach(() => vi.useRealTimers());
-
-  it("renders children", () => {
-    render(
-      <QueryProvider>
-        <div data-testid="child">child content</div>
-      </QueryProvider>,
-    );
-    expect(screen.getByTestId("child")).toBeTruthy();
-  });
-
-  it("useQueryClient() is accessible inside QueryProvider", () => {
-    render(
-      <QueryProvider>
-        <QueryClientConsumer />
-      </QueryProvider>,
-    );
-    expect(screen.getByTestId("has-client").textContent).toBe(
-      "client-available",
-    );
-  });
 
   it("does not recreate an empty persisted snapshot after account cache cleanup", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });

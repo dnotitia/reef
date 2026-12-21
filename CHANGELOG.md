@@ -17,6 +17,14 @@ issues, not public GitHub issues.
   the `ReleaseManifestStep` type. Both were aliases of
   `ReleaseBlueprintStepSchema` and `ReleaseBlueprintStep`; import those
   instead.
+- **Breaking:** `@reef/core/status` no longer exports `canTransition`,
+  `STALE_COMPLETED_WINDOW_MS`, or `STALE_CANCELED_WINDOW_MS`, and `@reef/core`
+  no longer exports the `AkbWriteMultipleIssuesInput`,
+  `AkbWriteMultipleIssuesItemResult`, and `AkbWriteMultipleIssuesOutput`
+  types. Nothing in reef used them.
+- `/api/metrics` no longer reports `reef_agent_loop_steps_total`,
+  `reef_tool_calls_total`, or `reef_cas_conflicts_total`. Nothing incremented
+  them, so they always read zero.
 
 ### Fixed
 

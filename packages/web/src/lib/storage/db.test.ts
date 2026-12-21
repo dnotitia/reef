@@ -4,54 +4,10 @@
 import "fake-indexeddb/auto";
 
 import Dexie from "dexie";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { db } from "./db";
 
 describe("Dexie schema — reef IndexedDB (akb pivot)", () => {
-  beforeEach(async () => {
-    await db.config.clear();
-  });
-
-  afterEach(async () => {
-    await db.config.clear();
-  });
-
-  describe("store shape", () => {
-    it("opens at the current claimed version (>= 11)", async () => {
-      await db.open();
-      expect(db.verno).toBeGreaterThanOrEqual(11);
-    });
-
-    it("exposes the expected live store", () => {
-      const names = db.tables.map((t) => t.name).sort();
-      expect(names).toEqual(["config"]);
-    });
-  });
-
-  describe("config store (key-value bag)", () => {
-    it("stores client-only keys (vault, theme)", async () => {
-      await db.config.bulkAdd([
-        { key: "vault", value: "reef-acme" },
-        { key: "theme", value: "dark" },
-      ]);
-      expect(
-        (await db.config.where("key").equals("vault").first())?.value,
-      ).toBe("reef-acme");
-    });
-
-    it("supports per-vault scoped issue filter keys", async () => {
-      await db.config.add({
-        key: "filter:reef-acme",
-        value: "{}",
-      });
-      const row = await db.config
-        .where("key")
-        .equals("filter:reef-acme")
-        .first();
-      expect(row?.value).toBe("{}");
-    });
-  });
-
   // reverse-move guard: removing a store from a SAME-version declaration does
   // not drop it for a browser already at that version — IndexedDB deletes object
   // stores just inside a higher-version transaction. The schema therefore bumps

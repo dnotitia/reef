@@ -1,13 +1,11 @@
 import { useFieldNameLabels } from "@/i18n/fieldLabels";
-import { EnrichmentFieldEnum } from "@reef/core";
-import type { EnrichmentField, EnrichmentSuggestion } from "@reef/core";
+import type { EnrichmentSuggestion } from "@reef/core";
 import { NO_SELECTION } from "@reef/core/fields";
 import { render, renderHook, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
   type EnrichmentFormApi,
   type EnrichmentFormValues,
-  FIELD_DESCRIPTORS,
   applySuggestionToForm,
   fieldLabelKey,
   formatSuggestedValue,
@@ -69,20 +67,6 @@ function makeForm(
 }
 
 describe("FIELD_DESCRIPTORS", () => {
-  it("has an entry for every enrichment field (exhaustive)", () => {
-    for (const field of EnrichmentFieldEnum.options as EnrichmentField[]) {
-      expect(FIELD_DESCRIPTORS[field]).toBeDefined();
-      expect(typeof FIELD_DESCRIPTORS[field].labelKey).toBe("string");
-    }
-  });
-
-  it("maps each field to a shared fieldNames catalog key (REEF-299)", () => {
-    expect(fieldLabelKey("priority")).toBe("priority");
-    expect(fieldLabelKey("due_date")).toBe("due");
-    expect(fieldLabelKey("content")).toBe("description");
-    expect(fieldLabelKey("external_refs")).toBe("externalRefs");
-  });
-
   it("resolves the label key to a locale string through the catalog", () => {
     const { result } = renderHook(() => useFieldNameLabels());
     expect(result.current[fieldLabelKey("priority")]).toBe("Priority");
@@ -92,30 +76,6 @@ describe("FIELD_DESCRIPTORS", () => {
 });
 
 describe("applySuggestionToForm", () => {
-  it("routes a priority suggestion to setPriority", () => {
-    const form = makeForm();
-    const s: EnrichmentSuggestion = {
-      field: "priority",
-      value: "high",
-      reasoning: "auth impact",
-      confidence: 0.9,
-    };
-    applySuggestionToForm(form, s);
-    expect(form.setters.setPriority).toHaveBeenCalledWith("high");
-  });
-
-  it("passes the labels array straight through to setLabels", () => {
-    const form = makeForm();
-    const s: EnrichmentSuggestion = {
-      field: "labels",
-      value: ["auth", "safari"],
-      reasoning: "matched repo labels",
-      confidence: 0.8,
-    };
-    applySuggestionToForm(form, s);
-    expect(form.setters.setLabels).toHaveBeenCalledWith(["auth", "safari"]);
-  });
-
   it("passes the blocks array straight through to setBlocks", () => {
     const form = makeForm();
     const s: EnrichmentSuggestion = {
@@ -126,20 +86,6 @@ describe("applySuggestionToForm", () => {
     };
     applySuggestionToForm(form, s);
     expect(form.setters.setBlocks).toHaveBeenCalledWith(["REEF-002"]);
-  });
-
-  it("passes external_refs straight through to setExternalRefs", () => {
-    const form = makeForm();
-    const s: EnrichmentSuggestion = {
-      field: "external_refs",
-      value: [{ type: "url", url: "https://example.com/spec", label: "Spec" }],
-      reasoning: "source material",
-      confidence: 0.8,
-    };
-    applySuggestionToForm(form, s);
-    expect(form.setters.setExternalRefs).toHaveBeenCalledWith([
-      { type: "url", url: "https://example.com/spec", label: "Spec" },
-    ]);
   });
 
   it("slices an ISO due_date to yyyy-mm-dd", () => {

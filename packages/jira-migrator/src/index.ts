@@ -61,13 +61,11 @@ export {
 } from "./issueMapping.js";
 export {
   buildJiraAccountMigrationReport,
-  buildUnmappedJiraUsersCustomFields,
   collectJiraUserObservations,
   createJiraAccountMappingArtifact,
   JiraAccountMappingArtifactSchema,
   JiraAccountMappingRecordSchema,
   JiraAccountOverrideSchema,
-  mapJiraChangelogActor,
   mapJiraCommentActor,
   mapJiraIssueActors,
   resolveJiraActor,
@@ -83,7 +81,6 @@ export {
   type JiraActorMappingResult,
   type JiraActorMappingStrategy,
   type JiraUserObservation,
-  type JiraUsersCustomFields,
   type ReefActorDirectoryEntry,
 } from "./accounts/mapping.js";
 export {
@@ -135,13 +132,11 @@ export {
   JiraReadClient,
   isRetryableJiraStatus,
   readJiraRateLimit,
-  type GetIssueOptions,
   type JiraClientOptions,
   type JiraBinaryResult,
   type JiraBoardResult,
   type JiraBoardSprintCatalogResult,
   type JiraIssueCollectionResult,
-  type JiraIssueResult,
   type JiraCatalogResult,
   type JiraPage,
   type JiraPageCursor,
@@ -241,7 +236,6 @@ export {
   buildJiraPlanningTargetMappings,
   jiraSprintSourceIdentity,
   jiraVersionSourceIdentity,
-  resolveJiraPlanningActionTarget,
   type BuildJiraPlanningMigrationPlanInput,
   type JiraConfiguredBoardSprintCatalog,
   type JiraPlanningAction,
@@ -261,7 +255,6 @@ export {
   type JiraVersionSourceIdentity,
 } from "./planning/entities.js";
 export {
-  applyJiraRankImportPlan,
   buildJiraRankImportPlan,
   type JiraRankImportPlan,
   type JiraRankInput,

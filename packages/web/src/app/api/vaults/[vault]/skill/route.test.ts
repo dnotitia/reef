@@ -60,15 +60,6 @@ describe("GET /api/vaults/[vault]/skill", () => {
     vi.restoreAllMocks();
   });
 
-  it("returns 401 when the session cookie is missing", async () => {
-    const res = await GET(
-      new Request("http://localhost/api/vaults/reef-acme/skill"),
-      ctx("reef-acme"),
-    );
-    expect(res.status).toBe(401);
-    expect(mockAkbGetVaultSkillStatus).not.toHaveBeenCalled();
-  });
-
   it("returns the skill status on the happy path", async () => {
     mockAkbGetVaultSkillStatus.mockResolvedValueOnce(OUTDATED_STATUS);
     const res = await GET(
@@ -166,17 +157,6 @@ describe("POST /api/vaults/[vault]/skill", () => {
     // Installing would replace the newer docs with this older release — should not run.
     expect(mockAkbInstallReefVaultSkill).not.toHaveBeenCalled();
     expect(mockAkbGetVaultSkillStatus).toHaveBeenCalledTimes(1);
-  });
-
-  it("returns 401 when the session cookie is missing", async () => {
-    const res = await POST(
-      new Request("http://localhost/api/vaults/reef-acme/skill", {
-        method: "POST",
-      }),
-      ctx("reef-acme"),
-    );
-    expect(res.status).toBe(401);
-    expect(mockAkbInstallReefVaultSkill).not.toHaveBeenCalled();
   });
 
   it("translates an untyped installation AuthError to 401 and skips the post-install read", async () => {

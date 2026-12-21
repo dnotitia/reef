@@ -6,9 +6,9 @@ vi.mock("@/lib/metrics", () => ({
   registry: {
     metrics: vi.fn(async () =>
       [
-        "# HELP reef_agent_loop_steps_total Total number of agent loop steps executed",
-        "# TYPE reef_agent_loop_steps_total counter",
-        "reef_agent_loop_steps_total 42",
+        "# HELP reef_http_requests_total Total number of HTTP requests received by reef-web, by method and coarse route class",
+        "# TYPE reef_http_requests_total counter",
+        "reef_http_requests_total 42",
         "",
       ].join("\n"),
     ),
@@ -27,9 +27,9 @@ describe("GET /api/metrics", () => {
     );
     expect(await response.text()).toBe(
       [
-        "# HELP reef_agent_loop_steps_total Total number of agent loop steps executed",
-        "# TYPE reef_agent_loop_steps_total counter",
-        "reef_agent_loop_steps_total 42",
+        "# HELP reef_http_requests_total Total number of HTTP requests received by reef-web, by method and coarse route class",
+        "# TYPE reef_http_requests_total counter",
+        "reef_http_requests_total 42",
         "",
       ].join("\n"),
     );

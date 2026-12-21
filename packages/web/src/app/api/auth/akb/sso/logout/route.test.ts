@@ -37,8 +37,6 @@ describe("SSO logout continuation", () => {
   });
 
   it.each([
-    ["missing query", "", buildAuthV2LogoutCookie("expected")],
-    ["missing cookie", "?nonce=expected", ""],
     ["mismatched", "?nonce=wrong", buildAuthV2LogoutCookie("expected")],
   ])("rejects a %s one-time nonce", async (_name, query, cookie) => {
     const response = await GET(

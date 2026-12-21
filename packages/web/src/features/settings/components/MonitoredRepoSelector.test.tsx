@@ -24,14 +24,6 @@ describe("MonitoredRepoSelector accessibility (REEF-151)", () => {
     expect(screen.getByText("Select repositories…")).toBeInTheDocument();
   });
 
-  it("hides the decorative chevron from assistive tech", () => {
-    renderSelector();
-    const chevron = screen
-      .getByTestId("monitored-repos-trigger")
-      .querySelector("svg");
-    expect(chevron).toHaveAttribute("aria-hidden", "true");
-  });
-
   it("gives the search input an accessible name and an ellipsis placeholder", () => {
     renderSelector();
     fireEvent.click(screen.getByTestId("monitored-repos-trigger"));
@@ -46,14 +38,6 @@ describe("MonitoredRepoSelector accessibility (REEF-151)", () => {
     const search = screen.getByRole("textbox", { name: "Search repositories" });
     expect(search.className).toContain("focus:ring-brand-focus");
     expect(search.className).toContain("focus:ring-2");
-  });
-
-  it("hides the decorative remove icon on selected-repo chips", () => {
-    renderSelector(["acme/app"]);
-    const removeIcon = screen
-      .getByLabelText("Remove acme/app")
-      .querySelector("svg");
-    expect(removeIcon).toHaveAttribute("aria-hidden", "true");
   });
 
   it("exposes each repository option name and pressed state", () => {
@@ -124,27 +108,5 @@ describe("MonitoredRepoSelector accessibility (REEF-151)", () => {
       "w-full",
       "max-w-64",
     );
-  });
-});
-
-/**
- * REEF-236: errorMessage is a ReactNode so the caller can route the user
- * somewhere actionable (e.g. a link to the Preferences tab) instead of a dead
- * string.
- */
-describe("MonitoredRepoSelector error message (REEF-236)", () => {
-  it("renders a ReactNode errorMessage verbatim", () => {
-    render(
-      <MonitoredRepoSelector
-        availableRepos={repos}
-        selectedRepos={new Set()}
-        onToggle={vi.fn()}
-        isLoading={false}
-        isError
-        errorMessage={<a href="/settings/preferences">Preferences tab</a>}
-      />,
-    );
-    const link = screen.getByRole("link", { name: "Preferences tab" });
-    expect(link).toHaveAttribute("href", "/settings/preferences");
   });
 });

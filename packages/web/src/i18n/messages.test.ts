@@ -24,11 +24,6 @@ function leafValue(catalog: CatalogNode, keyPath: string): unknown {
 }
 
 describe("deepMerge — missing-key fallback to base (AC3)", () => {
-  it("keeps base keys the override omits", () => {
-    const merged = deepMerge({ a: "base-a", b: "base-b" }, { a: "override-a" });
-    expect(merged).toEqual({ a: "override-a", b: "base-b" });
-  });
-
   it("recurses into nested objects, filling holes from the base", () => {
     const merged = deepMerge(
       { section: { heading: "Base heading", description: "Base description" } },
@@ -75,31 +70,6 @@ describe("loadMessages", () => {
     expect(ko.fields.status.todo).toBe("할 일");
     expect(ko.fields.planning.releaseStatus.released).toBe("릴리스됨");
   });
-
-  it("resolves every en leaf in the merged ko catalog", () => {
-    const base = loadMessages("en") as CatalogNode;
-    const localized = loadMessages("ko") as CatalogNode;
-    for (const keyPath of leafKeyPaths(base)) {
-      expect(leafValue(localized, keyPath), keyPath).toEqual(
-        expect.any(String),
-      );
-    }
-  });
-
-  it("keeps global search result groups aligned across locales", () => {
-    expect(loadMessages("en").search).toMatchObject({
-      headingMatches: "Issue field matches",
-      headingContent: "Issue content matches",
-      sourceBody: "Body",
-      sourceComment: "Comment",
-    });
-    expect(loadMessages("ko").search).toMatchObject({
-      headingMatches: "이슈 필드 검색 결과",
-      headingContent: "이슈 콘텐츠 검색 결과",
-      sourceBody: "본문",
-      sourceComment: "코멘트",
-    });
-  });
 });
 
 describe("catalog parity (REEF-293 AC2 — missing-key check)", () => {
@@ -120,23 +90,6 @@ describe("catalog parity (REEF-293 AC2 — missing-key check)", () => {
       (key) => !(key in ko.markdownEditor),
     );
     expect(missingKoKeys).toEqual([]);
-  });
-
-  it("keeps issue WYSIWYG slash and Source placeholders localized", () => {
-    expect(en.issues.create.descriptionWysiwygPlaceholder).toBe(
-      "Describe the issue or type / to insert a block…",
-    );
-    expect(en.issues.create.descriptionPlaceholder).toBe("Describe the issue…");
-    expect(ko.issues.create.descriptionWysiwygPlaceholder).toBe(
-      "이슈를 설명하거나 /를 입력해 블록을 추가하세요…",
-    );
-    expect(ko.issues.create.descriptionPlaceholder).toBe("이슈를 설명하세요…");
-    expect(en.issues.detail.descriptionWysiwygPlaceholder).toBe(
-      en.issues.create.descriptionWysiwygPlaceholder,
-    );
-    expect(ko.issues.detail.descriptionWysiwygPlaceholder).toBe(
-      ko.issues.create.descriptionWysiwygPlaceholder,
-    );
   });
 
   it("every catalog leaf is a non-empty string", () => {

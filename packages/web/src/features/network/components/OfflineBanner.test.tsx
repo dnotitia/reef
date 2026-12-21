@@ -19,11 +19,6 @@ describe("OfflineBanner", () => {
     setOnLine(true);
   });
 
-  it("renders nothing when the browser is online", () => {
-    render(<OfflineBanner />);
-    expect(screen.queryByTestId("offline-banner")).not.toBeInTheDocument();
-  });
-
   it("renders a polite live region with copy when offline", () => {
     setOnLine(false);
     render(<OfflineBanner />);

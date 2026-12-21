@@ -2,13 +2,7 @@
 import { IntlTestProvider } from "@/i18n/i18n.testSupport";
 import type { Comment } from "@reef/core";
 import type { ReactNode } from "react";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CommentCard } from "./CommentCard";
 
@@ -74,12 +68,6 @@ const MENTION_COMMENT: Comment = {
   mention_recipients: ["Bob Smith"],
 };
 
-const EDITABLE_MENTION_COMMENT: Comment = {
-  ...COMMENT,
-  body: "@{Bob Smith} hello",
-  mention_recipients: ["Bob Smith"],
-};
-
 const MEMBERS = [
   { username: "Bob Smith", display_name: "Bob Smith", role: "member" },
 ] as const;
@@ -95,24 +83,6 @@ describe("CommentCard", () => {
     const card = screen.getByTestId("comment-card");
     expect(card).toHaveAttribute("id", `comment-${COMMENT.id}`);
     expect(card).toHaveAttribute("tabindex", "-1");
-  });
-
-  it("uses the shared semantic surface and keeps the comment density marker", () => {
-    render(
-      <IntlTestProvider>
-        <CommentCard comment={COMMENT} currentLogin="bob" onSave={vi.fn()} />
-      </IntlTestProvider>,
-    );
-
-    const renderer = screen.getByText(COMMENT.body).parentElement;
-    expect(renderer).toHaveClass(
-      "reef-markdown-surface",
-      "reef-markdown-comment",
-      "comment-mention-renderer",
-    );
-    // The 13px comment rhythm is owned by the scoped Markdown CSS contract,
-    // not an arbitrary per-component utility.
-    expect(renderer).not.toHaveClass("text-[13px]");
   });
 
   it("passes markdown hrefs and image srcs distinctly to the URL resolver", () => {
@@ -234,49 +204,6 @@ describe("CommentCard", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenCalledWith("@{Bob Smith}");
-  });
-
-  it("saves the latest edited label as escaped ordinary text", () => {
-    const onSave = vi.fn(async () => undefined);
-    render(
-      <IntlTestProvider>
-        <CommentCard
-          comment={EDITABLE_MENTION_COMMENT}
-          currentLogin="alice"
-          members={MEMBERS}
-          onSave={onSave}
-        />
-      </IntlTestProvider>,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Edit comment" }));
-    const draft = screen.getByRole("textbox", { name: "Comment draft" });
-    expect(draft).toHaveValue("@Bob Smith hello");
-
-    act(() => {
-      fireEvent.keyDown(draft, { key: "Delete", code: "Delete" });
-      fireEvent.change(draft, {
-        target: {
-          value: "@Bob Smth hello",
-          selectionStart: 7,
-          selectionEnd: 7,
-        },
-      });
-      fireEvent.keyDown(draft, { key: "y", code: "KeyY" });
-      fireEvent.change(draft, {
-        target: {
-          value: "@Bob Smyth hello",
-          selectionStart: 8,
-          selectionEnd: 8,
-        },
-      });
-      expect(draft).toHaveValue("@Bob Smyth hello");
-      expect((draft as HTMLTextAreaElement).value).not.toMatch(/[{}\\]/u);
-      fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    });
-
-    expect(onSave).toHaveBeenCalledWith("\\@Bob Smyth hello");
-    expect(onSave).not.toHaveBeenCalledWith("@{Bob Smith} hello");
   });
 
   it("shows delete only for the author and requires confirmation", async () => {

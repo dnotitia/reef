@@ -89,12 +89,4 @@ describe("remarkCommentMentions", () => {
       }),
     ]);
   });
-
-  it("does not create links or nested interactive nodes", () => {
-    const out = run("@alice", ["alice"], [positionedText("@alice")]);
-    expect(out[1]).toBeUndefined();
-    expect(out[0]).toMatchObject({
-      data: { hName: "span" },
-    });
-  });
 });

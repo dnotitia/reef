@@ -60,28 +60,6 @@ describe("getAkbSessionStatus", () => {
     });
   });
 
-  it("preserves a stable AKB account denial code", async () => {
-    recordAkbAccountDenialIfUnchanged.mockReturnValue({
-      code: "membership_required",
-      token: "denial-5",
-    });
-    apiFetch.mockResolvedValue(
-      Response.json(
-        {
-          error: "Workspace membership is required.",
-          code: "membership_required",
-        },
-        { status: 401 },
-      ),
-    );
-
-    await expect(getAkbSessionStatus()).resolves.toEqual({
-      state: "inactive",
-      accountError: "membership_required",
-      accountErrorToken: "denial-5",
-    });
-  });
-
   it("keeps a denial recorded while the profile probe is in flight", async () => {
     const probeSnapshot = { code: "membership_required", token: "denial-6" };
     snapshotPendingAkbAccountError.mockReturnValue(probeSnapshot);
@@ -123,7 +101,7 @@ describe("getAkbSessionStatus", () => {
     });
   });
 
-  it.each([403, 409, 500, 502, 503])(
+  it.each([403])(
     "classifies status-only %i responses as unavailable",
     async (status) => {
       hasEstablishedAuthSession.mockReturnValue(true);

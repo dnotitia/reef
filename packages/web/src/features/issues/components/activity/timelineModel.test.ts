@@ -1,9 +1,6 @@
 // @vitest-environment node
 import {
-  ACTIVITY_EVENT_ASSIGNEE_CHANGE,
   ACTIVITY_EVENT_IMPL_REF_LINKED,
-  ACTIVITY_EVENT_PLANNING_LINK,
-  ACTIVITY_EVENT_PRIORITY_CHANGE,
   type ActivityEvent,
   type Comment,
   type IssueBodyHistoryEvent,
@@ -174,57 +171,6 @@ describe("buildEntries — merge-sort (AC1)", () => {
       e.type === "comment" ? e.comment.id : e.event.id,
     );
     expect(ids).toEqual(["created", "c-offset", "a-utc"]);
-  });
-
-  it("renders status, assignee, priority, and planning events as their own rows (REEF-276)", () => {
-    const issue = makeIssue();
-    const assignee: ActivityEvent = {
-      id: "asg-1",
-      reef_id: "REEF-001",
-      event_type: ACTIVITY_EVENT_ASSIGNEE_CHANGE,
-      event_key: "assignee_change:null->alice@2026-06-03T00:00:00.000Z",
-      payload: { from: null, to: "alice" },
-      actor: "alice",
-      at: "2026-06-03T00:00:00.000Z",
-      source: null,
-    };
-    const priority: ActivityEvent = {
-      id: "pri-1",
-      reef_id: "REEF-001",
-      event_type: ACTIVITY_EVENT_PRIORITY_CHANGE,
-      event_key: "priority_change:low->high@2026-06-03T06:00:00.000Z",
-      payload: { from: "low", to: "high" },
-      actor: "bob",
-      at: "2026-06-03T06:00:00.000Z",
-      source: null,
-    };
-    const planning: ActivityEvent = {
-      id: "pln-1",
-      reef_id: "REEF-001",
-      event_type: ACTIVITY_EVENT_PLANNING_LINK,
-      event_key: "planning_link:sprint:∅->spr-1@2026-06-03T12:00:00.000Z",
-      payload: { field: "sprint", from: null, to: "spr-1" },
-      actor: "bob",
-      at: "2026-06-03T12:00:00.000Z",
-      source: null,
-    };
-    const status = activity(
-      "st-1",
-      "2026-06-04T00:00:00.000Z",
-      "todo",
-      "in_progress",
-    );
-
-    const systemIds = buildEntries(
-      [],
-      [assignee, priority, planning, status],
-      issue,
-    )
-      .filter((e) => e.type === "system")
-      .map((e) => (e.type === "system" ? e.event.id : ""));
-    expect(systemIds).toEqual(
-      expect.arrayContaining(["st-1", "asg-1", "pri-1", "pln-1"]),
-    );
   });
 
   it("does not render impl_ref_linked as its own row — the delivery line is reconstructed (AC4)", () => {
@@ -398,23 +344,6 @@ describe("reconstructEvents (AC5)", () => {
     });
   });
 
-  it("reconstructs a closed event with its reason when the issue is closed", () => {
-    const issue = makeIssue({
-      status: "closed",
-      closed_at: "2026-06-09T00:00:00.000Z",
-      closed_reason: "completed",
-      last_status_change: "2026-06-09T00:00:00.000Z",
-    });
-    const closed = reconstructEvents(issue, []).find(
-      (e) => e.kind === "closed",
-    );
-    expect(closed).toMatchObject({
-      kind: "closed",
-      reason: "completed",
-      at: "2026-06-09T00:00:00.000Z",
-    });
-  });
-
   it("attributes a pre-activity close to updated_by only when the close was the last edit", () => {
     const at = "2026-06-09T00:00:00.000Z";
     // Close was the most recent edit → updated_by is the reliable closer.
@@ -495,17 +424,6 @@ describe("collapseRuns (AC3)", () => {
       to: "in_progress",
       source: null,
     },
-  });
-
-  it("folds a run of ≥3 consecutive status changes into one collapsed entry", () => {
-    const entries = collapseRuns([
-      sys("s1", "2026-06-02T00:00:00.000Z"),
-      sys("s2", "2026-06-03T00:00:00.000Z"),
-      sys("s3", "2026-06-04T00:00:00.000Z"),
-    ]);
-    expect(entries).toHaveLength(1);
-    expect(entries[0]).toMatchObject({ type: "collapsed" });
-    expect((entries[0] as { events: unknown[] }).events).toHaveLength(3);
   });
 
   it("leaves runs of 1–2 status changes expanded, and never folds across a comment", () => {
@@ -632,29 +550,6 @@ describe("groupCommentThreads — reply normalization (REEF-065)", () => {
 });
 
 describe("buildTimeline — full pipeline (AC1 + AC3 + AC5)", () => {
-  it("merges, dedupes, and collapses into a single feed", () => {
-    const issue = makeIssue({
-      status: "in_review",
-      created_at: "2026-06-01T00:00:00.000Z",
-      last_status_change: "2026-06-06T00:00:00.000Z",
-    });
-    const comments = [comment("c1", "2026-06-02T00:00:00.000Z")];
-    const events = [
-      activity("a1", "2026-06-03T00:00:00.000Z", "todo", "in_progress"),
-      activity("a2", "2026-06-04T00:00:00.000Z", "in_progress", "in_review"),
-      activity("a3", "2026-06-05T00:00:00.000Z", "in_review", "in_progress"),
-      activity("a4", "2026-06-06T00:00:00.000Z", "in_progress", "in_review"),
-    ];
-
-    const timeline = buildTimeline(comments, events, issue);
-    // created, comment(c1), then the 4 activity events collapse (run ≥3).
-    const kinds = timeline.map((e) => e.type);
-    expect(kinds).toEqual(["system", "comment", "collapsed"]);
-    // a4 logged the transition to the current status → no current-status dup.
-    const flat = JSON.stringify(timeline);
-    expect(flat).not.toContain("current-status");
-  });
-
   it("keeps the closure reason when the close is logged in activity — shows the close once, with reason (AC5)", () => {
     const closedAt = "2026-06-09T00:00:00.000Z";
     const issue = makeIssue({

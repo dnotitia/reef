@@ -70,19 +70,6 @@ describe("DELETE /api/vaults/[vault]/members/[user]", () => {
     expect(mockRevokeVaultMember).not.toHaveBeenCalled();
   });
 
-  it("passes a non-ASCII username through to core", async () => {
-    mockRevokeVaultMember.mockResolvedValueOnce(undefined);
-    const req = new Request(
-      "http://localhost/api/vaults/reef-acme/members/%ED%85%8C%EC%8A%A4%ED%8A%B8",
-      { method: "DELETE", headers: authedHeaders() },
-    );
-    const res = await DELETE(req, ctx("reef-acme", "테스트"));
-    expect(res.status).toBe(200);
-    expect(mockRevokeVaultMember).toHaveBeenCalledWith(
-      expect.objectContaining({ user: "테스트" }),
-    );
-  });
-
   it("returns 400 for a malformed vault", async () => {
     const req = new Request("http://localhost/api/vaults/BAD/members/bob", {
       method: "DELETE",
@@ -90,15 +77,6 @@ describe("DELETE /api/vaults/[vault]/members/[user]", () => {
     });
     const res = await DELETE(req, ctx("BAD VAULT"));
     expect(res.status).toBe(400);
-  });
-
-  it("returns 401 without a session cookie", async () => {
-    const req = new Request(
-      "http://localhost/api/vaults/reef-acme/members/bob",
-      { method: "DELETE" },
-    );
-    const res = await DELETE(req, ctx());
-    expect(res.status).toBe(401);
   });
 
   it("translates an untyped AuthError to 401", async () => {

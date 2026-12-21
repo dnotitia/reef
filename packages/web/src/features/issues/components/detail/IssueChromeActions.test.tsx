@@ -25,26 +25,6 @@ function makeProps(overrides: Partial<ActionsProps> = {}): ActionsProps {
 }
 
 describe("IssueChromeActions", () => {
-  it("renders the ⋮ issue-actions menu in-flow when no chrome slot is in scope", () => {
-    // A standalone render (no sheet / no provider) should still show the actions —
-    // it falls back to rendering in-flow rather than portaling.
-    render(<IssueChromeActions {...makeProps()} />);
-    expect(
-      screen.getByRole("button", { name: "Issue actions" }),
-    ).toBeInTheDocument();
-    // Close is the sheet's own affordance, not rendered by the actions cluster.
-    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
-  });
-
-  it("shows the last-edited time while idle", () => {
-    render(
-      <IssueChromeActions
-        {...makeProps({ updatedAt: "2026-04-01T00:00:00.000Z" })}
-      />,
-    );
-    expect(screen.getByTestId("issue-updated-at")).toHaveTextContent("Edited");
-  });
-
   it("covers the static time with the live save status while a write is in flight", () => {
     render(
       <IssueChromeActions
@@ -57,31 +37,6 @@ describe("IssueChromeActions", () => {
     expect(screen.getByTestId("issue-save-status")).toHaveTextContent("Saving");
     // The static "Edited …" time is suppressed so the two do not compete.
     expect(screen.queryByTestId("issue-updated-at")).toBeNull();
-  });
-
-  it("surfaces a retry on save failure that calls back to the autosave machine", async () => {
-    const user = userEvent.setup();
-    const onRetryLastCommit = vi.fn();
-    render(
-      <IssueChromeActions
-        {...makeProps({ saveStatus: "error", onRetryLastCommit })}
-      />,
-    );
-    expect(screen.getByTestId("issue-save-status")).toHaveTextContent(
-      "Not saved",
-    );
-    await user.click(screen.getByTestId("issue-save-retry"));
-    expect(onRetryLastCommit).toHaveBeenCalledTimes(1);
-  });
-
-  it("invokes copy-link from the top of the menu", async () => {
-    const user = userEvent.setup();
-    const onCopyLink = vi.fn();
-    render(<IssueChromeActions {...makeProps({ onCopyLink })} />);
-
-    await user.click(screen.getByTestId("issue-more-trigger"));
-    await user.click(await screen.findByTestId("issue-copy-link"));
-    expect(onCopyLink).toHaveBeenCalledTimes(1);
   });
 
   it("invokes 'Ask AI about this issue' from the menu (REEF-360)", async () => {
@@ -132,5 +87,14 @@ describe("IssueChromeActions", () => {
     const trigger = screen.getByRole("button", { name: "Issue actions" });
     expect(slot.contains(trigger)).toBe(true);
     slot.remove();
+  });
+
+  it("shows the last-edited time while idle", () => {
+    render(
+      <IssueChromeActions
+        {...makeProps({ updatedAt: "2026-04-01T00:00:00.000Z" })}
+      />,
+    );
+    expect(screen.getByTestId("issue-updated-at")).toHaveTextContent("Edited");
   });
 });

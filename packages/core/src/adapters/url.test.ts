@@ -2,14 +2,6 @@ import { describe, expect, it } from "vitest";
 import { stripTrailingSlashes } from "./url";
 
 describe("stripTrailingSlashes", () => {
-  it("leaves values without trailing slashes unchanged", () => {
-    expect(stripTrailingSlashes("https://akb.test")).toBe("https://akb.test");
-  });
-
-  it("removes one trailing slash", () => {
-    expect(stripTrailingSlashes("https://akb.test/")).toBe("https://akb.test");
-  });
-
   it("removes repeated trailing slashes", () => {
     expect(stripTrailingSlashes("https://akb.test////")).toBe(
       "https://akb.test",

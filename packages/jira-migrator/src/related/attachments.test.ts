@@ -4,7 +4,6 @@ import type { NormalizedJiraAttachment } from "../payloads.js";
 import {
   attachmentReadbackMismatches,
   resolveAttachmentMimeType,
-  validAttachmentReadback,
 } from "./attachments.js";
 
 const source: NormalizedJiraAttachment = {
@@ -42,16 +41,6 @@ const expected = {
 };
 
 describe("attachmentReadbackMismatches", () => {
-  it("accepts an exact metadata and byte readback", () => {
-    const readback = { attachment, bytes: new Uint8Array([1, 2, 3]) };
-    expect(
-      attachmentReadbackMismatches(readback, source, expected, readback.bytes),
-    ).toEqual([]);
-    expect(
-      validAttachmentReadback(readback, source, expected, readback.bytes),
-    ).toBe(true);
-  });
-
   it("accepts canonically equivalent Unicode filenames", () => {
     const decomposedSource = {
       ...source,

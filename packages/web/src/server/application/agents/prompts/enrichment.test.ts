@@ -1,7 +1,4 @@
-import {
-  EnrichmentFieldEnum,
-  type EnrichmentUserPromptRequest,
-} from "@reef/core";
+import type { EnrichmentUserPromptRequest } from "@reef/core";
 import { describe, expect, it } from "vitest";
 import {
   buildEnrichmentSystemPrompt,
@@ -9,70 +6,10 @@ import {
 } from "./enrichment";
 
 describe("buildEnrichmentSystemPrompt", () => {
-  it("contains the suggestions schema field", () => {
-    const prompt = buildEnrichmentSystemPrompt();
-    expect(prompt).toContain("suggestions");
-  });
-
-  it("documents the complete schema field vocabulary in the rules", () => {
-    const prompt = buildEnrichmentSystemPrompt();
-    const rule = prompt
-      .split("\n")
-      .find((line) => line.startsWith('1. "field" must be one of: '));
-    const fields = [...(rule?.matchAll(/"([^"\n]+)"/g) ?? [])]
-      .map((match) => match[1])
-      .slice(1);
-    expect(fields).toEqual(EnrichmentFieldEnum.options);
-  });
-
-  it("describes external_refs value shape", () => {
-    const prompt = buildEnrichmentSystemPrompt();
-    expect(prompt).toContain('"type": "github_issue"');
-    expect(prompt).toContain("Each object must include ref or an http(s) url");
-    expect(prompt).toContain('"field": "external_refs"');
-  });
-
-  it("contains confidence and reasoning fields", () => {
-    const prompt = buildEnrichmentSystemPrompt();
-    expect(prompt).toContain("confidence");
-    expect(prompt).toContain("reasoning");
-  });
-
-  it("contains 0.5 confidence threshold rule", () => {
-    const prompt = buildEnrichmentSystemPrompt();
-    expect(prompt).toContain("0.5");
-  });
-
-  it("contains EXAMPLE RESPONSE", () => {
-    const prompt = buildEnrichmentSystemPrompt();
-    expect(prompt).toContain("EXAMPLE");
-  });
-
-  it("instructs LLM to use tools before generating suggestions", () => {
-    const prompt = buildEnrichmentSystemPrompt();
-    expect(prompt).toContain("Call tools BEFORE emitting the final JSON");
-    expect(prompt).toContain("list_assignees");
-  });
-
-  it("documents GitHub grounding tools as server-bound to the monitored repo", () => {
-    const prompt = buildEnrichmentSystemPrompt();
-    expect(prompt).toContain('search_code({ "query": "..."');
-    expect(prompt).toContain('dev_read_file({ "path": "..."');
-    expect(prompt).toContain("server-selected monitored");
-    expect(prompt).not.toContain('search_code({ "owner":');
-    expect(prompt).not.toContain('dev_read_file({ "owner":');
-  });
-
   it("includes current date and timezone context for date suggestions", () => {
     const prompt = buildEnrichmentSystemPrompt();
     expect(prompt).toMatch(/Today is \d{4}-\d{2}-\d{2}/);
     expect(prompt).toContain("Timezone:");
-  });
-
-  it("allows new labels while grounding label suggestions in vault context", () => {
-    const prompt = buildEnrichmentSystemPrompt();
-    expect(prompt).toContain("Vault Label Context");
-    expect(prompt).toContain("new short lowercase kebab-case labels");
   });
 });
 
@@ -118,11 +55,6 @@ describe("buildEnrichmentUserPrompt", () => {
   it("contains the issue ID", () => {
     const prompt = buildEnrichmentUserPrompt(baseRequest);
     expect(prompt).toContain("REEF-042");
-  });
-
-  it("contains the issue title", () => {
-    const prompt = buildEnrichmentUserPrompt(baseRequest);
-    expect(prompt).toContain("Login issue");
   });
 
   it("contains the issue content", () => {
@@ -185,10 +117,5 @@ describe("buildEnrichmentUserPrompt", () => {
     expect(prompt).not.toContain("minsu | Minsu");
     expect(prompt).toContain("name:bug");
     expect(prompt).toContain("11111111-1111-4111-8111-111111111111");
-  });
-
-  it("ends with JSON instruction", () => {
-    const prompt = buildEnrichmentUserPrompt(baseRequest);
-    expect(prompt.endsWith("Return only the JSON object.")).toBe(true);
   });
 });

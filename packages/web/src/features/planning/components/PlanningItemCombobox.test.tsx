@@ -80,41 +80,6 @@ describe("PlanningItemCombobox", () => {
     expect(trigger.querySelector(SPRINT_GLYPH)).toBeNull();
   });
 
-  it("keeps the trigger plain in the placeholder state too (filters)", () => {
-    render(
-      <PlanningItemCombobox
-        kind="sprints"
-        vault="v"
-        value=""
-        onChange={() => {}}
-        placeholder="Sprint"
-        testId="sprint-filter"
-      />,
-    );
-
-    const trigger = screen.getByTestId("sprint-filter");
-    expect(trigger.textContent).toContain("Sprint");
-    expect(trigger.querySelector(SPRINT_GLYPH)).toBeNull();
-  });
-
-  it("carries no kind glyph on option rows either", () => {
-    render(
-      <PlanningItemCombobox
-        kind="sprints"
-        vault="v"
-        value={SPRINT_ID}
-        onChange={() => {}}
-        testId="sprint-combo"
-      />,
-    );
-
-    fireEvent.click(screen.getByTestId("sprint-combo"));
-
-    const listbox = screen.getByRole("listbox");
-    expect(listbox.textContent).toContain("Sprint 4");
-    expect(listbox.querySelector(SPRINT_GLYPH)).toBeNull();
-  });
-
   it("localizes the placeholder wrapper in ko without an English prefix (REEF-309)", () => {
     render(
       <IntlTestProvider locale="ko">

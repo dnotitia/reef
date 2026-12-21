@@ -19,28 +19,6 @@ describe("TypePill", () => {
 
   // The label sits in its own span (so a caller can hide it responsively —
   // REEF-285); the variant chrome lives on the pill wrapper, i.e. its parent.
-  it("applies the kanban variant classes verbatim", () => {
-    render(<TypePill type="story" variant="kanban" />);
-    const el = screen.getByText("Story").parentElement as HTMLElement;
-    expect(el.className).toContain("rounded-sm");
-    expect(el.className).toContain("bg-surface-subtle");
-    expect(el.className).toContain("type-board-type");
-  });
-
-  it("applies the list variant classes verbatim", () => {
-    render(<TypePill type="story" variant="list" />);
-    const el = screen.getByText("Story").parentElement as HTMLElement;
-    expect(el.className).toContain("rounded-full");
-    expect(el.className).toContain("bg-secondary");
-    expect(el.className).toContain("type-card-metadata");
-  });
-
-  it("applies the activity variant classes verbatim", () => {
-    render(<TypePill type="epic" variant="activity" />);
-    const el = screen.getByText("Epic").parentElement as HTMLElement;
-    expect(el.className).toContain("bg-surface-page/70");
-  });
-
   it("renders the badge variant chrome-less for dropdown rows", () => {
     render(<TypePill type="bug" variant="badge" />);
     const el = screen.getByText("Bug").parentElement as HTMLElement;
@@ -50,13 +28,6 @@ describe("TypePill", () => {
     expect(el.className).not.toContain("border");
     expect(el.className).not.toContain("bg-secondary");
     expect(el.className).toContain("text-foreground/80");
-  });
-
-  it("merges a caller className", () => {
-    render(<TypePill type="task" variant="kanban" className="ml-auto" />);
-    expect(
-      (screen.getByText("Task").parentElement as HTMLElement).className,
-    ).toContain("ml-auto");
   });
 
   it("applies labelClassName to the label span only (responsive hide)", () => {
@@ -83,18 +54,5 @@ describe("TypePill", () => {
     // Color is redundant with the label, so the glyph is decorative.
     expect(icon).toHaveAttribute("aria-hidden", "true");
     expect(icon?.getAttribute("class") ?? "").toContain("text-type-bug");
-  });
-
-  it("colors the glyph distinctly per type", () => {
-    const { container: epic } = render(<TypePill type="epic" variant="list" />);
-    expect(epic.querySelector("svg")?.getAttribute("class") ?? "").toContain(
-      "text-type-epic",
-    );
-    const { container: story } = render(
-      <TypePill type="story" variant="list" />,
-    );
-    expect(story.querySelector("svg")?.getAttribute("class") ?? "").toContain(
-      "text-type-story",
-    );
   });
 });

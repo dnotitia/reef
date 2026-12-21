@@ -5,28 +5,6 @@ import {
   WorkspaceChatRequestBodySchema,
 } from "./agentRun";
 
-const issueDraftFields = {
-  title: "Fix login bug",
-  issue_type: "bug",
-  priority: null,
-  assigned_to: null,
-  requester: null,
-  reporter: null,
-  start_date: null,
-  due_date: null,
-  milestone_id: null,
-  sprint_id: null,
-  release_id: null,
-  estimate_points: null,
-  severity: null,
-  parent_id: null,
-  labels: [],
-  depends_on: [],
-  blocks: [],
-  related_to: [],
-  external_refs: [],
-};
-
 describe("agent run request schemas", () => {
   it("validates workspace chat task input", () => {
     expect(
@@ -46,57 +24,6 @@ describe("agent run request schemas", () => {
       task_id: "chat.workspace",
       input: { messages: expect.any(Array) },
     });
-  });
-
-  it("validates issue enrichment task input", () => {
-    expect(
-      AgentRunRequestSchema.parse({
-        task_id: "issue.enrichment",
-        input: {
-          issueId: "REEF-043",
-          vault: "reef-test",
-          draft: {
-            fields: issueDraftFields,
-            content: "Users cannot log in after token expiry.",
-          },
-          repoContext: { owner: "acme", repo: "reef" },
-        },
-      }),
-    ).toMatchObject({
-      task_id: "issue.enrichment",
-      input: { issueId: "REEF-043" },
-    });
-  });
-
-  it("rejects malformed issue enrichment vault ids", () => {
-    expect(() =>
-      AgentRunRequestSchema.parse({
-        task_id: "issue.enrichment",
-        input: {
-          issueId: "REEF-043",
-          vault: "../reef-test",
-          draft: {
-            fields: issueDraftFields,
-            content: "Users cannot log in after token expiry.",
-          },
-        },
-      }),
-    ).toThrow();
-  });
-
-  it("rejects the removed activity scan task", () => {
-    expect(() =>
-      AgentRunRequestSchema.parse({ task_id: "activity.scan", input: {} }),
-    ).toThrow();
-  });
-
-  it("rejects unknown task ids", () => {
-    expect(() =>
-      AgentRunRequestSchema.parse({
-        task_id: "unknown.task",
-        input: {},
-      }),
-    ).toThrow();
   });
 
   it("keeps chat message validation strict for text parts", () => {

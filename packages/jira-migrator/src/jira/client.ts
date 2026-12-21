@@ -7,21 +7,16 @@ import {
   type JiraCommentPayload,
   JiraFieldCatalogSchema,
   type JiraFieldPayload,
-  JiraIssueSchema,
   JiraProjectSchema,
   JiraRemoteLinkListSchema,
   type JiraRemoteLinkPayload,
   JiraSearchResponseSchema,
   JiraSprintPageSchema,
   JiraVersionPageSchema,
-  type NormalizedJiraAttachment,
   type NormalizedJiraIssue,
-  type NormalizedJiraIssueLink,
   type NormalizedJiraSprint,
   type NormalizedJiraVersion,
-  normalizeJiraAttachment,
   normalizeJiraIssue,
-  normalizeJiraIssueLink,
   normalizeJiraSprint,
   normalizeJiraVersion,
 } from "../payloads.js";
@@ -50,12 +45,6 @@ export interface JiraPage<T> {
   items: T[];
   cursor: JiraPageCursor | null;
   isLast: boolean;
-  rateLimit: JiraRateLimit;
-  raw: unknown;
-}
-
-export interface JiraIssueResult {
-  issue: NormalizedJiraIssue;
   rateLimit: JiraRateLimit;
   raw: unknown;
 }
@@ -110,11 +99,6 @@ export interface SearchProjectIssuesOptions {
   jql?: string;
   nextPageToken?: string;
   maxResults?: number;
-  fields?: readonly string[];
-  expand?: readonly string[];
-}
-
-export interface GetIssueOptions {
   fields?: readonly string[];
   expand?: readonly string[];
 }
@@ -299,22 +283,6 @@ export class JiraReadClient {
     };
   }
 
-  async getIssue(
-    issueIdOrKey: string,
-    options: GetIssueOptions = {},
-  ): Promise<JiraIssueResult> {
-    const body = await this.getJson(issuePath(issueIdOrKey), {
-      fields: options.fields,
-      expand: options.expand,
-    });
-    const payload = JiraIssueSchema.parse(body.json);
-    return {
-      issue: normalizeJiraIssue(payload),
-      rateLimit: body.rateLimit,
-      raw: body.json,
-    };
-  }
-
   async getProject(
     projectIdOrKey = this.projectKey,
   ): Promise<JiraProjectResult> {
@@ -406,37 +374,6 @@ export class JiraReadClient {
       isLast: cursor === null,
       rateLimit: body.rateLimit,
       raw: body.json,
-    };
-  }
-
-  async listAttachments(
-    issueIdOrKey: string,
-  ): Promise<JiraIssueCollectionResult<NormalizedJiraAttachment>> {
-    const detail = await this.getIssue(issueIdOrKey, {
-      fields: ["attachment"],
-    });
-    return {
-      items:
-        detail.issue.raw.fields.attachment?.map(normalizeJiraAttachment) ?? [],
-      rateLimit: detail.rateLimit,
-      raw: detail.raw,
-    };
-  }
-
-  async listIssueLinks(
-    issueIdOrKey: string,
-  ): Promise<JiraIssueCollectionResult<NormalizedJiraIssueLink>> {
-    const detail = await this.getIssue(issueIdOrKey, {
-      fields: ["issuelinks"],
-    });
-    return {
-      items:
-        detail.issue.raw.fields.issuelinks
-          ?.map(normalizeJiraIssueLink)
-          .filter((link): link is NormalizedJiraIssueLink => link !== null) ??
-        [],
-      rateLimit: detail.rateLimit,
-      raw: detail.raw,
     };
   }
 

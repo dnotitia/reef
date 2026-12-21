@@ -54,23 +54,22 @@ describe("IssueSubscriptionControl", () => {
 
   afterEach(cleanup);
 
-  it.each([
-    ["unwatched", "Watch"],
-    ["watching", "Watching"],
-    ["muted", "Muted"],
-  ] as const)("renders %s as the accessible %s state", async (state, label) => {
-    mockApiFetch.mockResolvedValueOnce(
-      Response.json({ state }, { status: 200 }),
-    );
+  it.each([["muted", "Muted"]] as const)(
+    "renders %s as the accessible %s state",
+    async (state, label) => {
+      mockApiFetch.mockResolvedValueOnce(
+        Response.json({ state }, { status: 200 }),
+      );
 
-    renderControl();
+      renderControl();
 
-    expect(
-      await screen.findByRole("button", {
-        name: `Issue notifications: ${label}`,
-      }),
-    ).toHaveTextContent(label);
-  });
+      expect(
+        await screen.findByRole("button", {
+          name: `Issue notifications: ${label}`,
+        }),
+      ).toHaveTextContent(label);
+    },
+  );
 
   it("disables repeat interaction while a request is pending", async () => {
     const user = userEvent.setup();

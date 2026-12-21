@@ -622,11 +622,12 @@ Dry-run and apply must consume that same plan:
 
 Every action carries field-level `mapped`, `preserved`, `conflict`, or
 `unsupported` report entries and a preservation path for source-only fields.
-After the apply runner executes a create action through `@reef/core`, pass the
-returned UUID to `resolveJiraPlanningActionTarget()`. The migration ledger can
-persist that resolution by stable source identity, while issue mapping can
-consume the release and Sprint maps from `buildJiraPlanningTargetMappings()`
-without creating planning rows.
+The apply runner executes a create or reuse action through `@reef/core`, reads
+the planning row back, and returns a resolution that pairs the stable source
+identity with the planning UUID. The migration ledger can persist that
+resolution by stable source identity, while issue mapping can consume the
+release and Sprint maps from `buildJiraPlanningTargetMappings()` without
+creating planning rows.
 
 The planning API, action shape, and tests are project-independent and exercise
 multiple synthetic project keys with the same contract.

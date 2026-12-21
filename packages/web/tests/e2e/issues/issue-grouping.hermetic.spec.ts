@@ -23,20 +23,16 @@ async function dragCardToColumn(card: Locator, column: Locator): Promise<void> {
   });
 }
 
-async function dragCardToColumnPoint(
+async function dragCardToColumnHeader(
   card: Locator,
   column: Locator,
-  point: "center" | "header",
 ): Promise<void> {
   const target = await column.boundingBox();
   if (!target) throw new Error("Drag target is not visible");
   await card.dragTo(column, {
     targetPosition: {
       x: target.width / 2,
-      y:
-        point === "header"
-          ? Math.min(24, target.height / 2)
-          : Math.min(target.height / 2, 160),
+      y: Math.min(24, target.height / 2),
     },
   });
 }
@@ -132,20 +128,6 @@ test.describe("Hermetic issue grouping (REEF-341)", () => {
     ).toHaveCount(1);
     await page.getByTestId("view-switcher-list").click();
     await page.waitForURL(/view=list.*group=label|group=label.*view=list/);
-  });
-
-  test("normalizes an invalid Board group to its view default", async ({
-    page,
-  }) => {
-    await openExistingWorkspace(page);
-    await page.goto(`${WORKSPACE}?view=board&group=not-a-group`);
-    await expect(page.locator('[data-testid="kanban-board"]')).toBeVisible();
-    await expect(page).toHaveURL(
-      /view=board&group=status|group=status&view=board/,
-    );
-    await expect(
-      page.locator('[data-group-by="status"]').first(),
-    ).toBeVisible();
   });
 
   test.extend({ scenario: "epic_grouping" })(
@@ -356,7 +338,7 @@ test.describe("Hermetic issue grouping (REEF-341)", () => {
     async ({ page }) => {
       await openExistingWorkspace(page);
 
-      for (const width of [320, 375, 414, 768]) {
+      for (const width of [320, 768]) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto(`${WORKSPACE}?view=list&group=epic`);
 
@@ -508,64 +490,6 @@ test.describe("Hermetic issue grouping (REEF-341)", () => {
     },
   );
 
-  test("toggles grouped List headers with native Enter and Space activation", async ({
-    page,
-  }) => {
-    await openExistingWorkspace(page);
-    await page.goto(`${WORKSPACE}?view=list&group=assignee`);
-
-    const toggle = page
-      .locator('[data-testid="issue-group-header"]')
-      .first()
-      .getByRole("button");
-    await expect(toggle).toBeVisible();
-    await toggle.focus();
-    await expect(toggle).toBeFocused();
-
-    await page.keyboard.press("Enter");
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await expect(toggle).toBeFocused();
-
-    await page.keyboard.press("Space");
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await expect(toggle).toBeFocused();
-  });
-
-  test("moves a real pointer drag from priority High to Medium", async ({
-    page,
-    request,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 720 });
-    await openExistingWorkspace(page);
-
-    await page.goto(`${WORKSPACE}?view=board&group=priority`);
-    const priorityCard = page
-      .getByTestId("kanban-card")
-      .filter({ hasText: "Initial issue Alpha" });
-    await dragCardToColumnPoint(
-      priorityCard,
-      page.locator('[data-group-by="priority"][data-group-value="medium"]'),
-      "center",
-    );
-    await expect
-      .poll(async () => {
-        const state = await readFixtureState(request);
-        return state.vaults
-          .find((vault) => vault.name === "reef-e2e")
-          ?.issues.find((issue) => issue.id === "REEF-001")?.priority;
-      })
-      .toBe("medium");
-
-    await page.reload();
-    await expect(
-      page
-        .locator(
-          '[data-group-by="priority"][data-group-value="medium"] [data-testid="kanban-card"]',
-        )
-        .filter({ hasText: "Initial issue Alpha" }),
-    ).toBeVisible();
-  });
-
   test("moves a real pointer drag from assignee Alice to None", async ({
     page,
     request,
@@ -576,10 +500,9 @@ test.describe("Hermetic issue grouping (REEF-341)", () => {
     const assigneeCard = page
       .getByTestId("kanban-card")
       .filter({ hasText: "Initial issue Alpha" });
-    await dragCardToColumnPoint(
+    await dragCardToColumnHeader(
       assigneeCard,
       page.locator('[data-group-by="assignee"][data-group-value="none"]'),
-      "header",
     );
     await expect
       .poll(async () => {

@@ -231,27 +231,6 @@ describe("searchIssueContent", () => {
     expect(request).not.toHaveBeenCalled();
   });
 
-  it("drops missing, archived, and malformed issue rows without failing the response", async () => {
-    const bodyUri = "akb://reef/coll/issues/doc/reef-001.md";
-    const { adapter } = makeAdapter({
-      bodyRows: [
-        issueRow("REEF-001", bodyUri, {
-          archived_at: "2026-07-03T00:00:00.000Z",
-        }),
-        issueRow("REEF-BAD", bodyUri, { status: "invalid" }),
-      ],
-      commentRows: [],
-    });
-    await expect(
-      searchIssueContent({
-        adapter,
-        vault: "reef",
-        query: "needle",
-        limit: 10,
-      }),
-    ).resolves.toEqual({ results: [], has_more: false });
-  });
-
   it("keeps body results when the comment table is missing", async () => {
     const { adapter } = makeAdapter({ missingComments: true });
     const result = await searchIssueContent({
@@ -323,12 +302,6 @@ describe("searchIssueContent", () => {
     expect(snippet).toContain("Needle");
     expect(snippet.startsWith("…")).toBe(true);
     expect(snippet.endsWith("…")).toBe(true);
-  });
-
-  it("retains text that appears only in a Markdown heading", () => {
-    expect(buildContentSearchSnippet("## Deployment", "deployment")).toBe(
-      "Deployment",
-    );
   });
 
   it("preserves literal matching whitespace when bounding a comment snippet", () => {

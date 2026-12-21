@@ -11,12 +11,10 @@ import {
 } from "../payloads.js";
 import {
   buildJiraAccountMigrationReport,
-  buildUnmappedJiraUsersCustomFields,
   collectJiraUserObservations,
   createJiraAccountMappingArtifact,
   invalidJiraAccountMemberActors,
   invalidJiraAccountOverrideActors,
-  mapJiraChangelogActor,
   mapJiraCommentActor,
   mapJiraIssueActors,
   upsertJiraAccountMappingArtifact,
@@ -170,10 +168,6 @@ describe("Jira account mapping", () => {
       artifact: nextArtifact,
       directory,
     });
-    const changelogActor = mapJiraChangelogActor(first(changelog), {
-      artifact: nextArtifact,
-      directory,
-    });
 
     expect(issueActors).toMatchObject({
       assignee: { actor: "reef-operator", strategy: "email" },
@@ -184,42 +178,6 @@ describe("Jira account mapping", () => {
       context: "comment_author",
       actor: "jira:acct-commenter",
       strategy: "fallback",
-    });
-    expect(changelogActor).toMatchObject({
-      context: "changelog_actor",
-      actor: "reef-operator",
-      strategy: "email",
-    });
-
-    expect(
-      buildUnmappedJiraUsersCustomFields([
-        issueActors.assignee,
-        issueActors.reporter,
-        issueActors.requester,
-        commentActor,
-        changelogActor,
-      ]),
-    ).toEqual({
-      jira: {
-        users: [
-          {
-            context: "comment_author",
-            actor: "jira:acct-commenter",
-            accountId: "acct-commenter",
-            emailAddress: "commenter@example.com",
-            displayName: "Commenter",
-            active: true,
-            accountType: "atlassian",
-            raw: {
-              accountId: "acct-commenter",
-              emailAddress: "commenter@example.com",
-              displayName: "Commenter",
-              active: true,
-              accountType: "atlassian",
-            },
-          },
-        ],
-      },
     });
   });
 

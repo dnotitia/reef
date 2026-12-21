@@ -49,9 +49,6 @@ import { localizeError, localizedErrorResponse } from "./errorLocalization";
 
 export const VAULT_NAME_RE = VAULT_NAME_PATTERN;
 
-/** Strict `owner/name` regex — rejects empty parts, embedded slashes, or whitespace. */
-const REPO_QUERY_RE = /^[^/]+\/[^/]+$/;
-
 export { VaultNameSchema };
 
 /**
@@ -61,26 +58,6 @@ export { VaultNameSchema };
  */
 export function isValidIssueIdPathParam(id: string): boolean {
   return ISSUE_ID_PATTERN.test(id.toUpperCase());
-}
-
-export interface RepoParts {
-  owner: string;
-  repo: string;
-}
-
-/**
- * Parses the `repo` query parameter from a Request URL.
- * Returns `null` when missing or malformed — callers translate `null` into a
- * 400 response with their preferred wording.
- *
- * Kept for monitored-repository routes that still talk to GitHub directly.
- */
-function parseRepoParam(request: Request): RepoParts | null {
-  const { searchParams } = new URL(request.url);
-  const raw = searchParams.get("repo");
-  if (!raw || !REPO_QUERY_RE.test(raw)) return null;
-  const [owner, repo] = raw.split("/") as [string, string];
-  return { owner, repo };
 }
 
 /**

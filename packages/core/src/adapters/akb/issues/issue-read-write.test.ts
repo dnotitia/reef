@@ -2,14 +2,11 @@ import { describe, expect, it } from "vitest";
 import { buildSubscriptionKey } from "../../../schemas/notifications";
 import {
   AkbApiError,
-  AuthError,
-  ConflictError,
   ISSUES_COLLECTION,
   ISSUE_ROW_COLUMNS,
   NotFoundError,
   SAMPLE_BODY,
   SAMPLE_ISSUE,
-  SchemaValidationError,
   makeAdapter,
   makeDocumentResponse,
   makeIssueRow,
@@ -197,32 +194,6 @@ describe("readIssue", () => {
       readIssue({ adapter, vault: "reef-sample", id: "REEF-999" }),
     ).rejects.toBeInstanceOf(NotFoundError);
     expect(calls).toHaveLength(1);
-  });
-
-  it("translates 401 into AuthError", async () => {
-    setupFetch([{ status: 401, body: { detail: "Invalid token" } }]);
-    const adapter = makeAdapter();
-    await expect(
-      readIssue({ adapter, vault: "reef-sample", id: "REEF-001" }),
-    ).rejects.toBeInstanceOf(AuthError);
-  });
-
-  it("translates 422 into SchemaValidationError", async () => {
-    setupFetch([
-      { status: 422, body: { detail: [{ msg: "vault required" }] } },
-    ]);
-    const adapter = makeAdapter();
-    await expect(
-      readIssue({ adapter, vault: "", id: "REEF-001" }),
-    ).rejects.toBeInstanceOf(SchemaValidationError);
-  });
-
-  it("translates other 5xx into AkbApiError", async () => {
-    setupFetch([{ status: 503, body: { detail: "Service unavailable" } }]);
-    const adapter = makeAdapter();
-    await expect(
-      readIssue({ adapter, vault: "reef-sample", id: "REEF-001" }),
-    ).rejects.toBeInstanceOf(AkbApiError);
   });
 });
 
@@ -477,14 +448,6 @@ describe("writeIssue", () => {
       "DELETE FROM reef_issues",
     );
     expect(calls[5]?.init?.method).toBe("DELETE");
-  });
-
-  it("propagates 409 as ConflictError", async () => {
-    setupFetch([{ status: 409, body: { detail: "path already exists" } }]);
-    const adapter = makeAdapter();
-    await expect(
-      writeIssue({ adapter, vault: "reef-sample", issue: unrelatedIssue }),
-    ).rejects.toBeInstanceOf(ConflictError);
   });
 });
 

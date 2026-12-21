@@ -49,7 +49,7 @@ export function issueAttachmentDownloadHref({
   )}`;
 }
 
-export function issueAttachmentFileHref({
+function issueAttachmentFileHref({
   issueId,
   vault,
   fileUri,

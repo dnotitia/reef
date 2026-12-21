@@ -218,33 +218,6 @@ describe("BacklogRow", () => {
     }
   });
 
-  it("opens each triage editor from Enter without opening detail", () => {
-    const onOpen = vi.fn();
-
-    for (const field of ["status", "priority", "assignee"] as const) {
-      cleanup();
-      useIssueKeyboardStore
-        .getState()
-        .setVisibleOccurrences("backlog", [
-          { key: issue.id, issueId: issue.id },
-        ]);
-      renderRow(onOpen);
-
-      fireEvent.keyDown(screen.getByTestId(`issue-inline-edit-${field}`), {
-        key: "Enter",
-      });
-
-      expect(useIssueKeyboardStore.getState().quickEditRequest).toMatchObject({
-        scope: "backlog",
-        issueId: issue.id,
-        occurrenceKey: issue.id,
-        field,
-      });
-      expect(onOpen).not.toHaveBeenCalled();
-      useIssueKeyboardStore.getState().closeQuickEdit();
-    }
-  });
-
   it("positions the shared editor beside the activated backlog field", async () => {
     useIssueKeyboardStore
       .getState()
@@ -319,31 +292,6 @@ describe("BacklogRow", () => {
         configurable: true,
         value: originalInnerWidth,
       });
-    }
-  });
-
-  it("uses compact enum chrome while keeping the assignee anchor width", async () => {
-    const user = userEvent.setup();
-
-    for (const field of ["status", "priority", "assignee"] as const) {
-      cleanup();
-      useIssueKeyboardStore
-        .getState()
-        .setVisibleOccurrences("backlog", [
-          { key: issue.id, issueId: issue.id },
-        ]);
-      renderRow();
-
-      await user.click(screen.getByTestId(`issue-inline-edit-${field}`));
-
-      const anchor = screen.getByTestId("issue-quick-edit-anchor");
-      expect(anchor).toHaveClass(field === "assignee" ? "w-56" : "w-48");
-
-      if (field !== "assignee") {
-        expect(screen.getByRole("listbox")).toHaveClass("w-48");
-      }
-
-      useIssueKeyboardStore.getState().closeQuickEdit();
     }
   });
 

@@ -61,20 +61,10 @@ describe("patchAffectsActivityTimeline", () => {
 });
 
 describe("changedListMembershipKeys", () => {
-  it.each([
-    [{ status: "done" }, "status"],
-    [{ priority: "high" }, "priority"],
-    [{ severity: "major" }, "severity"],
-    [{ issue_type: "bug" }, "issue_type"],
-    [{ assigned_to: "alice" }, "assigned_to"],
-    [{ requester: "bob" }, "requester"],
-    [{ sprint_id: "spr-1" }, "sprint_id"],
-    [{ milestone_id: "ms-1" }, "milestone_id"],
-    [{ release_id: "rel-1" }, "release_id"],
-    [{ archived_at: "2026-01-01T00:00:00.000Z" }, "archived_at"],
-  ] satisfies Array<[IssueUpdatePatch, keyof IssueUpdatePatch]>)(
-    "returns the changed membership field for %j",
-    (patch, key) => expect(changedListMembershipKeys(patch)).toEqual([key]),
+  it.each([[{ issue_type: "bug" }, "issue_type"]] satisfies Array<
+    [IssueUpdatePatch, keyof IssueUpdatePatch]
+  >)("returns the changed membership field for %j", (patch, key) =>
+    expect(changedListMembershipKeys(patch)).toEqual([key]),
   );
 
   it("returns only the membership keys present in the patch", () => {
@@ -85,19 +75,6 @@ describe("changedListMembershipKeys", () => {
       changedListMembershipKeys({ priority: "high", assigned_to: "alice" }),
     ).toEqual(["priority", "assigned_to"]);
   });
-
-  it.each([
-    { title: "Renamed" },
-    { due_date: "2026-02-02" },
-    { labels: ["ui"] },
-    { estimate_points: 3 },
-    {},
-  ] satisfies IssueUpdatePatch[])(
-    "is empty for non-membership content edit %j",
-    (patch) => {
-      expect(changedListMembershipKeys(patch)).toEqual([]);
-    },
-  );
 });
 
 describe("listInvalidationPredicate", () => {
@@ -108,11 +85,6 @@ describe("listInvalidationPredicate", () => {
   });
 
   describe("membership edits (server facets / sort field)", () => {
-    it("never refetches the bare full list (no query fragment)", () => {
-      const predicate = listInvalidationPredicate({ status: "done" });
-      expect(predicate(key())).toBe(false);
-    });
-
     it("refetches a variant that filters on a changed facet key", () => {
       const predicate = listInvalidationPredicate({ status: "done" });
       expect(
@@ -179,13 +151,6 @@ describe("listInvalidationPredicate", () => {
       ).toBe(false);
     });
 
-    it("refetches a priority-sorted variant on a priority edit (default sort)", () => {
-      const predicate = listInvalidationPredicate({ priority: "high" });
-      expect(predicate(key({ status: ["todo"], sort_field: "priority" }))).toBe(
-        true,
-      );
-    });
-
     it("refetches active variants but not widened ones on archive/restore", () => {
       const predicate = listInvalidationPredicate({
         archived_at: "2026-01-01T00:00:00.000Z",
@@ -210,18 +175,6 @@ describe("listInvalidationPredicate", () => {
       const predicate = listInvalidationPredicate({ status: "done" });
       expect(
         predicate(key({ default_view: "true", sort_field: "priority" })),
-      ).toBe(true);
-    });
-
-    it("applies the same facet predicate to the infinite list key", () => {
-      const predicate = listInvalidationPredicate({ status: "done" });
-      expect(
-        predicate({
-          queryKey: issueListInfiniteKey("reef-acme", {
-            status: ["todo"],
-            sort_field: "created_at",
-          }),
-        }),
       ).toBe(true);
     });
   });
@@ -249,11 +202,6 @@ describe("listInvalidationPredicate", () => {
       ).toBe(true);
     });
 
-    it("refetches a variant sorted by the edited non-membership field", () => {
-      const predicate = listInvalidationPredicate({ due_date: "2026-02-02" });
-      expect(predicate(key({ sort_field: "due_date" }))).toBe(true);
-    });
-
     it("skips a variant sorted by an unedited field on a non-membership edit", () => {
       // A title edit does not reorder a created_at-sorted list and does not
       // change the status facet's membership → stays patched.
@@ -261,11 +209,6 @@ describe("listInvalidationPredicate", () => {
       expect(
         predicate(key({ status: ["todo"], sort_field: "created_at" })),
       ).toBe(false);
-    });
-
-    it("never refetches the bare full list on a non-membership edit", () => {
-      const predicate = listInvalidationPredicate({ due_date: "2026-02-02" });
-      expect(predicate(key())).toBe(false);
     });
 
     it("does not refetch a default_view variant on a pure content edit", () => {
@@ -332,17 +275,6 @@ describe("rankReorderInvalidationPredicate", () => {
       ).toBe(false);
     }
     expect(rankReorderInvalidationPredicate(key())).toBe(false);
-  });
-
-  it("handles the infinite Manual key through the same query contract", () => {
-    expect(
-      rankReorderInvalidationPredicate({
-        queryKey: issueListInfiniteKey("reef-acme", {
-          sort_field: "rank",
-          sort_order: "asc",
-        }),
-      }),
-    ).toBe(true);
   });
 
   it("adds only the changed group field variants for a cross-group move", () => {

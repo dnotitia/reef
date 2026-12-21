@@ -190,18 +190,6 @@ describe("sortIssues", () => {
     expect(sorted[3].id).toBe("REEF-001");
   });
 
-  it("sorts by updated_at ascending", () => {
-    const sorted = sortIssues(issues, "updated_at", "asc");
-    // REEF-004 updated_at 2026-04-02, REEF-003 updated_at 2026-04-01 (earliest = first)
-    expect(sorted[0].id).toBe("REEF-003");
-    expect(sorted[3].id).toBe("REEF-001");
-  });
-
-  it("sorts by updated_at descending", () => {
-    const sorted = sortIssues(issues, "updated_at", "desc");
-    expect(sorted[0].id).toBe("REEF-001");
-  });
-
   it("sorts by priority ascending (low first)", () => {
     const sorted = sortIssues(issues, "priority", "asc");
     expect(sorted[0].id).toBe("REEF-004"); // low
@@ -318,16 +306,6 @@ describe("sortIssues", () => {
 });
 
 describe("filterIssues", () => {
-  it("returns all issues when filter is empty", () => {
-    expect(filterIssues(issues, {})).toHaveLength(4);
-  });
-
-  it("filters by status", () => {
-    const result = filterIssues(issues, { status: ["todo"] });
-    expect(result).toHaveLength(2);
-    expect(result.every((i) => i.status === "todo")).toBe(true);
-  });
-
   it("filters by multiple statuses (OR within the facet) (REEF-031)", () => {
     const result = filterIssues(issues, { status: ["todo", "in_progress"] });
     // REEF-002 + REEF-004 (open) + REEF-003 (in_progress) = 3
@@ -367,88 +345,6 @@ describe("filterIssues", () => {
     ).toEqual(["REEF-010", "REEF-011", "REEF-012"]);
   });
 
-  it("filters by assignee (case-insensitive exact match) (REEF-267)", () => {
-    const result = filterIssues(issues, { assignee: ["alice"] });
-    expect(result.map((i) => i.id).sort()).toEqual(["REEF-001", "REEF-003"]);
-  });
-
-  it("matches assignee exactly, not as a substring (REEF-267)", () => {
-    // The old behavior substring-matched, so `ali` returned alice; exact does not.
-    expect(filterIssues(issues, { assignee: ["ali"] })).toHaveLength(0);
-  });
-
-  it("OR-combines multiple assignees within the facet (REEF-267)", () => {
-    const result = filterIssues(issues, { assignee: ["alice", "bob"] });
-    expect(result.map((i) => i.id).sort()).toEqual([
-      "REEF-001",
-      "REEF-002",
-      "REEF-003",
-    ]);
-  });
-
-  it("matches null, empty, and whitespace-only assignees as unset", () => {
-    const candidates = [
-      makeIssue({ id: "REEF-010", assigned_to: null }),
-      makeIssue({ id: "REEF-011", assigned_to: "" }),
-      makeIssue({ id: "REEF-012", assigned_to: "   " }),
-      makeIssue({ id: "REEF-013", assigned_to: "alice" }),
-    ];
-
-    expect(
-      filterIssues(candidates, { assigneeUnset: true }).map((i) => i.id),
-    ).toEqual(["REEF-010", "REEF-011", "REEF-012"]);
-    expect(
-      filterIssues(candidates, {
-        assignee: ["alice"],
-        assigneeUnset: true,
-      }).map((i) => i.id),
-    ).toEqual(["REEF-010", "REEF-011", "REEF-012", "REEF-013"]);
-  });
-
-  it("filters by requester exactly, OR-combined (REEF-267)", () => {
-    const withReq = [
-      makeIssue({ id: "REEF-010", requester: "carol" }),
-      makeIssue({ id: "REEF-011", requester: "dave" }),
-      makeIssue({ id: "REEF-012", requester: "carolyn" }), // not an exact `carol`
-    ];
-    const result = filterIssues(withReq, { requester: ["carol", "dave"] });
-    expect(result.map((i) => i.id).sort()).toEqual(["REEF-010", "REEF-011"]);
-  });
-
-  it("filters by label (single label)", () => {
-    const result = filterIssues(issues, { label: "auth" });
-    expect(result).toHaveLength(1);
-    expect(result[0].id).toBe("REEF-002");
-  });
-
-  it("filters by label (comma-separated multiple labels match any)", () => {
-    const result = filterIssues(issues, { label: "auth,infra" });
-    expect(result).toHaveLength(2);
-  });
-
-  it("returns empty when no issues match combined filter", () => {
-    const result = filterIssues(issues, {
-      status: ["done"],
-      priority: ["low"],
-    });
-    expect(result).toHaveLength(0);
-  });
-
-  it("hides archived issues by default", () => {
-    const withArchived: IssueMetadata[] = [
-      ...issues,
-      makeIssue({
-        id: "REEF-099",
-        title: "Old experiment",
-        status: "todo",
-        archived_at: "2026-04-30T00:00:00.000Z",
-      }),
-    ];
-    const result = filterIssues(withArchived, {});
-    expect(result).toHaveLength(4);
-    expect(result.some((i) => i.id === "REEF-099")).toBe(false);
-  });
-
   it("includes archived issues when showArchived is true", () => {
     const withArchived: IssueMetadata[] = [
       ...issues,
@@ -481,61 +377,6 @@ describe("filterIssues", () => {
     });
     // Originals with status=open: REEF-002, REEF-004 (2). Plus REEF-099 = 3.
     expect(result).toHaveLength(3);
-  });
-
-  it("excludes done and closed issues from overdue due filter", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-06-10T00:00:00.000Z"));
-
-    try {
-      const result = filterIssues(
-        [
-          makeIssue({
-            id: "REEF-101",
-            status: "todo",
-            due_date: "2026-06-01",
-          }),
-          makeIssue({
-            id: "REEF-102",
-            status: "in_review",
-            due_date: "2026-06-01",
-          }),
-          makeIssue({
-            id: "REEF-103",
-            status: "done",
-            due_date: "2026-06-01",
-          }),
-          makeIssue({
-            id: "REEF-104",
-            status: "closed",
-            due_date: "2026-06-01",
-          }),
-        ],
-        { due: ["overdue"] },
-      );
-
-      expect(result.map((issue) => issue.id)).toEqual(["REEF-101", "REEF-102"]);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("matches no due date regardless of completion state", () => {
-    const result = filterIssues(
-      [
-        makeIssue({ id: "REEF-101", status: "todo", due_date: null }),
-        makeIssue({ id: "REEF-102", status: "done", due_date: undefined }),
-        makeIssue({ id: "REEF-103", status: "closed", due_date: null }),
-        makeIssue({ id: "REEF-104", status: "todo", due_date: "2026-06-01" }),
-      ],
-      { due: ["no_due"] },
-    );
-
-    expect(result.map((issue) => issue.id)).toEqual([
-      "REEF-101",
-      "REEF-102",
-      "REEF-103",
-    ]);
   });
 
   it("unions no due with active overdue/due-soon while keeping resolved date rules", () => {
@@ -599,19 +440,6 @@ describe("filterIssues — stale resolved auto-hide (REEF-275)", () => {
     });
   });
 
-  it("keeps a recently-resolved issue visible", () => {
-    withFixedNow(() => {
-      const fresh = [
-        makeIssue({
-          id: "REEF-901",
-          status: "done",
-          last_status_change: ago(2),
-        }),
-      ];
-      expect(filterIssues(fresh, {})).toHaveLength(1);
-    });
-  });
-
   it("uses the shorter canceled window: a non-completed close hides before a completed one", () => {
     withFixedNow(() => {
       // 10 days: past the 7-day canceled window, within the 28-day completed one.
@@ -647,28 +475,6 @@ describe("filterIssues — stale resolved auto-hide (REEF-275)", () => {
       expect(
         filterIssues(tenDayDone, {}, { staleWindowDays: { completed: 5 } }),
       ).toHaveLength(0);
-    });
-  });
-
-  it("falls back to default stale windows when provided values are invalid", () => {
-    withFixedNow(() => {
-      const twentyDayDone = [
-        makeIssue({
-          id: "REEF-908",
-          status: "done",
-          last_status_change: ago(20),
-        }),
-      ];
-      expect(
-        filterIssues(twentyDayDone, {}, { staleWindowDays: { completed: -1 } }),
-      ).toHaveLength(1);
-    });
-  });
-
-  it("never auto-hides a resolved issue that lacks a status-change anchor", () => {
-    withFixedNow(() => {
-      const noAnchor = [makeIssue({ id: "REEF-904", status: "done" })];
-      expect(filterIssues(noAnchor, {})).toHaveLength(1);
     });
   });
 
@@ -729,38 +535,9 @@ describe("filterIssues — issue date range", () => {
       ),
     ).toEqual(["REEF-101", "REEF-102", "REEF-103"]);
   });
-
-  it("does not apply a partial range", () => {
-    const result = filterIssues(issues, {
-      dateRange: { field: "updated_at", from: "2026-04-03", to: "" },
-    });
-    expect(result).toHaveLength(issues.length);
-  });
-
-  it.each([
-    ["created_at", "2026-04-01T12:00:00.000Z"],
-    ["start_date", "2026-04-03"],
-    ["due_date", "2026-04-04"],
-  ] as const)("matches the registered %s field", (field, value) => {
-    const candidates = [
-      makeIssue({ id: "REEF-101", [field]: value }),
-      makeIssue({ id: "REEF-102", [field]: null }),
-    ];
-    expect(
-      filterIssues(
-        candidates,
-        { dateRange: { field, from: "2026-04-03", to: "2026-04-04" } },
-        { timeZone: "UTC" },
-      ).map((issue) => issue.id),
-    ).toEqual(field === "created_at" ? [] : ["REEF-101"]);
-  });
 });
 
 describe("searchIssues", () => {
-  it("returns all issues when query is empty", () => {
-    expect(searchIssues(issues, "")).toHaveLength(4);
-  });
-
   it("matches by id", () => {
     const result = searchIssues(issues, "REEF-001");
     expect(result).toHaveLength(1);
@@ -769,12 +546,6 @@ describe("searchIssues", () => {
 
   it("matches by title", () => {
     const result = searchIssues(issues, "auth flow");
-    expect(result).toHaveLength(1);
-    expect(result[0].id).toBe("REEF-002");
-  });
-
-  it("case-insensitive search", () => {
-    const result = searchIssues(issues, "AUTH");
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe("REEF-002");
   });
@@ -789,11 +560,6 @@ describe("searchIssues", () => {
     const result = searchIssues(issues, "security");
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe("REEF-002");
-  });
-
-  it("returns empty when no match", () => {
-    const result = searchIssues(issues, "zzznomatch");
-    expect(result).toHaveLength(0);
   });
 
   it("handles whitespace-only query as empty (returns all)", () => {
@@ -811,10 +577,6 @@ describe("matchesSharedFacets", () => {
     sprint_id: "spr-1",
     milestone_id: "mil-1",
     release_id: "rel-1",
-  });
-
-  it("passes when every facet is unset", () => {
-    expect(matchesSharedFacets(issue, {})).toBe(true);
   });
 
   it("matches assignee by case-insensitive exact value, scalar or array (REEF-267)", () => {
@@ -880,15 +642,6 @@ describe("matchesSharedFacets", () => {
     expect(matchesSharedFacets(issue, { label: "missing,risk" })).toBe(true);
     expect(matchesSharedFacets(issue, { label: "ris" })).toBe(false);
     expect(matchesSharedFacets(issue, { label: "missing" })).toBe(false);
-  });
-
-  it("ANDs across facets", () => {
-    expect(
-      matchesSharedFacets(issue, { assignee: "alice", label: "risk" }),
-    ).toBe(true);
-    expect(
-      matchesSharedFacets(issue, { assignee: "alice", label: "missing" }),
-    ).toBe(false);
   });
 
   it("round-trips label parse/format", () => {

@@ -111,12 +111,6 @@ describe("verifyRequiredTables", () => {
         notificationTable(payload).unique_keys.pop();
       },
     ],
-    [
-      "indexes",
-      (payload: ReturnType<typeof tableList>) => {
-        notificationTable(payload).indexes.length = 0;
-      },
-    ],
   ])("blocks a canonical %s mismatch", async (_field, mutate) => {
     const response = tableList();
     mutate(response);

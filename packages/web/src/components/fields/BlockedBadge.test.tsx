@@ -22,11 +22,6 @@ describe("BlockedBadge", () => {
     expect(screen.getByText("Blocked (3)")).toBeInTheDocument();
   });
 
-  it("merges a caller className (e.g. layout positioning)", () => {
-    render(<BlockedBadge variant="kanban" className="ml-auto" />);
-    expect(screen.getByText("Blocked").className).toContain("ml-auto");
-  });
-
   it("compact variant encodes the count as glyph + number, no word, with an accessible name", () => {
     render(<BlockedBadge variant="compact" count={2} />);
     // No visible "Blocked (N)" word — the value is encoded once, visually.

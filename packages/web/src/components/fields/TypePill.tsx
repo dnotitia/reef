@@ -23,12 +23,7 @@ import {
  * sitting beside it. The label is locale-resolved via `useIssueTypeLabels()`
  * (REEF-292); the color classes live in `ISSUE_TYPE_COLORS` (default "task").
  */
-export type TypePillVariant =
-  | "kanban"
-  | "list"
-  | "detail"
-  | "activity"
-  | "badge";
+export type TypePillVariant = "kanban" | "list" | "detail" | "badge";
 
 const VARIANT_CLASS: Record<TypePillVariant, string> = {
   kanban:
@@ -36,8 +31,6 @@ const VARIANT_CLASS: Record<TypePillVariant, string> = {
   list: "inline-flex items-center gap-1 rounded-full border border-border bg-secondary px-2 py-0.5 type-card-metadata font-medium text-foreground",
   detail:
     "inline-flex items-center gap-1 rounded-full border border-border bg-secondary px-2 py-0.5 type-detail-type text-foreground",
-  activity:
-    "inline-flex items-center gap-1 rounded-full bg-surface-page/70 px-2 py-0.5",
   // Chrome-less: mirrors the StatusBadge / PriorityBadge / SeverityBadge leaves
   // so all four fields speak one glyph+label language inside dropdown rows.
   badge: "inline-flex items-center gap-1.5 text-xs text-foreground/80",
@@ -63,7 +56,6 @@ const ICON_SIZE_CLASS: Record<TypePillVariant, string> = {
   kanban: "size-[11px]",
   list: "size-3",
   detail: "size-3",
-  activity: "size-3",
   // 14px to line up with SeverityBadge's glyph in the same dropdown.
   badge: "size-3.5",
 };

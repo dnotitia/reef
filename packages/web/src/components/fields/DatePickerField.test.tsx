@@ -298,21 +298,6 @@ describe("DatePickerField", () => {
     expect(onChange).toHaveBeenCalledWith(localTodayIso());
   });
 
-  it("clears the value from the trigger affordance", async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
-    render(
-      <DatePickerField
-        value="2026-06-01"
-        onChange={onChange}
-        label="Start date"
-      />,
-    );
-    await user.click(screen.getByTestId("date-picker-clear"));
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenCalledWith("");
-  });
-
   it("clears without first saving a typed draft from the open picker", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
@@ -431,32 +416,6 @@ describe("DatePickerField", () => {
     expect(parentKeyDown).not.toHaveBeenCalled();
   });
 
-  it("commits a typed value when focus leaves the whole picker", async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
-    render(
-      <>
-        <DatePickerField value="" onChange={onChange} label="Start date" />
-        <button type="button" data-testid="outside-field">
-          next
-        </button>
-      </>,
-    );
-    await user.click(screen.getByTestId("date-picker-trigger"));
-    const input = screen.getByTestId("date-picker-input");
-    await user.type(input, "2026-08-15");
-    // Focus moves to a control outside the picker (e.g. tabbing on to the next
-    // form field). focusOut bubbles to the picker's root boundary, which should
-    // commit the typed value rather than silently drop it.
-    fireEvent.focusOut(input, {
-      relatedTarget: screen.getByTestId("outside-field"),
-    });
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenCalledWith("2026-08-15");
-    // The calendar should not linger open once focus has left the picker.
-    expect(screen.queryByTestId("date-picker-input")).not.toBeInTheDocument();
-  });
-
   it("keeps a typed value while tabbing through in-picker controls", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
@@ -496,15 +455,5 @@ describe("DatePickerField", () => {
     await user.click(screen.getByTestId("calendar-day-2026-06-20"));
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith("2026-06-20");
-  });
-
-  it("does not emit the typed draft when navigating months in-picker", async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
-    render(<DatePickerField value="" onChange={onChange} label="Start date" />);
-    await user.click(screen.getByTestId("date-picker-trigger"));
-    await user.type(screen.getByTestId("date-picker-input"), "2026-08-15");
-    await user.click(screen.getByLabelText("Next month"));
-    expect(onChange).not.toHaveBeenCalled();
   });
 });

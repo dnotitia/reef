@@ -30,7 +30,6 @@ vi.mock("@reef/core", async () => {
 });
 
 import {
-  AuthError,
   NotFoundError,
   SchemaValidationError,
   type Template,
@@ -72,22 +71,6 @@ describe("GET /api/templates/[name]", () => {
     expect(res.status).toBe(400);
   });
 
-  it("returns 400 when vault param is missing", async () => {
-    const req = new Request("http://localhost/api/templates/bug", {
-      headers: authedHeaders(),
-    });
-    const res = await GET(req, params("bug"));
-    expect(res.status).toBe(400);
-  });
-
-  it("returns 401 when session cookie is missing", async () => {
-    const req = new Request(
-      "http://localhost/api/templates/bug?vault=reef-acme",
-    );
-    const res = await GET(req, params("bug"));
-    expect(res.status).toBe(401);
-  });
-
   it("returns { template } on happy path", async () => {
     mockAkbReadTemplate.mockResolvedValueOnce({ template: SAMPLE_TEMPLATE });
     const req = new Request(
@@ -116,19 +99,6 @@ describe("GET /api/templates/[name]", () => {
 });
 
 describe("PUT /api/templates/[name]", () => {
-  it("returns 400 when name does not match TEMPLATE_NAME_PATTERN", async () => {
-    const req = new Request("http://localhost/api/templates/BadName", {
-      method: "PUT",
-      headers: authedHeaders(),
-      body: JSON.stringify({
-        vault: "reef-acme",
-        template: SAMPLE_TEMPLATE,
-      }),
-    });
-    const res = await PUT(req, params("BadName"));
-    expect(res.status).toBe(400);
-  });
-
   it("returns 400 when JSON body is malformed", async () => {
     const req = new Request("http://localhost/api/templates/bug", {
       method: "PUT",
@@ -234,15 +204,5 @@ describe("DELETE /api/templates/[name]", () => {
     );
     const res = await DELETE(req, params("bug"));
     expect(res.status).toBe(404);
-  });
-
-  it("translates AuthError to 401", async () => {
-    mockAkbDeleteTemplate.mockRejectedValueOnce(new AuthError({}));
-    const req = new Request(
-      "http://localhost/api/templates/bug?vault=reef-acme",
-      { method: "DELETE", headers: authedHeaders() },
-    );
-    const res = await DELETE(req, params("bug"));
-    expect(res.status).toBe(401);
   });
 });

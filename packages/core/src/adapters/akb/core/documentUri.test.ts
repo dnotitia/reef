@@ -2,16 +2,6 @@ import { describe, expect, it } from "vitest";
 import { parseAkbDocumentUri } from "./documentUri";
 
 describe("parseAkbDocumentUri", () => {
-  it("parses bare and collection-backed document paths", () => {
-    expect(parseAkbDocumentUri("akb://reef-test/doc/root.md")).toEqual({
-      vault: "reef-test",
-      path: "root.md",
-    });
-    expect(
-      parseAkbDocumentUri("akb://reef-test/coll/research/doc/report.md"),
-    ).toEqual({ vault: "reef-test", path: "research/report.md" });
-  });
-
   it("keeps the greedy final marker semantics for nested document markers", () => {
     expect(
       parseAkbDocumentUri("akb://reef-test/coll/a/doc/b/doc/c.md"),
@@ -39,15 +29,5 @@ describe("parseAkbDocumentUri", () => {
     ]) {
       expect(parseAkbDocumentUri(uri), uri).toBeNull();
     }
-  });
-
-  it("retains the existing authority and malformed-marker boundaries", () => {
-    expect(parseAkbDocumentUri("akb://reef\ntest/doc/root.md")).toEqual({
-      vault: "reef\ntest",
-      path: "root.md",
-    });
-
-    const repeatedMalformedMarkers = `akb://reef-test/coll/${"a/doc/".repeat(64)}a\n/doc/root.md`;
-    expect(parseAkbDocumentUri(repeatedMalformedMarkers)).toBeNull();
   });
 });

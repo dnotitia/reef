@@ -53,21 +53,6 @@ describe("apps/web root page", () => {
     expect(status.className).toContain("sr-only");
   });
 
-  it.each(["pending", "redirecting"] as const)(
-    "keeps the board app shell while workspace resume is %s",
-    (status) => {
-      useAuthRedirect.mockReturnValue("active");
-      useWorkspaceAutoResume.mockReturnValue({ status, retry: vi.fn() });
-
-      render(<RootPage />);
-
-      expect(screen.getByTestId("app-shell-skeleton")).toBeInTheDocument();
-      expect(screen.getByTestId("board-columns-skeleton")).toBeInTheDocument();
-      expect(screen.getByTestId("issues-skeleton-toolbar")).toBeInTheDocument();
-      expect(screen.queryByTestId("workspace-resume-loading")).toBeNull();
-    },
-  );
-
   it("preserves the current tab's collapsed sidebar during workspace resolution", () => {
     useAuthRedirect.mockReturnValue("active");
     useWorkspaceAutoResume.mockReturnValue({

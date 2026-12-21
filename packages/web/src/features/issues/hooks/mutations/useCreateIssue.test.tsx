@@ -39,39 +39,6 @@ describe("useCreateIssue", () => {
     purgeAll();
   });
 
-  it("POSTs to /api/issues with vault + create input and returns issue", async () => {
-    mockApiFetch.mockResolvedValue(
-      new Response(JSON.stringify({ issue: CREATED }), { status: 201 }),
-    );
-    const queryClient = createTestQueryClient();
-
-    const { result } = renderHook(() => useCreateIssue(), {
-      wrapper: createQueryWrapper(queryClient),
-    });
-
-    let returned:
-      | { issue: IssueMetadata; failed_references?: string[] }
-      | undefined;
-    await act(async () => {
-      returned = await result.current.mutateAsync({
-        vault: "reef-acme",
-        prefix: "REEF",
-        create: { fields: { title: "New" }, content: "## body" },
-      });
-    });
-
-    expect(returned).toEqual({ issue: CREATED });
-    const [url, init] = mockApiFetch.mock.calls[0] ?? [];
-    expect(url).toBe("/api/issues");
-    expect(init?.method).toBe("POST");
-    const body = JSON.parse(init?.body as string);
-    expect(body).toEqual({
-      vault: "reef-acme",
-      prefix: "REEF",
-      create: { fields: { title: "New" }, content: "## body" },
-    });
-  });
-
   it("invalidates ['issues','list',vault] on success", async () => {
     mockApiFetch.mockResolvedValue(
       new Response(JSON.stringify({ issue: CREATED }), { status: 201 }),

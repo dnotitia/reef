@@ -36,14 +36,6 @@ function withLocale(locale: Locale) {
 }
 
 describe("field label hooks (REEF-292)", () => {
-  it("resolves issue-field labels against the en base", () => {
-    const { result } = renderHook(() => useStatusLabels(), {
-      wrapper: withLocale("en"),
-    });
-    expect(result.current.todo).toBe("Todo");
-    expect(result.current.in_progress).toBe("In Progress");
-  });
-
   it("resolves issue-field labels in the active locale (AC1)", () => {
     const status = renderHook(() => useStatusLabels(), {
       wrapper: withLocale("ko"),

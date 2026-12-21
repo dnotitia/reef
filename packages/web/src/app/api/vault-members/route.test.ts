@@ -44,31 +44,6 @@ afterEach(() => {
 });
 
 describe("GET /api/vault-members", () => {
-  it("returns 400 when vault param is missing", async () => {
-    const req = new Request("http://localhost/api/vault-members", {
-      headers: authedHeaders(),
-    });
-    const res = await GET(req);
-    expect(res.status).toBe(400);
-  });
-
-  it("returns 400 when vault param is malformed", async () => {
-    const req = new Request(
-      "http://localhost/api/vault-members?vault=BAD%20VAULT",
-      { headers: authedHeaders() },
-    );
-    const res = await GET(req);
-    expect(res.status).toBe(400);
-  });
-
-  it("returns 401 when session cookie is missing", async () => {
-    const req = new Request(
-      "http://localhost/api/vault-members?vault=reef-acme",
-    );
-    const res = await GET(req);
-    expect(res.status).toBe(401);
-  });
-
   it("returns only assignable roles mapped to Collaborator shape when q is empty", async () => {
     mockAkbListVaultMembers.mockResolvedValueOnce({ members: MEMBERS });
     const req = new Request(

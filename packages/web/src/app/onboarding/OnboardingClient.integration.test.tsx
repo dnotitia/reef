@@ -171,19 +171,6 @@ describe("OnboardingClient and OnboardingPanel resume ownership", () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  it("shows the create form after a raw-only list with no remembered target", async () => {
-    setupVaultApi([{ name: "raw-vault", installation_active: false }]);
-
-    render(
-      wrap(<OnboardingClient appVersion="0.10.0" pageSubtitle="Welcome" />),
-    );
-
-    expect(
-      await screen.findByTestId("greenfield-vault-name-input"),
-    ).toBeVisible();
-    expect(mockReplace).not.toHaveBeenCalled();
-  });
-
   it("keeps resume checks enabled for an established session during auth recovery", async () => {
     authState.status = "unavailable";
     authSessionState.established = true;
@@ -197,24 +184,6 @@ describe("OnboardingClient and OnboardingPanel resume ownership", () => {
       await screen.findByTestId("greenfield-vault-name-input"),
     ).toBeVisible();
     expect(screen.getByTestId("onboarding-page")).toBeVisible();
-  });
-
-  it("routes a remembered unavailable workspace through the parent owner", async () => {
-    await setActiveVault("reef-zeta");
-    setupVaultApi([
-      { name: "reef-zeta", installation_active: false },
-      { name: "raw-vault", installation_active: false },
-    ]);
-
-    render(
-      wrap(<OnboardingClient appVersion="0.10.0" pageSubtitle="Welcome" />),
-    );
-
-    await waitFor(() =>
-      expect(mockReplace).toHaveBeenCalledWith("/workspace/reef-zeta/issues"),
-    );
-    expect(screen.queryByTestId("greenfield-vault-name-input")).toBeNull();
-    expect(mockReplace).toHaveBeenCalledOnce();
   });
 
   it("routes a remembered inactive workspace while another availability is unknown", async () => {

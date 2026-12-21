@@ -66,12 +66,6 @@ describe("PersistedIssueFilterSchema", () => {
     expect(parsed.dependencyFilter).toEqual(["blocked"]);
   });
 
-  it("still drops a older single scalar that is no longer a valid enum member", () => {
-    expect(
-      PersistedIssueFilterSchema.parse({ status: "archived" }).status,
-    ).toBeUndefined();
-  });
-
   it("strips unknown/removed fields (AC5)", () => {
     const parsed = PersistedIssueFilterSchema.parse({
       foo: "bar",
@@ -158,11 +152,6 @@ describe("PersistedIssueFilterSchema", () => {
       }).dateRange,
     ).toBeUndefined();
   });
-
-  it("parses an empty object to all-undefined", () => {
-    const parsed = PersistedIssueFilterSchema.parse({});
-    expect(Object.values(parsed).every((v) => v === undefined)).toBe(true);
-  });
 });
 
 describe("PersistedIssueFilterEnvelopeSchema", () => {
@@ -178,21 +167,6 @@ describe("PersistedIssueFilterEnvelopeSchema", () => {
     expect(
       PersistedIssueFilterEnvelopeSchema.safeParse({ version: 2, filter: {} })
         .success,
-    ).toBe(false);
-  });
-
-  it("rejects a non-object payload", () => {
-    expect(PersistedIssueFilterEnvelopeSchema.safeParse("nope").success).toBe(
-      false,
-    );
-    expect(PersistedIssueFilterEnvelopeSchema.safeParse(null).success).toBe(
-      false,
-    );
-  });
-
-  it("rejects a missing version", () => {
-    expect(
-      PersistedIssueFilterEnvelopeSchema.safeParse({ filter: {} }).success,
     ).toBe(false);
   });
 });

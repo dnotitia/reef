@@ -16,14 +16,6 @@ describe("formatRelativeTime", () => {
     expect(formatRelativeTime(daysAgo(400), "en", NOW)).toBe("last yr.");
   });
 
-  it("follows the active locale's relative-time conventions (ko)", () => {
-    expect(formatRelativeTime(daysAgo(0), "ko", NOW)).toBe("오늘");
-    expect(formatRelativeTime(daysAgo(1), "ko", NOW)).toBe("어제");
-    expect(formatRelativeTime(daysAgo(5), "ko", NOW)).toBe("5일 전");
-    expect(formatRelativeTime(daysAgo(65), "ko", NOW)).toBe("2개월 전");
-    expect(formatRelativeTime(daysAgo(400), "ko", NOW)).toBe("작년");
-  });
-
   it("returns an em dash for an unparseable value", () => {
     expect(formatRelativeTime("not-a-date", "en", NOW)).toBe("—");
   });

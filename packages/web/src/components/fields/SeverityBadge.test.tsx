@@ -23,24 +23,6 @@ describe("SeverityBadge", () => {
       "text-severity-critical",
     );
   });
-
-  it("colors the glyph distinctly per severity", () => {
-    const { container: blocker } = render(<SeverityBadge severity="blocker" />);
-    expect(blocker.querySelector("svg")?.getAttribute("class") ?? "").toContain(
-      "text-severity-blocker",
-    );
-    const { container: trivial } = render(<SeverityBadge severity="trivial" />);
-    expect(trivial.querySelector("svg")?.getAttribute("class") ?? "").toContain(
-      "text-severity-trivial",
-    );
-  });
-
-  it("merges a caller className onto the wrapper", () => {
-    render(<SeverityBadge severity="major" className="ml-auto" />);
-    expect(screen.getByText("Major").parentElement?.className ?? "").toContain(
-      "ml-auto",
-    );
-  });
 });
 
 describe("SeverityIcon", () => {
@@ -49,14 +31,6 @@ describe("SeverityIcon", () => {
     const icon = screen.getByRole("img", { name: "Severity: Minor" });
     expect(icon).toBeInTheDocument();
     expect(icon).not.toHaveAttribute("aria-hidden");
-  });
-
-  it("is hidden from the a11y tree when decorative", () => {
-    const { container } = render(<SeverityIcon severity="minor" decorative />);
-    const icon = container.querySelector("svg");
-    expect(icon).toHaveAttribute("aria-hidden", "true");
-    expect(icon).not.toHaveAttribute("role");
-    expect(icon).not.toHaveAttribute("aria-label");
   });
 
   it("maps each ordinal level to a distinct glyph", () => {

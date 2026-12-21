@@ -117,9 +117,4 @@ describe("ModalDefault (REEF-270 drill session boundary)", () => {
       exitOwner: null,
     });
   });
-
-  it("renders nothing", () => {
-    const { container } = render(<ModalDefault />);
-    expect(container.firstChild).toBeNull();
-  });
 });

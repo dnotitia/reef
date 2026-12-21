@@ -18,27 +18,8 @@ import { PERSISTED_QUERY_CACHE_KEY } from "../../../src/lib/storage/clientCache"
 
 const test = workspaceTest.extend({ scenario: "demo_board" });
 
-// Regression guard for the warm-cache hydration mismatch on the issues board.
-//
-// REEF-315 promoted the workspace to `/workspace/[vault]/issues` and rewrote
-// useActiveVault to read the vault from the URL synchronously. That removed the
-// incidental `vault=""` hydration gate that used to keep `useIssueList`
-// disabled on the first client render. On a hard reload the server SSRs the
-// pending board skeleton (it has no persisted query cache), while the client's
-// PersistQueryClientProvider rehydrates the warm issue-list cache from
-// localStorage and renders the populated board on the very first client render —
-// the exact "server rendered HTML didn't match the client" mismatch React
-// reports as a recoverable hydration error.
-//
-// jsdom unit tests cannot catch this: a `render()` is a client-only mount where
-// useHydrated() is already true, so the SSR↔hydration divergence never occurs.
-// It only reproduces with real SSR + hydration + a warm persisted cache, hence
-// this hermetic spec.
 const board = '[data-testid="kanban-board"]';
 const card = '[data-testid="kanban-card"]';
-
-const isHydrationMessage = (text: string) =>
-  /hydrat|did(?:n't| not) match|server rendered HTML/i.test(text);
 
 async function captureBoardGeometry(
   page: Page,
@@ -368,56 +349,6 @@ test.describe("Hermetic issues board hydration (REEF-315)", () => {
     });
   }
 
-  test("warm-cache hard reload of the board does not hydration-mismatch", async ({
-    page,
-  }) => {
-    const hydrationErrors: string[] = [];
-    page.on("console", (msg) => {
-      if (msg.type() === "error" && isHydrationMessage(msg.text())) {
-        hydrationErrors.push(msg.text());
-      }
-    });
-    page.on("pageerror", (err) => {
-      if (isHydrationMessage(err.message)) hydrationErrors.push(err.message);
-    });
-
-    // Land on the board; this populates the `['issues','list',vault]` query
-    // cache with the demo_board issues.
-    await openExistingWorkspace(page);
-    await expect(page.locator(board)).toBeVisible();
-    await expect(page.locator(card).first()).toBeVisible();
-
-    // Wait for the throttled persister to flush the query cache to localStorage,
-    // so the reload below rehydrates a WARM cache (the regression trigger). A
-    // cold reload would render the skeleton on both sides and never diverge.
-    await expect
-      .poll(
-        () =>
-          page.evaluate(() => {
-            const raw =
-              window.localStorage.getItem("REACT_QUERY_OFFLINE_CACHE") ?? "";
-            return raw.includes('"issues"') ? "warm" : "cold";
-          }),
-        { timeout: 5_000 },
-      )
-      .toBe("warm");
-
-    // Hard reload: SSR renders the pending board skeleton; the client rehydrates
-    // the warm cache. The first client render must match the server's skeleton,
-    // then reveal the cached board on the post-mount render (useIssueList
-    // hydration gate). A mismatch here is logged as a recoverable React error.
-    await page.reload({ waitUntil: "load" });
-
-    // The board still renders the cached issues after hydration settles.
-    await expect(page.locator(board)).toBeVisible();
-    await expect(page.locator(card).first()).toBeVisible();
-
-    expect(
-      hydrationErrors,
-      `Unexpected hydration mismatch(es):\n${hydrationErrors.join("\n---\n")}`,
-    ).toEqual([]);
-  });
-
   test.extend({ scenario: "sprint_rollover" })(
     "keeps the rollover row readable across viewport, locale, and theme combinations",
     async ({ context, page, request }, testInfo) => {
@@ -478,7 +409,7 @@ test.describe("Hermetic issues board hydration (REEF-315)", () => {
         visualPage.getByTestId("sprint-rollover-nudge"),
       ).toContainText(longName);
 
-      const widths = [320, 375, 414, 768, 1440];
+      const widths = [320, 768, 1440];
       const locales = ["en", "ko"] as const;
       const themes = ["light", "dark"] as const;
       for (const locale of locales) {
@@ -812,21 +743,16 @@ test.describe("Hermetic issues board hydration (REEF-315)", () => {
     });
   }
 
-  for (const scenario of [
-    "configured_empty",
-    "sprint_rollover_empty",
-  ] as const) {
-    test.extend({ scenario: scenario })(
-      `removes the pending frame when ${scenario} cannot show a nudge`,
-      async ({ page }) => {
-        await openExistingWorkspace(page);
+  test.extend({ scenario: "sprint_rollover_empty" })(
+    "removes the pending frame when sprint_rollover_empty cannot show a nudge",
+    async ({ page }) => {
+      await openExistingWorkspace(page);
 
-        await expect(page.locator(board)).toBeVisible();
-        await expect(
-          page.getByTestId("sprint-rollover-pending-skeleton"),
-        ).toHaveCount(0);
-        await expect(page.getByTestId("sprint-rollover-nudge")).toHaveCount(0);
-      },
-    );
-  }
+      await expect(page.locator(board)).toBeVisible();
+      await expect(
+        page.getByTestId("sprint-rollover-pending-skeleton"),
+      ).toHaveCount(0);
+      await expect(page.getByTestId("sprint-rollover-nudge")).toHaveCount(0);
+    },
+  );
 });

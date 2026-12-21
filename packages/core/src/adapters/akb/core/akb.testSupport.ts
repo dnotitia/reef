@@ -60,7 +60,6 @@ export {
   updateRelease,
   writeConfig,
   writeIssue,
-  writeMultipleIssues,
   writeTemplate,
 } from "../index";
 export * from "./httpTestSupport";

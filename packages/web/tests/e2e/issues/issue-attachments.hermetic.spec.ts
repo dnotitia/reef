@@ -130,41 +130,6 @@ test.describe("Hermetic issue attachments (REEF-349)", () => {
     });
   });
 
-  test("inserts images from the shared image toolbar picker (REEF-633)", async ({
-    openWorkspace,
-    page,
-  }) => {
-    await openWorkspace();
-    await page.goto("/workspace/reef-e2e/issues/REEF-001");
-    await expect(page.locator('[data-testid="issue-detail"]')).toBeVisible();
-
-    const insertImageButton = page.getByRole("button", {
-      name: "Insert image",
-    });
-    await expect(insertImageButton).toBeVisible();
-    await expect(insertImageButton).toBeEnabled();
-
-    const chooserPromise = page.waitForEvent("filechooser");
-    await insertImageButton.click();
-    const chooser = await chooserPromise;
-    await chooser.setFiles({
-      name: "reef-toolbar.png",
-      mimeType: "image/png",
-      buffer: INLINE_PNG,
-    });
-
-    await page.locator('[data-testid="markdown-source-toggle"] button').click();
-    const source = page.locator('[data-markdown-mode="source"] textarea');
-    await expect(source).toHaveValue(
-      new RegExp(`!\\[reef-toolbar\\.png\\]\\(${UPLOADED_ASSET_TARGET}\\)`),
-    );
-    await page.locator('[data-testid="markdown-editor"]').screenshot({
-      path: "test-results/reef-633-toolbar-image-live-proof.png",
-    });
-    await page.locator('[data-testid="markdown-source-toggle"] button').click();
-    await expect(insertImageButton).toBeEnabled();
-  });
-
   test("retries only the failed image and keeps earlier successful images (REEF-633)", async ({
     openWorkspace,
     page,

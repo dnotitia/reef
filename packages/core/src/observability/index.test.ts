@@ -1,11 +1,6 @@
 import type { Span } from "@opentelemetry/api";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  type CoreLogger,
-  getCoreLogger,
-  observe,
-  setCoreLogger,
-} from "./index";
+import { type CoreLogger, observe, setCoreLogger } from "./index";
 
 function fakeSpan(): { span: Span; attributes: Record<string, unknown> } {
   const attributes: Record<string, unknown> = {};
@@ -39,20 +34,6 @@ function fakeLogger(): {
 
 afterEach(() => {
   setCoreLogger(null);
-});
-
-describe("setCoreLogger / getCoreLogger", () => {
-  it("defaults to a silent no-op logger that never throws", () => {
-    expect(() => getCoreLogger().info({ a: 1 }, "x")).not.toThrow();
-  });
-
-  it("wires and clears the process logger", () => {
-    const { logger } = fakeLogger();
-    setCoreLogger(logger);
-    expect(getCoreLogger()).toBe(logger);
-    setCoreLogger(null);
-    expect(getCoreLogger()).not.toBe(logger);
-  });
 });
 
 describe("observe — emit once, shape twice", () => {

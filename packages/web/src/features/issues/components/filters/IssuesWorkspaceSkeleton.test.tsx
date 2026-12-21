@@ -35,32 +35,6 @@ describe("IssuesWorkspaceSkeleton", () => {
     );
   });
 
-  it("reserves the toolbar's two rows so it does not grow on hydration (REEF-258)", () => {
-    const { container } = render(<IssuesWorkspaceSkeleton />);
-
-    // The real IssueFilterToolbar is a SearchBar row (h-9) over a wrapping
-    // FilterBar row; the old single-row skeleton (3 chips) let the toolbar grow
-    // ~50–90px and shove the board down when it hydrated.
-    const toolbar = screen.getByTestId("issues-skeleton-toolbar");
-    expect(toolbar).toBeInTheDocument();
-
-    // SearchBar chrome: a full-width h-9 static label.
-    const searchRow = toolbar.querySelector("[data-testid=search-bar] input");
-    expect(searchRow).not.toBeNull();
-    expect(searchRow).toHaveAttribute("placeholder", "Search issues...");
-
-    // FilterBar chrome: one static control per facet/value group including the
-    // single compound updated-at trigger, sort, and My Views (16 controls).
-    const chips = toolbar.querySelectorAll("[data-fixed-filter]");
-    expect(chips).toHaveLength(16);
-    expect(
-      toolbar.querySelectorAll('.reef-shimmer[aria-hidden="true"]'),
-    ).toHaveLength(0);
-    // The whole chip group sits in a single flex-wrap container so it wraps to
-    // the same row count as the live FilterBar.
-    expect(container.querySelector(".flex.flex-wrap")).not.toBeNull();
-  });
-
   it("reflects the issue scope and view from the URL", () => {
     render(<IssuesWorkspaceSkeleton searchParams="scope=backlog&view=list" />);
 
@@ -99,17 +73,6 @@ describe("IssuesWorkspaceSkeleton", () => {
     expect(sort).toHaveTextContent("Priority");
     expect(sort).toHaveTextContent("High → Low");
     expect(sort).toHaveClass("border-brand-focus", "bg-brand-fill/10");
-  });
-
-  it("keeps the default rank chrome active and the labels field at the live floor", () => {
-    const { container } = render(<IssuesWorkspaceSkeleton />);
-
-    expect(
-      container.querySelector('[data-fixed-filter-key="sort"]'),
-    ).toHaveClass("border-brand-focus", "bg-brand-fill/10");
-    expect(
-      container.querySelector('[data-fixed-filter-key="labels"]'),
-    ).toHaveClass("w-[9rem]", "min-w-[9rem]");
   });
 
   it("uses the canonical Backlog/List filter set and table headers", () => {

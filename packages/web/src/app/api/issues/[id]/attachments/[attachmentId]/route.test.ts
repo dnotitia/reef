@@ -64,15 +64,4 @@ describe("GET /api/issues/[id]/attachments/[attachmentId]", () => {
       attachmentId: "att-1",
     });
   });
-
-  it("400s without a vault param", async () => {
-    const res = await GET(
-      new Request("http://localhost/api/issues/REEF-001/attachments/att-1", {
-        headers: authedHeaders(),
-      }),
-      params(),
-    );
-    expect(res.status).toBe(400);
-    expect(mockDownloadAttachment).not.toHaveBeenCalled();
-  });
 });

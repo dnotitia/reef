@@ -153,21 +153,6 @@ describe("buildMyWork", () => {
     expect(summary.wip).toBe(2);
   });
 
-  it("tallies the current sprint's remaining and done (AC5)", () => {
-    // REEF-7 (done) and REEF-1..3 are not all in the sprint; add coverage via
-    // a sprint-scoped set below. Here REEF-7 carries sprint_id.
-    expect(summary.sprints).toEqual([
-      {
-        workspace: "reef-acme",
-        sprintId: "spr-1",
-        name: "Sprint 24",
-        remaining: 0,
-        done: 1,
-        total: 1,
-      },
-    ]);
-  });
-
   it("orders the queue by urgency, then priority, then proximity (AC6)", () => {
     const order = items.map((i) => i.issue.id);
     // overdue first, then the two due_soon by nearest date, then the rest.

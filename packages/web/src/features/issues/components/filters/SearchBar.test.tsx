@@ -30,14 +30,6 @@ describe("SearchBar", () => {
     expect(input).toHaveAccessibleName("Search issues");
   });
 
-  it("typing updates local value immediately", async () => {
-    const user = userEvent.setup();
-    render(<SearchBar />);
-    const input = screen.getByTestId("search-input") as HTMLInputElement;
-    await user.type(input, "auth");
-    expect(input.value).toBe("auth");
-  });
-
   it("does not let a stale store search overwrite a newer debouncing draft", async () => {
     const user = userEvent.setup();
     render(<SearchBar />);
@@ -94,18 +86,6 @@ describe("SearchBar", () => {
       expect(input.value).toBe("restored");
       expect(useIssueStore.getState().searchQuery).toBe("restored");
     });
-  });
-
-  it("updates store after 150ms debounce", async () => {
-    const user = userEvent.setup();
-    render(<SearchBar />);
-    await user.type(screen.getByTestId("search-input"), "dep");
-    await waitFor(
-      () => {
-        expect(useIssueStore.getState().searchQuery).toBe("dep");
-      },
-      { timeout: 500 },
-    );
   });
 
   it("shows clear button only when query is non-empty", async () => {

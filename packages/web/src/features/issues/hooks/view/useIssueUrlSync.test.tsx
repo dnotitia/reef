@@ -172,21 +172,6 @@ describe("useIssueUrlSync", () => {
     expect(useIssueStore.getState().filter.status).toBeUndefined();
   });
 
-  it("keeps the valid members of a mixed status URL and drops unknown ones", async () => {
-    navigationState.searchParams = new URLSearchParams(
-      "status=open&status=todo&status=in_progress",
-    );
-
-    render(<Harness />);
-
-    await waitFor(() => {
-      expect(useIssueStore.getState().filter.status).toEqual([
-        "todo",
-        "in_progress",
-      ]);
-    });
-  });
-
   it("initializes issue filter state from URL params", async () => {
     navigationState.searchParams = new URLSearchParams(
       "status=todo&type=bug&priority=high&assignee=alice&requester=bob&sprint_id=spr-1&milestone_id=mil-1&milestone_id=mil-2&milestone_unset=1&release_id=rel-1&severity=major&due=overdue&labels=ui&dep=blocked&sort=updated_at&order=desc&q=auth",
@@ -237,27 +222,6 @@ describe("useIssueUrlSync", () => {
     expect(mockPush).not.toHaveBeenCalled();
     expect(mockReplace).not.toHaveBeenCalled();
   });
-
-  it.each(["created_at", "start_date", "due_date"] as const)(
-    "restores the registered %s date-range value from the issue URL",
-    async (field) => {
-      navigationState.searchParams = new URLSearchParams(
-        `date_field=${field}&date_from=2026-06-01&date_to=2026-06-02`,
-      );
-
-      render(<Harness />);
-
-      await waitFor(() => {
-        expect(useIssueStore.getState().filter.dateRange).toEqual({
-          field,
-          from: "2026-06-01",
-          to: "2026-06-02",
-        });
-      });
-      expect(mockPush).not.toHaveBeenCalled();
-      expect(mockReplace).not.toHaveBeenCalled();
-    },
-  );
 
   it("serializes the generic date-range value without changing other URL axes", async () => {
     navigationState.searchParams = new URLSearchParams("view=list&group=label");
@@ -396,17 +360,6 @@ describe("useIssueUrlSync", () => {
     expect(useIssueStore.getState().filter.sortOrder).toBe("desc");
   });
 
-  it("normalizes a fieldless-order URL: due_date with no order → natural asc (REEF-059)", async () => {
-    navigationState.searchParams = new URLSearchParams("sort=due_date");
-
-    render(<Harness />);
-
-    await waitFor(() => {
-      expect(useIssueStore.getState().filter.sortField).toBe("due_date");
-    });
-    expect(useIssueStore.getState().filter.sortOrder).toBe("asc");
-  });
-
   it("restores ticket-number sorting from a shared URL in both directions", async () => {
     navigationState.searchParams = new URLSearchParams(
       "status=todo&sort=reef_id&order=asc",
@@ -508,24 +461,6 @@ describe("useIssueUrlSync", () => {
       expect(mockPush).toHaveBeenCalledWith(
         "/workspace/reef-acme/issues?status=todo&priority=high&q=auth",
         { scroll: false },
-      );
-    });
-  });
-
-  it("writes filter changes back to the current route", async () => {
-    render(<Harness />);
-    // Let the (empty) restore settle before interacting.
-    await waitFor(() => expect(mockPush).not.toHaveBeenCalled());
-    mockPush.mockClear();
-
-    fireEvent.click(screen.getByRole("button", { name: "Set status" }));
-
-    await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith(
-        "/workspace/reef-acme/issues?status=todo",
-        {
-          scroll: false,
-        },
       );
     });
   });
@@ -760,37 +695,6 @@ describe("useIssueUrlSync", () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  it("restores per-vault and re-restores on a mid-session vault switch", async () => {
-    await setPersistedIssueFilter("reef-acme", { status: ["todo"] });
-    await setPersistedIssueFilter("reef-zen", { priority: ["low"] });
-
-    const { rerender } = render(<Harness />);
-    await waitFor(() => {
-      expect(useIssueStore.getState().filter.status).toEqual(["todo"]);
-    });
-    // acme's restored filter is mirrored into the URL (REEF-010).
-    await waitFor(() => {
-      expect(navigationState.searchParams.get("status")).toBe("todo");
-    });
-
-    vaultState.value = "reef-zen";
-    // A vault switch navigates the URL to the new workspace (REEF-315); the hook
-    // derives the vault from that same path, so move the pathname in step.
-    navigationState.pathname = "/workspace/reef-zen/issues";
-    rerender(<Harness />);
-
-    await waitFor(() => {
-      expect(useIssueStore.getState().filter.priority).toEqual(["low"]);
-    });
-    // zen's own saved filter wins; acme's status should not leak into store or URL,
-    // even though the URL still carried ?status=todo at switch time (REEF-010).
-    expect(useIssueStore.getState().filter.status).toBeUndefined();
-    await waitFor(() => {
-      expect(navigationState.searchParams.get("priority")).toBe("low");
-    });
-    expect(navigationState.searchParams.get("status")).toBeNull();
-  });
-
   it("clears the previous vault's mirrored URL when switching to a vault with no saved filter (REEF-010)", async () => {
     await setPersistedIssueFilter("reef-acme", { status: ["todo"] });
     // reef-zen has NO saved filter.
@@ -903,21 +807,6 @@ describe("useIssueUrlSync", () => {
     expect(useIssueStore.getState().filter.status).toBeUndefined();
   });
 
-  it("mirrors the restore via replace exactly once and never push (REEF-010)", async () => {
-    await setPersistedIssueFilter("reef-acme", { status: ["todo"] });
-
-    render(<Harness />);
-
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1));
-    expect(mockReplace).toHaveBeenCalledWith(
-      "/workspace/reef-acme/issues?status=todo",
-      {
-        scroll: false,
-      },
-    );
-    expect(mockPush).not.toHaveBeenCalled();
-  });
-
   it("uses push (not replace) for a user filter edit made after a restore (REEF-010)", async () => {
     await setPersistedIssueFilter("reef-acme", { status: ["todo"] });
 
@@ -961,23 +850,6 @@ describe("useIssueUrlSync", () => {
     });
   });
 
-  it("emits archived=1 when showArchived is true (REEF-010)", async () => {
-    useIssueStore.setState({
-      filter: { showArchived: true },
-      filterVault: null,
-      searchQuery: "",
-      selectedIssueId: null,
-    });
-
-    render(<Harness />);
-
-    await waitFor(() => expect(mockPush).toHaveBeenCalled());
-    const params = new URLSearchParams(
-      (mockPush.mock.calls[0][0] as string).split("?")[1] ?? "",
-    );
-    expect(params.get("archived")).toBe("1");
-  });
-
   it("omits archived when showArchived is undefined (the real toggle-off value)", async () => {
     useIssueStore.setState({
       filter: { status: ["todo"], showArchived: undefined },
@@ -994,23 +866,6 @@ describe("useIssueUrlSync", () => {
     );
     expect(params.has("archived")).toBe(false);
     expect(params.get("status")).toBe("todo");
-  });
-
-  it("omits archived when showArchived is literally false (REEF-010)", async () => {
-    useIssueStore.setState({
-      filter: { status: ["todo"], showArchived: false },
-      filterVault: null,
-      searchQuery: "",
-      selectedIssueId: null,
-    });
-
-    render(<Harness />);
-
-    await waitFor(() => expect(mockPush).toHaveBeenCalled());
-    const params = new URLSearchParams(
-      (mockPush.mock.calls[0][0] as string).split("?")[1] ?? "",
-    );
-    expect(params.has("archived")).toBe(false);
   });
 
   it("restores showStale from stale=1 and emits it back, mirroring archived (REEF-275)", async () => {

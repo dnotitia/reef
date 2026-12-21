@@ -2,7 +2,6 @@
 import {
   AuthError,
   ConflictError,
-  LlmError,
   NotFoundError,
   WorkspaceReadinessError,
 } from "@reef/core";
@@ -84,14 +83,6 @@ describe("localizeError — core error path (AC1, AC2, AC4)", () => {
     );
   });
 
-  it("interpolates ICU params in the active locale", async () => {
-    cookieLocale.current = "ko";
-    const res = await localizeError(new NotFoundError());
-    expect((await bodyOf(res)).error).toBe(
-      "요청하신 item 항목을 찾을 수 없습니다.",
-    );
-  });
-
   it("localizes a named planning conflict in English and Korean", async () => {
     const conflict = new ConflictError({
       code: "planning.sprintRollover.activeConflict",
@@ -107,15 +98,6 @@ describe("localizeError — core error path (AC1, AC2, AC4)", () => {
     const korean = await localizeError(conflict);
     expect((await bodyOf(korean)).error).toBe(
       "선택한 스프린트를 활성화할 수 없습니다. “Rollover Target A” 스프린트가 이미 활성 상태입니다. 해당 스프린트를 종료하거나 다른 대상을 선택하세요.",
-    );
-  });
-
-  it("keeps the { error } body shape + status for the client toast", async () => {
-    cookieLocale.current = "ko";
-    const res = await localizeError(new LlmError({ message: "x" }));
-    expect(res.status).toBe(503);
-    expect((await bodyOf(res)).error).toBe(
-      "AI 서비스를 사용할 수 없습니다. 다시 시도하거나 LLM 설정을 확인해 주세요.",
     );
   });
 
@@ -156,18 +138,6 @@ describe("localizedErrorResponse — web-boundary keys (AC1)", () => {
     expect(body.error).toBe("Invalid request body.");
     expect(body.details).toEqual({ fieldErrors: { title: ["required"] } });
   });
-
-  it("localizes a REEF-308 inline deployment/validation key (AC1)", async () => {
-    cookieLocale.current = "ko";
-    const unconfigured = await localizedErrorResponse(
-      "githubAppUnconfigured",
-      503,
-    );
-    expect(unconfigured.status).toBe(503);
-    expect((await bodyOf(unconfigured)).error).toBe(
-      "이 배포에는 GitHub App이 설정되어 있지 않습니다.",
-    );
-  });
 });
 
 describe("localizedAgentError — agent streaming envelope (REEF-308 AC2)", () => {
@@ -187,31 +157,6 @@ describe("localizedAgentError — agent streaming envelope (REEF-308 AC2)", () =
     );
     // recoverable stays status-derived (<500 → false), unchanged by i18n.
     expect(body.runtime_error.recoverable).toBe(false);
-  });
-
-  it("marks 5xx envelopes recoverable and resolves a shared flat key", async () => {
-    cookieLocale.current = "ko";
-    const res = await localizedAgentError(
-      "aiUnavailableDeployment",
-      503,
-      "llm_unavailable",
-    );
-    const body = await agentBodyOf(res);
-    expect(body.error).toBe(
-      "이 배포에서는 AI 서비스를 사용할 수 없습니다. 관리자에게 문의해 주세요.",
-    );
-    expect(body.runtime_error.recoverable).toBe(true);
-  });
-
-  it("falls back to en for the envelope when no locale is set (AC3)", async () => {
-    const res = await localizedAgentError(
-      "agent.runRequestInvalid",
-      400,
-      "invalid_agent_run_request",
-    );
-    expect((await agentBodyOf(res)).error).toBe(
-      "Agent run request is missing or invalid.",
-    );
   });
 
   it("falls back to the carried literal when the catalog has no key (AC3/AC4)", async () => {

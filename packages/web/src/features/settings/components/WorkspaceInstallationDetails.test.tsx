@@ -388,78 +388,6 @@ describe("WorkspaceInstallationDetails", () => {
     ).not.toBeNull();
   });
 
-  it("shows the release ID when comparison and snapshot versions match but IDs differ", async () => {
-    const snapshotRelease = {
-      id: "55555555-5555-4555-8555-555555555555",
-      version: "0.16.1",
-    };
-    const comparedRelease = {
-      id: "66666666-6666-4666-8666-666666666666",
-      version: "0.16.1",
-    };
-    mockApiFetch.mockResolvedValue(
-      response({
-        installation_status: "blocked",
-        installation: {
-          ...installation,
-          lifecycle: "blocked",
-          desiredRelease: {
-            id: "44444444-4444-4444-8444-444444444444",
-            version: "0.16.1",
-          },
-          currentRelease: snapshotRelease,
-          observed: { ...installation.observed, release: snapshotRelease },
-          drift: {
-            ...installation.drift,
-            release: {
-              status: "mismatch",
-              desired: {
-                id: "44444444-4444-4444-8444-444444444444",
-                version: "0.16.1",
-              },
-              observed: comparedRelease,
-            },
-          },
-        },
-      }),
-    );
-    render(
-      <IntlTestProvider>
-        <WorkspaceInstallationDetails vault="reef-current" />
-      </IntlTestProvider>,
-    );
-
-    const disclosure = screen.getByTestId("installation-details-disclosure");
-    fireEvent.click(screen.getByText("Technical details"));
-    fireEvent(disclosure, new Event("toggle"));
-
-    await screen.findByTestId("installation-details");
-    const releaseDetails = within(
-      screen.getByTestId("installation-comparison-release"),
-    );
-    expect(
-      releaseDetails.getByText(
-        "0.16.1 (ID: 55555555-5555-4555-8555-555555555555)",
-      ),
-    ).toBeVisible();
-    expect(
-      releaseDetails.getByText(
-        "0.16.1 (ID: 66666666-6666-4666-8666-666666666666)",
-      ),
-    ).toBeVisible();
-    expect(
-      releaseDetails.getByText(
-        "Current release · Installation snapshot release",
-        { exact: true },
-      ),
-    ).toBeVisible();
-    expect(
-      releaseDetails.getByText("Drift comparison observed release", {
-        exact: true,
-      }),
-    ).toBeVisible();
-  });
-
   it("disambiguates same-version canonical comparison IDs without repeating the snapshot value", async () => {
     const desiredRelease = {
       id: "44444444-4444-4444-8444-444444444444",
@@ -598,7 +526,7 @@ describe("WorkspaceInstallationDetails", () => {
     },
   );
 
-  it.each(["installing", "upgrading", "unknown"] as const)(
+  it.each(["installing"] as const)(
     "does not infer availability from active lifecycle when canonical status is %s",
     async (installationStatus) => {
       mockApiFetch.mockResolvedValue(

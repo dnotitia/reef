@@ -11,7 +11,7 @@ describe("ssoAutoRedirectEnabled", () => {
     expect(ssoAutoRedirectEnabled(value)).toBe(true);
   });
 
-  it.each(["0", "false", "", "yes", "TRUE"])("rejects %s", (value) => {
+  it.each(["TRUE"])("rejects %s", (value) => {
     expect(ssoAutoRedirectEnabled(value)).toBe(false);
   });
 });

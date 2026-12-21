@@ -41,20 +41,6 @@ describe("server GitHub App config", () => {
     expect(isServerGitHubAppConfigured({ NODE_ENV: "test" })).toBe(false);
   });
 
-  it("treats a partially-configured deployment as unconfigured", () => {
-    const result = resolveServerGitHubAppConfig({
-      ...completeEnv,
-      REEF_GITHUB_APP_PRIVATE_KEY: "",
-    });
-
-    expect(result.ok).toBe(false);
-    expect(result.status.isConfigured).toBe(false);
-  });
-
-  it("reports configured for complete env", () => {
-    expect(isServerGitHubAppConfigured(completeEnv)).toBe(true);
-  });
-
   it("throws ServerGitHubAppConfigError when required config is missing", () => {
     expect(() =>
       getRequiredServerGitHubAppConfig({

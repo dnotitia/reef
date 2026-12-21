@@ -87,25 +87,6 @@ describe("RepoPickerSection", () => {
     });
   });
 
-  it("calls /api/config for the active vault", async () => {
-    render(wrap(<RepoPickerSection />));
-    await waitFor(() =>
-      expect(mockApiFetch).toHaveBeenCalledWith("/api/config?vault=reef-acme"),
-    );
-  });
-
-  it("no longer renders the workspace picker (moved to ActiveWorkspaceSection)", async () => {
-    // REEF-150 AC5: the vault-selection responsibility moved out; this section
-    // just edits the monitored repos of whatever vault is already active.
-    render(wrap(<RepoPickerSection />));
-    expect(
-      await screen.findByTestId("repo-picker-section"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByTestId("active-vault-trigger"),
-    ).not.toBeInTheDocument();
-  });
-
   it("renders monitored repos read-only (no selector) when the viewer cannot edit", async () => {
     render(wrap(<RepoPickerSection canEdit={false} />));
     expect(
@@ -186,47 +167,6 @@ describe("RepoPickerSection", () => {
         String(url).startsWith("/api/repos"),
       ),
     ).toBe(false);
-  });
-
-  it("lists repos when the server GitHub App is available (REEF-244)", async () => {
-    // The deployment-managed App serves the list: the selector loads available
-    // repos and shows no GitHub-unavailable hint.
-    appState.current = { isAvailable: true, isLoading: false, appId: "123456" };
-    mockApiFetch.mockImplementation(async (url) => {
-      const u = String(url);
-      if (u.startsWith("/api/config")) {
-        return new Response(
-          JSON.stringify({
-            config: { project_prefix: "REEF", monitored_repos: [] },
-          }),
-          { status: 200 },
-        );
-      }
-      if (u.startsWith("/api/repos")) {
-        return new Response(
-          JSON.stringify({ repos: [{ full_name: "octo/reef", id: 1001 }] }),
-          { status: 200 },
-        );
-      }
-      return new Response("{}", { status: 200 });
-    });
-
-    render(wrap(<RepoPickerSection />));
-
-    // The selector trigger renders (not the connect hint), and /api/repos was hit.
-    expect(
-      await screen.findByTestId("monitored-repos-trigger"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByTestId("monitored-repos-load-error"),
-    ).not.toBeInTheDocument();
-    await waitFor(() =>
-      expect(
-        mockApiFetch.mock.calls.some(([url]) =>
-          String(url).startsWith("/api/repos"),
-        ),
-      ).toBe(true),
-    );
   });
 
   it("keeps the trigger focused when selecting a repo updates the saved config", async () => {

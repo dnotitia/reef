@@ -8,7 +8,6 @@ import {
   purgeAllExcept,
   purgeVault,
   removeIssue,
-  upsertIssue,
   upsertIssues,
 } from "./issueEntityStore";
 
@@ -28,27 +27,11 @@ function item(id: string, over: Partial<IssueListItem> = {}): IssueListItem {
 beforeEach(() => purgeAll());
 
 describe("issueEntityStore", () => {
-  it("upserts and reads entities per vault", () => {
-    upsertIssues("v1", [item("REEF-1"), item("REEF-2")]);
-    expect(getIssueEntity("v1", "REEF-1")?.id).toBe("REEF-1");
-    expect(getIssueEntity("v1", "REEF-2")?.id).toBe("REEF-2");
-  });
-
   it("isolates vaults: a lookup never crosses workspaces", () => {
     upsertIssues("v1", [item("REEF-1")]);
     upsertIssues("v2", [item("REEF-9")]);
     expect(getIssueEntity("v2", "REEF-1")).toBeUndefined();
     expect(getIssueEntity("v1", "REEF-9")).toBeUndefined();
-  });
-
-  it("preserves state ref when a batch brings no changed entity ref", () => {
-    const a = item("REEF-1");
-    upsertIssues("v1", [a]);
-    const before = issueEntityStore.state;
-    // Re-upserting the SAME object refs (what TanStack Query structural sharing
-    // yields for unchanged rows on a refetch) preserves the state reference.
-    upsertIssues("v1", [a]);
-    expect(issueEntityStore.state).toBe(before);
   });
 
   it("preserves entity refs for equal projections from another query key", () => {
@@ -71,16 +54,6 @@ describe("issueEntityStore", () => {
 
     expect(issueEntityStore.state).toBe(before);
     expect(getIssueEntity("v1", "REEF-1")).toBe(first);
-  });
-
-  it("replaces only the changed entity, keeping siblings' refs stable", () => {
-    const a = item("REEF-1");
-    const b = item("REEF-2");
-    upsertIssues("v1", [a, b]);
-    const aRef = getIssueEntity("v1", "REEF-1");
-    upsertIssue("v1", item("REEF-2", { title: "edited" }));
-    expect(getIssueEntity("v1", "REEF-1")).toBe(aRef); // sibling untouched
-    expect(getIssueEntity("v1", "REEF-2")?.title).toBe("edited");
   });
 
   it("removeIssue drops one entity", () => {

@@ -93,29 +93,6 @@ describe("useRepos", () => {
     expect(window.localStorage.getItem(ETAG_KEY)).toBe('W/"next"');
   });
 
-  it("ignores the legacy PAT-backed ETag key after the App migration (REEF-244)", async () => {
-    window.localStorage.setItem(LEGACY_PAT_ETAG_KEY, 'W/"pat-era"');
-    const repos = [{ full_name: "octo/reef", id: 1001 }];
-    mockApiFetch.mockResolvedValue(
-      new Response(JSON.stringify({ repos }), {
-        status: 200,
-        headers: { etag: 'W/"app-era"' },
-      }),
-    );
-
-    const { result } = renderHook(() => useRepos(), {
-      wrapper: createQueryWrapper(),
-    });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toEqual(repos);
-    expect(mockApiFetch).toHaveBeenCalledWith("/api/repos");
-    expect(window.localStorage.getItem(LEGACY_PAT_ETAG_KEY)).toBe(
-      'W/"pat-era"',
-    );
-    expect(window.localStorage.getItem(ETAG_KEY)).toBe('W/"app-era"');
-  });
-
   it("recovers when 304 arrives without any cached body (ETag survived a cache wipe)", async () => {
     // ETag key persists but the query body cache was evicted. 304 then
     // would otherwise pin the picker to an empty list for staleTime.
@@ -170,21 +147,6 @@ describe("useRepos", () => {
     expect(mockApiFetch).toHaveBeenCalledTimes(2);
   });
 
-  it("surfaces an error response (e.g. 401) instead of swallowing it", async () => {
-    mockApiFetch.mockResolvedValue(
-      new Response(JSON.stringify({ error: "Authentication required." }), {
-        status: 401,
-      }),
-    );
-
-    const { result } = renderHook(() => useRepos(), {
-      wrapper: createQueryWrapper(),
-    });
-
-    await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(result.current.error?.message).toContain("Authentication required");
-  });
-
   it("does not fetch at all when the GitHub App is unavailable (REEF-244)", async () => {
     // The deployment-unconfigured case: the query is disabled, so no /api/repos
     // request is ever issued and no 503 can accumulate.
@@ -201,24 +163,6 @@ describe("useRepos", () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(mockApiFetch).not.toHaveBeenCalled();
     expect(result.current.fetchStatus).toBe("idle");
-  });
-
-  it("fetches when the server GitHub App is available (REEF-244)", async () => {
-    // The deployment-managed App serves the installation repos; the browser
-    // does not supplies a GitHub token.
-    appState.current = { isAvailable: true, isLoading: false, appId: "123456" };
-    const repos = [{ full_name: "octo/reef", id: 1001 }];
-    mockApiFetch.mockResolvedValue(
-      new Response(JSON.stringify({ repos }), { status: 200 }),
-    );
-
-    const { result } = renderHook(() => useRepos(), {
-      wrapper: createQueryWrapper(),
-    });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toEqual(repos);
-    expect(mockApiFetch).toHaveBeenCalledWith("/api/repos");
   });
 
   it("does not retry an auth 401 — one request, not three (REEF-159)", async () => {

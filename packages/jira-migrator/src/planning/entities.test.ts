@@ -5,10 +5,7 @@ import type {
 } from "../payloads.js";
 import {
   buildJiraPlanningMigrationPlan,
-  buildJiraPlanningTargetMappings,
-  jiraSprintSourceIdentity,
   jiraVersionSourceIdentity,
-  resolveJiraPlanningActionTarget,
 } from "./entities.js";
 
 const version = (
@@ -291,43 +288,5 @@ describe("buildJiraPlanningMigrationPlan", () => {
         expect.objectContaining({ field: "state", outcome: "unsupported" }),
       ]),
     );
-  });
-});
-
-describe("planning apply seam", () => {
-  it("turns create/reuse results into ledger-ready and issue-consumable UUID mappings", () => {
-    const plan = buildJiraPlanningMigrationPlan({
-      ...emptyInput,
-      versions: [version()],
-      issueSprints: [sprint()],
-    });
-    const releaseResolution = resolveJiraPlanningActionTarget(
-      plan.actions[0],
-      "10000000-0000-4000-8000-000000000001",
-    );
-    const sprintResolution = resolveJiraPlanningActionTarget(
-      plan.actions[1],
-      "20000000-0000-4000-8000-000000000001",
-    );
-    const mappings = buildJiraPlanningTargetMappings([
-      releaseResolution,
-      sprintResolution,
-    ]);
-
-    expect(releaseResolution.sourceIdentity).toEqual(
-      jiraVersionSourceIdentity("cloud-abc", "200", "70001"),
-    );
-    expect(sprintResolution.sourceIdentity).toEqual(
-      jiraSprintSourceIdentity("cloud-abc", "80001"),
-    );
-    expect(mappings).toEqual({
-      releases: {
-        "version:cloud-abc:200:70001": "10000000-0000-4000-8000-000000000001",
-      },
-      sprints: {
-        "sprint:cloud-abc:80001": "20000000-0000-4000-8000-000000000001",
-      },
-    });
-    expect(Object.isFrozen(mappings.releases)).toBe(true);
   });
 });

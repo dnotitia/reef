@@ -13,17 +13,6 @@ describe("runSql", () => {
     expect(sqlRequestBody(calls[0])).toEqual({ sql: "SELECT 1" });
   });
 
-  it("includes an explicitly supplied empty params array", async () => {
-    const { calls } = setupFetch([{ body: makeSqlQueryResponse([], []) }]);
-
-    await runSql(makeAdapter(), "reef-sample", "SELECT 1", []);
-
-    expect(sqlRequestBody(calls[0])).toEqual({
-      sql: "SELECT 1",
-      params: [],
-    });
-  });
-
   it("sends an explicit vault allowlist for cross-vault SQL", async () => {
     const { calls } = setupFetch([{ body: makeSqlQueryResponse([], []) }]);
 

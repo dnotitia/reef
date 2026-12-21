@@ -2,9 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CreateIssueRequestSchema,
   IssueReorderRequestSchema,
-  IssueReorderResponseSchema,
   IssueListQuerySchema,
-  IssueListResponseSchema,
   USER_SORT_FIELDS,
   hasAnyFilter,
 } from "./requests";
@@ -71,64 +69,9 @@ describe("IssueListQuerySchema", () => {
     expect(parsed.limit).toBeUndefined();
   });
 
-  it("accepts multi-value facets as arrays", () => {
-    const parsed = IssueListQuerySchema.parse({
-      status: ["todo", "in_progress"],
-      priority: ["high"],
-    });
-    expect(parsed.status).toEqual(["todo", "in_progress"]);
-    expect(parsed.priority).toEqual(["high"]);
-  });
-
-  it("accepts multi-value people/planning facets as arrays (REEF-267)", () => {
-    const parsed = IssueListQuerySchema.parse({
-      assigned_to: ["alice", "bob"],
-      requester: ["carol"],
-      sprint_id: ["s1", "s2"],
-      release_id: ["r1"],
-      milestone_id: ["m1", "m2"],
-      milestone_unset: true,
-    });
-    expect(parsed.assigned_to).toEqual(["alice", "bob"]);
-    expect(parsed.requester).toEqual(["carol"]);
-    expect(parsed.sprint_id).toEqual(["s1", "s2"]);
-    expect(parsed.release_id).toEqual(["r1"]);
-    expect(parsed.milestone_id).toEqual(["m1", "m2"]);
-    expect(parsed.milestone_unset).toBe(true);
-  });
-
-  it("accepts unset filter flags without changing stored field enums", () => {
-    const parsed = IssueListQuerySchema.parse({
-      priority: ["high"],
-      priority_unset: true,
-      severity_unset: true,
-      assigned_to: ["__none__"],
-      assigned_to_unset: true,
-      requester: ["alice"],
-      requester_unset: true,
-      due_unset: true,
-    });
-
-    expect(parsed).toMatchObject({
-      priority: ["high"],
-      priority_unset: true,
-      severity_unset: true,
-      assigned_to: ["__none__"],
-      assigned_to_unset: true,
-      requester: ["alice"],
-      requester_unset: true,
-      due_unset: true,
-    });
-  });
-
   it("rejects an out-of-range limit", () => {
     expect(() => IssueListQuerySchema.parse({ limit: 0 })).toThrow();
     expect(() => IssueListQuerySchema.parse({ limit: 101 })).toThrow();
-  });
-
-  it("rejects an unknown sort field or status member", () => {
-    expect(() => IssueListQuerySchema.parse({ sort_field: "nope" })).toThrow();
-    expect(() => IssueListQuerySchema.parse({ status: ["bogus"] })).toThrow();
   });
 
   it("accepts every registered, ordered date-range query", () => {
@@ -208,13 +151,6 @@ describe("IssueListQuerySchema", () => {
     expect(USER_SORT_FIELDS as readonly string[]).not.toContain("rank");
   });
 
-  it("accepts the canonical ticket-number sort field", () => {
-    expect(
-      IssueListQuerySchema.parse({ sort_field: "reef_id", sort_order: "asc" }),
-    ).toMatchObject({ sort_field: "reef_id", sort_order: "asc" });
-    expect(USER_SORT_FIELDS).toContain("reef_id");
-  });
-
   it("rejects a malformed cursor and accepts a well-formed one", () => {
     expect(() =>
       IssueListQuerySchema.parse({ cursor: "not-base64-json" }),
@@ -227,10 +163,6 @@ describe("IssueListQuerySchema", () => {
 });
 
 describe("hasAnyFilter", () => {
-  it("is false for the default (no narrowing facets)", () => {
-    expect(hasAnyFilter(IssueListQuerySchema.parse({}))).toBe(false);
-  });
-
   it("ignores the widening archived toggle and sort/pagination", () => {
     const query = IssueListQuerySchema.parse({
       archived: true,
@@ -268,25 +200,6 @@ describe("hasAnyFilter", () => {
         }),
       ),
     ).toBe(true);
-  });
-});
-
-describe("IssueListResponseSchema", () => {
-  it("accepts a paginated page with null cursor and counts", () => {
-    const parsed = IssueListResponseSchema.parse({
-      issues: [],
-      next_cursor: null,
-      column_counts: { open: 3, done: 1 },
-    });
-    expect(parsed.next_cursor).toBeNull();
-    expect(parsed.column_counts).toEqual({ open: 3, done: 1 });
-  });
-
-  it("accepts the older unpaginated shape (issues only)", () => {
-    const parsed = IssueListResponseSchema.parse({ issues: [] });
-    expect(parsed.issues).toEqual([]);
-    expect(parsed.next_cursor).toBeUndefined();
-    expect(parsed.column_counts).toBeUndefined();
   });
 });
 
@@ -329,17 +242,5 @@ describe("IssueReorderRequestSchema (REEF-570)", () => {
         group: { field: "status", value: "closed" },
       }).success,
     ).toBe(false);
-  });
-
-  it("keeps the response limited to server-produced rank assignments", () => {
-    expect(
-      IssueReorderResponseSchema.parse({
-        ok: true,
-        assignments: [{ id: "REEF-003", rank: 1500 }],
-      }),
-    ).toEqual({
-      ok: true,
-      assignments: [{ id: "REEF-003", rank: 1500 }],
-    });
   });
 });

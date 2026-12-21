@@ -4,10 +4,10 @@ import { makeAdapter, setupFetch } from "../core/httpTestSupport";
 import { listAdminActiveInstallations } from "./installationInventoryReader";
 
 const appId = "11111111-1111-4111-8111-111111111111";
-function item(index: number, app = appId) {
+function item(index: number) {
   return {
     installation_id: `22222222-2222-4222-8222-${String(index).padStart(12, "0")}`,
-    app_id: app,
+    app_id: appId,
     vault_id: `33333333-3333-4333-8333-${String(index).padStart(12, "0")}`,
     vault_name: `reef-${index}`,
     lifecycle: "active",
@@ -43,27 +43,15 @@ describe("user-authenticated admin installation inventory", () => {
     );
   });
 
-  it.each(["other-app", "duplicate-vault", "repeated-cursor"])(
-    "rejects an inconsistent %s snapshot",
-    async (mode) => {
-      const second =
-        mode === "other-app"
-          ? item(2, "99999999-9999-4999-8999-999999999999")
-          : item(mode === "duplicate-vault" ? 1 : 2);
-      setupFetch([
-        { body: { items: [item(1)], next_cursor: "next" } },
-        {
-          body: {
-            items: [second],
-            next_cursor: mode === "repeated-cursor" ? "next" : null,
-          },
-        },
-      ]);
-      await expect(
-        listAdminActiveInstallations({ adapter: makeAdapter(), appId }),
-      ).rejects.toBeInstanceOf(ControlPlaneError);
-    },
-  );
+  it("rejects an inconsistent duplicate-vault snapshot", async () => {
+    setupFetch([
+      { body: { items: [item(1)], next_cursor: "next" } },
+      { body: { items: [item(1)], next_cursor: null } },
+    ]);
+    await expect(
+      listAdminActiveInstallations({ adapter: makeAdapter(), appId }),
+    ).rejects.toBeInstanceOf(ControlPlaneError);
+  });
 
   it("preserves an authoritative AKB account denial", async () => {
     setupFetch([

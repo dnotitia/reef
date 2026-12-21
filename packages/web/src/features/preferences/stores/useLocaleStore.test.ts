@@ -55,16 +55,6 @@ describe("useLocaleStore", () => {
     expect(useLocaleStore.getState().locale).toBeNull();
   });
 
-  it("hydrate is idempotent — a second call does not clobber a newer value", async () => {
-    await setConfigValue("locale", "ko");
-    await useLocaleStore.getState().hydrate();
-    expect(useLocaleStore.getState().locale).toBe("ko");
-
-    useLocaleStore.setState({ locale: "en" });
-    await useLocaleStore.getState().hydrate();
-    expect(useLocaleStore.getState().locale).toBe("en");
-  });
-
   it("does not revert a choice picked while the initial read is in flight", async () => {
     await setConfigValue("locale", "en");
 

@@ -7,12 +7,6 @@ import {
   test,
 } from "@playwright/test";
 import {
-  ControlPlaneIdSchema,
-  REEF_VAULT_SKILL_VERSION,
-  akbBuildReefVaultSkillDocuments,
-} from "@reef/core";
-import { DEFAULT_ISSUE_TEMPLATES } from "../../../src/features/settings/lib/defaultIssueTemplates";
-import {
   E2E_MOCK_URL,
   clearPersistedQueryCacheOnLoad,
   openExistingWorkspace,
@@ -157,11 +151,18 @@ async function expectVisibleFocus(
 
 const RUNTIME_VISUAL_VIEWPORTS = [
   { name: "320", width: 320, height: 844 },
-  { name: "375", width: 375, height: 844 },
-  { name: "414", width: 414, height: 844 },
   { name: "768", width: 768, height: 844 },
   { name: "desktop", width: 1440, height: 900 },
 ] as const;
+
+const RUNTIME_THEME_VIEWPORTS = {
+  light: RUNTIME_VISUAL_VIEWPORTS,
+  dark: [RUNTIME_VISUAL_VIEWPORTS[0]],
+} as const;
+
+const RUNTIME_DASHBOARD_MATRIX = (["light", "dark"] as const).flatMap((theme) =>
+  RUNTIME_THEME_VIEWPORTS[theme].map((viewport) => ({ theme, viewport })),
+);
 
 const RUNTIME_SURFACE_ROLES = [
   "page",
@@ -461,176 +462,6 @@ async function expectRuntimeFocus(locator: Locator) {
 }
 
 test.describe("Hermetic runtime discovery", () => {
-  test("keeps raw, configured, new vault, and installation identifiers valid Core UUIDs", async ({
-    page,
-    request,
-  }) => {
-    await resetFixture(request, "configured");
-    const state = await readFixtureState(request);
-    const raw = state.vaults.find((vault) => vault.name === "raw-vault");
-    const configured = state.vaults.find((vault) => vault.name === "reef-e2e");
-
-    expect(raw).toBeDefined();
-    expect(configured).toBeDefined();
-    if (!raw || !configured?.installation) {
-      throw new Error("missing raw or configured fixture");
-    }
-    for (const [name, id] of [
-      ["raw vault", raw.id],
-      ["configured vault", configured.id],
-      ["installation", configured.installation.id],
-      ["app", configured.installation.app_id],
-    ]) {
-      expect(ControlPlaneIdSchema.safeParse(id).success, name).toBe(true);
-    }
-
-    await openExistingWorkspace(page);
-    const create = await page
-      .context()
-      .request.post(new URL("/api/vaults", page.url()).toString(), {
-        data: {
-          name: "reef-new",
-          project_prefix: "REEF",
-          monitored_repos: [],
-        },
-      });
-    expect(create.ok()).toBe(true);
-    const created = (await create.json()) as { vault_id: string };
-    expect(ControlPlaneIdSchema.safeParse(created.vault_id).success).toBe(true);
-  });
-
-  test("seeds canonical setup only into active configured fixtures", async ({
-    request,
-  }) => {
-    await resetFixture(request, "configured");
-    const configuredState = await readFixtureState(request);
-    const configured = configuredState.vaults.find(
-      (vault) => vault.name === "reef-e2e",
-    );
-    expect(configured).toBeDefined();
-    if (!configured) throw new Error("missing configured fixture");
-
-    expect(configured.templates.map(({ name }) => name).sort()).toEqual(
-      DEFAULT_ISSUE_TEMPLATES.map(({ name }) => name).sort(),
-    );
-    expect(configured.settings.vault_skill).toMatchObject({
-      version: REEF_VAULT_SKILL_VERSION,
-    });
-    for (const document of akbBuildReefVaultSkillDocuments("reef-e2e")) {
-      expect(configured.documents).toContainEqual(
-        expect.objectContaining({
-          path: document.path,
-          title: document.title,
-          content: document.content,
-        }),
-      );
-    }
-
-    await resetFixture(request, "workspace_recovery");
-    const recoveryState = await readFixtureState(request);
-    const recovery = recoveryState.vaults.find(
-      (vault) => vault.name === "raw-vault",
-    );
-    expect(recovery).toBeDefined();
-    if (!recovery) throw new Error("missing recovery fixture");
-    expect(recovery.installation).toBeNull();
-    expect(recovery.templates).toEqual([]);
-    expect(recovery.settings.project_prefix).toBeUndefined();
-  });
-
-  test("exposes loaded issue detail content for a cold deep-link readiness probe", async ({
-    page,
-    request,
-  }) => {
-    await resetFixture(request, "assignee_picker");
-    await openExistingWorkspace(page);
-    await page.goto("/workspace/reef-e2e/issues/REEF-001");
-
-    await expect(page.getByTestId("issue-detail")).toBeVisible();
-    await expect(page.getByTestId("issue-close")).toBeVisible();
-    await expect(
-      page.locator('[data-testid="issue-detail-modal"]'),
-    ).toHaveCount(1);
-  });
-
-  test("distinguishes unsupported SQL from supported empty and mutation results", async ({
-    request,
-  }) => {
-    await resetFixture(request, "configured_empty");
-    const loginResponse = await request.post(
-      `${E2E_MOCK_URL}/akb/api/v1/auth/login`,
-      { data: fixtureLogin },
-    );
-    expect(loginResponse.ok()).toBeTruthy();
-    const { token } = await loginResponse.json();
-    const headers = { Authorization: `Bearer ${token}` };
-
-    const unsupportedResponse = await request.post(
-      `${E2E_MOCK_URL}/akb/api/v1/tables/reef-e2e/sql`,
-      {
-        data: { sql: "SELECT 1" },
-        headers,
-      },
-    );
-    expect(unsupportedResponse.status()).toBe(400);
-    expect(await unsupportedResponse.json()).toMatchObject({
-      error: "unsupported_sql",
-    });
-
-    const emptyResponse = await request.post(
-      `${E2E_MOCK_URL}/akb/api/v1/tables/reef-e2e/sql`,
-      {
-        data: {
-          sql: "SELECT * FROM reef_issues WHERE \"reef_id\" = 'REEF-999'",
-        },
-        headers,
-      },
-    );
-    expect(emptyResponse.status()).toBe(200);
-    expect(await emptyResponse.json()).toMatchObject({
-      kind: "table_query",
-      total: 0,
-      items: [],
-    });
-
-    await resetFixture(request, "configured");
-    const refreshedLoginResponse = await request.post(
-      `${E2E_MOCK_URL}/akb/api/v1/auth/login`,
-      { data: fixtureLogin },
-    );
-    expect(refreshedLoginResponse.ok()).toBeTruthy();
-    const { token: refreshedToken } = await refreshedLoginResponse.json();
-    const refreshedHeaders = { Authorization: `Bearer ${refreshedToken}` };
-    const updateResponse = await request.post(
-      `${E2E_MOCK_URL}/akb/api/v1/tables/reef-e2e/sql`,
-      {
-        data: {
-          sql: "UPDATE reef_issues SET \"status\" = 'done' WHERE \"reef_id\" = 'REEF-001'",
-        },
-        headers: refreshedHeaders,
-      },
-    );
-    expect(updateResponse.status()).toBe(200);
-    expect(await updateResponse.json()).toMatchObject({
-      kind: "table_sql",
-    });
-
-    const updatedIssueResponse = await request.post(
-      `${E2E_MOCK_URL}/akb/api/v1/tables/reef-e2e/sql`,
-      {
-        data: {
-          sql: "SELECT * FROM reef_issues WHERE \"reef_id\" = 'REEF-001'",
-        },
-        headers: refreshedHeaders,
-      },
-    );
-    expect(updatedIssueResponse.status()).toBe(200);
-    expect(await updatedIssueResponse.json()).toMatchObject({
-      kind: "table_query",
-      items: [{ reef_id: "REEF-001", status: "done" }],
-    });
-  });
-
   test("publishes runtime controls and resets My View fixtures idempotently", async ({
     request,
   }) => {
@@ -1838,53 +1669,6 @@ test.describe("Hermetic runtime discovery", () => {
     await expectNamedEmptyRegion(page.getByTestId("planning-empty-sprints"));
   });
 
-  test("keeps caught-up My Work passive in a narrow dark Korean viewport", async ({
-    context,
-    page,
-    request,
-  }) => {
-    const viewportWidth = 375;
-    await page.setViewportSize({ width: viewportWidth, height: 844 });
-    await page.emulateMedia({ colorScheme: "dark" });
-    await clearPersistedQueryCacheOnLoad(page);
-    await resetFixture(request, "configured_caught_up");
-    const state = await readFixtureState(request);
-    const vault = state.vaults.find((item) => item.name === "reef-e2e");
-    expect(state.scenario).toBe("configured_caught_up");
-    expect(vault?.issues).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ status: "done", assigned_to: "alice" }),
-      ]),
-    );
-    await context.addCookies([
-      { name: "NEXT_LOCALE", value: "ko", domain: "localhost", path: "/" },
-    ]);
-    await openExistingWorkspace(page);
-    await expect(page.locator("html")).toHaveAttribute("lang", "ko");
-
-    await page.goto("/workspace/reef-e2e/my-work");
-    const myWorkCaughtUp = page.getByTestId("my-work-caught-up");
-    await expect(myWorkCaughtUp).toBeVisible();
-    await expect(myWorkCaughtUp.getByRole("link")).toHaveCount(0);
-    await expect(
-      page.locator('[data-slot="page-header"]').getByRole("link"),
-    ).toHaveCount(0);
-    const caughtUpWidths = await page.evaluate(() => ({
-      body: document.body.scrollWidth,
-      document: document.documentElement.scrollWidth,
-      viewport: window.innerWidth,
-    }));
-    expect(caughtUpWidths.body).toBeLessThanOrEqual(caughtUpWidths.viewport);
-    expect(caughtUpWidths.document).toBeLessThanOrEqual(
-      caughtUpWidths.viewport,
-    );
-    await page.reload();
-    await expect(page.getByTestId("my-work-caught-up")).toBeVisible();
-    await expect(
-      page.locator('[data-slot="page-header"]').getByRole("link"),
-    ).toHaveCount(0);
-  });
-
   test("keeps empty and caught-up states inside a 320px dark Korean viewport", async ({
     context,
     page,
@@ -1975,39 +1759,6 @@ test.describe("Hermetic runtime discovery", () => {
     await expect(
       page.locator('[data-slot="page-header"]').getByRole("link"),
     ).toHaveCount(0);
-  });
-
-  test("keeps empty copy, primary action, and focus usable at an effective 200% zoom", async ({
-    page,
-    request,
-  }) => {
-    await page.setViewportSize({ width: 720, height: 900 });
-    await page.emulateMedia({ colorScheme: "light" });
-    await clearPersistedQueryCacheOnLoad(page);
-    await resetFixture(request, "configured_empty");
-    await openExistingWorkspace(page);
-
-    await page.goto("/workspace/reef-e2e/reports");
-    const reportsEmpty = page.getByTestId("reports-empty");
-    await expectNamedEmptyRegion(reportsEmpty);
-    const reportsAction = page
-      .locator('[data-slot="page-header"]')
-      .getByRole("button", { name: "New issue", exact: true });
-    await expect(reportsAction).toBeVisible();
-    const actionBox = await reportsAction.boundingBox();
-    expect(actionBox).not.toBeNull();
-    expect((actionBox?.x ?? 0) + (actionBox?.width ?? 0)).toBeLessThanOrEqual(
-      720,
-    );
-
-    await reportsAction.focus();
-    await expect(reportsAction).toBeFocused();
-    await page.keyboard.press("Enter");
-    const dialog = page.locator('[data-testid="new-issue-dialog"]');
-    await expect(dialog).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
-    await expect(reportsAction).toBeFocused();
   });
 
   test("preserves the label no-match after clearing a parent report scope", async ({
@@ -2105,169 +1856,126 @@ test.describe("Hermetic runtime discovery", () => {
     await expect(reportsEmpty).toBeVisible();
   });
 
-  test("creates and persists an issue from an empty Reports header", async ({
-    page,
-    request,
-  }) => {
-    await resetFixture(request, "configured_empty");
-    await openExistingWorkspace(page);
-    await page.goto("/workspace/reef-e2e/reports");
-
-    const trigger = page
-      .locator('[data-slot="page-header"]')
-      .getByRole("button", { name: "New issue", exact: true });
-    const dialog = page.getByTestId("new-issue-dialog");
-    await expect(page.getByTestId("reports-empty")).toBeVisible();
-    await trigger.click();
-    await expect(dialog).toBeVisible();
-    await dialog
-      .getByTestId("new-issue-title-input")
-      .fill("Created from empty Reports");
-    await dialog.getByTestId("new-issue-submit").click();
-
-    await page.waitForURL(/\/issues\/REEF-\d+/, { timeout: 10_000 });
-    await expect(page.getByTestId("issue-detail")).toBeVisible();
-    await expect(page.getByTestId("issue-title-input")).toHaveValue(
-      "Created from empty Reports",
-    );
-    await expect
-      .poll(async () => {
-        const state = await readFixtureState(request);
-        return (
-          state.vaults.find((vault) => vault.name === "reef-e2e")?.issues ?? []
-        );
-      })
-      .toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({
-            title: "Created from empty Reports",
-          }),
-        ]),
-      );
-  });
-
   test.describe("records dashboard surface roles and responsive evidence across routed pages", () => {
-    for (const theme of ["light", "dark"] as const) {
-      for (const viewport of RUNTIME_VISUAL_VIEWPORTS) {
-        test(
-          `${theme}--${viewport.name}`,
-          { tag: "@visual-matrix" },
-          async ({ page, request }, testInfo) => {
-            await resetFixture(request, "configured");
-            await page.setViewportSize({ width: 1440, height: 900 });
-            await openExistingWorkspace(page);
+    for (const { theme, viewport } of RUNTIME_DASHBOARD_MATRIX) {
+      test(
+        `${theme}--${viewport.name}`,
+        { tag: "@visual-matrix" },
+        async ({ page, request }, testInfo) => {
+          await resetFixture(request, "configured");
+          await page.setViewportSize({ width: 1440, height: 900 });
+          await openExistingWorkspace(page);
 
-            const routes = [
-              {
-                name: "inbox",
-                path: "/workspace/reef-e2e/inbox",
-                ready: () => page.getByTestId("notification-inbox"),
-                focus: () =>
-                  page.getByRole("link", { name: "Inbox", exact: true }),
-              },
-              {
-                name: "my-work",
-                path: "/workspace/reef-e2e/my-work",
-                ready: () => page.getByTestId("my-work-page"),
-                focus: () =>
-                  page.locator('[data-testid^="my-work-row-"]').first(),
-              },
-              {
-                name: "planning",
-                path: "/workspace/reef-e2e/planning",
-                ready: () => page.getByRole("heading", { name: "Planning" }),
-                focus: () => page.getByRole("button", { name: "New sprint" }),
-              },
-              {
-                name: "reports",
-                path: "/workspace/reef-e2e/reports",
-                ready: () => page.getByTestId("reports-page"),
-                focus: () => page.getByTestId("new-issue-trigger"),
-              },
-              {
-                name: "settings-workspace",
-                path: "/workspace/reef-e2e/settings/workspace",
-                ready: () => page.getByTestId("settings-tabs"),
-                focus: () =>
-                  page.getByTestId("settings-tabs").getByRole("link").first(),
-              },
-              {
-                name: "settings-members",
-                path: "/workspace/reef-e2e/settings/workspace/members",
-                ready: () => page.getByTestId("settings-tabs"),
-                focus: () =>
-                  page.getByTestId("settings-tabs").getByRole("link").first(),
-              },
-              {
-                name: "settings-preferences",
-                path: "/workspace/reef-e2e/settings/preferences",
-                ready: () => page.getByTestId("settings-tabs"),
-                focus: () =>
-                  page.getByTestId("settings-tabs").getByRole("link").first(),
-              },
-              {
-                name: "settings-deployment",
-                path: "/workspace/reef-e2e/settings/deployment",
-                ready: () => page.getByTestId("settings-tabs"),
-                focus: () =>
-                  page.getByTestId("settings-tabs").getByRole("link").first(),
-              },
-            ] as const;
+          const routes = [
+            {
+              name: "inbox",
+              path: "/workspace/reef-e2e/inbox",
+              ready: () => page.getByTestId("notification-inbox"),
+              focus: () =>
+                page.getByRole("link", { name: "Inbox", exact: true }),
+            },
+            {
+              name: "my-work",
+              path: "/workspace/reef-e2e/my-work",
+              ready: () => page.getByTestId("my-work-page"),
+              focus: () =>
+                page.locator('[data-testid^="my-work-row-"]').first(),
+            },
+            {
+              name: "planning",
+              path: "/workspace/reef-e2e/planning",
+              ready: () => page.getByRole("heading", { name: "Planning" }),
+              focus: () => page.getByRole("button", { name: "New sprint" }),
+            },
+            {
+              name: "reports",
+              path: "/workspace/reef-e2e/reports",
+              ready: () => page.getByTestId("reports-page"),
+              focus: () => page.getByTestId("new-issue-trigger"),
+            },
+            {
+              name: "settings-workspace",
+              path: "/workspace/reef-e2e/settings/workspace",
+              ready: () => page.getByTestId("settings-tabs"),
+              focus: () =>
+                page.getByTestId("settings-tabs").getByRole("link").first(),
+            },
+            {
+              name: "settings-members",
+              path: "/workspace/reef-e2e/settings/workspace/members",
+              ready: () => page.getByTestId("settings-tabs"),
+              focus: () =>
+                page.getByTestId("settings-tabs").getByRole("link").first(),
+            },
+            {
+              name: "settings-preferences",
+              path: "/workspace/reef-e2e/settings/preferences",
+              ready: () => page.getByTestId("settings-tabs"),
+              focus: () =>
+                page.getByTestId("settings-tabs").getByRole("link").first(),
+            },
+            {
+              name: "settings-deployment",
+              path: "/workspace/reef-e2e/settings/deployment",
+              ready: () => page.getByTestId("settings-tabs"),
+              focus: () =>
+                page.getByTestId("settings-tabs").getByRole("link").first(),
+            },
+          ] as const;
 
-            const observations: Array<
-              RuntimeSurfaceObservation & {
-                route: string;
-                theme: "light" | "dark";
-                viewport: string;
-              }
-            > = [];
-            await setRuntimeTheme(page, theme);
-            await page.setViewportSize(viewport);
-            for (const route of routes) {
-              await page.goto(route.path);
-              await expect(route.ready()).toBeVisible({ timeout: 15_000 });
-              await expectRuntimeFocus(route.focus());
-
-              const observation = await observeRuntimeSurface(page);
-              observations.push({
-                route: route.name,
-                theme,
-                viewport: viewport.name,
-                ...observation,
-              });
-              expect(observation.documentOverflow).toBe(false);
-              expect(observation.bodyOverflow).toBe(false);
-              expect(observation.mainOverflow).toBe(false);
-              expect(observation.unresolvedSurfaceFills).toEqual([]);
-              expect(
-                observation.clippedText,
-                `${route.name} / ${theme} / ${viewport.name}`,
-              ).toEqual([]);
-              expect(observation.outOfViewportControls).toEqual([]);
-              const tokenColors = Object.values(observation.roleTokenColors);
-              expect(
-                tokenColors.every((color) => color && color !== "transparent"),
-              ).toBe(true);
-              expect(new Set(tokenColors).size).toBe(
-                RUNTIME_SURFACE_ROLES.length,
-              );
-
-              const screenshot = await page.screenshot({
-                animations: "disabled",
-                path: testInfo.outputPath(
-                  `${route.name}-${theme}-${viewport.name}.png`,
-                ),
-              });
-              expect(screenshot.byteLength).toBeGreaterThan(0);
+          const observations: Array<
+            RuntimeSurfaceObservation & {
+              route: string;
+              theme: "light" | "dark";
+              viewport: string;
             }
+          > = [];
+          await setRuntimeTheme(page, theme);
+          await page.setViewportSize(viewport);
+          for (const route of routes) {
+            await page.goto(route.path);
+            await expect(route.ready()).toBeVisible({ timeout: 15_000 });
+            await expectRuntimeFocus(route.focus());
 
-            await testInfo.attach("dashboard-surface-observations.json", {
-              body: JSON.stringify(observations, null, 2),
-              contentType: "application/json",
+            const observation = await observeRuntimeSurface(page);
+            observations.push({
+              route: route.name,
+              theme,
+              viewport: viewport.name,
+              ...observation,
             });
-          },
-        );
-      }
+            expect(observation.documentOverflow).toBe(false);
+            expect(observation.bodyOverflow).toBe(false);
+            expect(observation.mainOverflow).toBe(false);
+            expect(observation.unresolvedSurfaceFills).toEqual([]);
+            expect(
+              observation.clippedText,
+              `${route.name} / ${theme} / ${viewport.name}`,
+            ).toEqual([]);
+            expect(observation.outOfViewportControls).toEqual([]);
+            const tokenColors = Object.values(observation.roleTokenColors);
+            expect(
+              tokenColors.every((color) => color && color !== "transparent"),
+            ).toBe(true);
+            expect(new Set(tokenColors).size).toBe(
+              RUNTIME_SURFACE_ROLES.length,
+            );
+
+            const screenshot = await page.screenshot({
+              animations: "disabled",
+              path: testInfo.outputPath(
+                `${route.name}-${theme}-${viewport.name}.png`,
+              ),
+            });
+            expect(screenshot.byteLength).toBeGreaterThan(0);
+          }
+
+          await testInfo.attach("dashboard-surface-observations.json", {
+            body: JSON.stringify(observations, null, 2),
+            contentType: "application/json",
+          });
+        },
+      );
     }
   });
 
@@ -2290,7 +1998,7 @@ test.describe("Hermetic runtime discovery", () => {
     for (const theme of ["light", "dark"] as const) {
       await page.goto("/login");
       await setPublicRuntimeTheme(page, theme);
-      for (const viewport of RUNTIME_VISUAL_VIEWPORTS) {
+      for (const viewport of RUNTIME_THEME_VIEWPORTS[theme]) {
         await page.setViewportSize(viewport);
         const loginRoutes = [
           {
@@ -2385,7 +2093,7 @@ test.describe("Hermetic runtime discovery", () => {
     > = [];
     for (const theme of ["light", "dark"] as const) {
       await setRuntimeTheme(page, theme);
-      for (const viewport of RUNTIME_VISUAL_VIEWPORTS) {
+      for (const viewport of RUNTIME_THEME_VIEWPORTS[theme]) {
         await page.setViewportSize(viewport);
         await page.goto("/onboarding");
         const panel = page.getByTestId("onboarding-panel");

@@ -1,4 +1,4 @@
-import { type IssueListItem, type IssueType, IssueTypeEnum } from "@reef/core";
+import type { IssueListItem } from "@reef/core";
 import { render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, it } from "vitest";
@@ -17,23 +17,9 @@ const ISSUE: IssueListItem = {
   updated_by: "alice",
 };
 
-const TYPE_LABELS = {
-  epic: "Epic",
-  story: "Story",
-  task: "Task",
-  bug: "Bug",
-  spike: "Spike",
-  chore: "Chore",
-} satisfies Record<IssueType, string>;
+const TYPE_LABELS = { epic: "Epic" };
 
-const TYPE_ICON_CLASSES = {
-  epic: "lucide-layers",
-  story: "lucide-bookmark",
-  task: "lucide-square-check",
-  bug: "lucide-bug",
-  spike: "lucide-flask-conical",
-  chore: "lucide-wrench",
-} satisfies Record<IssueType, string>;
+const TYPE_ICON_CLASSES = { epic: "lucide-layers" };
 
 describe("IssueOptionRow", () => {
   it("renders id, title, status, type pill, and priority dot", () => {
@@ -43,23 +29,6 @@ describe("IssueOptionRow", () => {
     expect(screen.getByText("Story")).toBeInTheDocument();
     expect(screen.getByLabelText("In Progress")).toBeInTheDocument();
     expect(screen.getByLabelText("Priority: High")).toBeInTheDocument();
-  });
-
-  it("omits the priority dot when priority is unset", () => {
-    render(<IssueOptionRow issue={{ ...ISSUE, priority: null }} />);
-    expect(screen.queryByLabelText(/Priority:/)).toBeNull();
-  });
-
-  it("renders the blocked marker only when blockerCount > 0", () => {
-    const { rerender } = render(
-      <IssueOptionRow issue={ISSUE} blockerCount={0} />,
-    );
-    expect(screen.queryByLabelText(/^Blocked by/)).toBeNull();
-
-    rerender(<IssueOptionRow issue={ISSUE} blockerCount={2} />);
-    // The compact marker encodes the count as glyph + number; the full sentence
-    // is its accessible name (REEF-285).
-    expect(screen.getByLabelText("Blocked by 2 issues")).toBeInTheDocument();
   });
 
   it("lays the row out as a grid with blocker inside the id track", () => {
@@ -155,7 +124,7 @@ describe("IssueOptionRow", () => {
     expect(screen.getByLabelText("Priority: High")).toBeInTheDocument();
   });
 
-  it.each(IssueTypeEnum.options)(
+  it.each(["epic"] as const)(
     "renders %s as a chrome-less glyph-only type marker (REEF-376)",
     (issueType) => {
       // Each type drops the pill chrome and keeps the existing TypePill

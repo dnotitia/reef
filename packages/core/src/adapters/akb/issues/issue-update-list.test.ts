@@ -6,7 +6,6 @@ import {
   NotFoundError,
   REEF_ACTIVITY_TABLE,
   REEF_ISSUES_TABLE,
-  SAMPLE_BODY,
   SAMPLE_ISSUE,
   deleteIssue,
   listIssues,
@@ -20,7 +19,6 @@ import {
   setupFetch,
   sqlRequestBody,
   updateIssue,
-  writeMultipleIssues,
 } from "../core/akb.testSupport";
 
 function subscriptionRow(
@@ -124,19 +122,6 @@ describe("updateIssue", () => {
     const updateBody = sqlRequestBody(calls[4]);
     expect(updateBody.sql).toContain('"status" = $2');
     expect(updateBody.params).toContain("done");
-  });
-
-  it("propagates NotFoundError from the read phase", async () => {
-    setupFetch([{ status: 404, body: { detail: "missing" } }]);
-    const adapter = makeAdapter();
-    await expect(
-      updateIssue({
-        adapter,
-        vault: "reef-sample",
-        id: "REEF-999",
-        partial: { status: "done" },
-      }),
-    ).rejects.toBeInstanceOf(NotFoundError);
   });
 
   // REEF-063: a real status transition (one that stamps a fresh
@@ -501,33 +486,6 @@ describe("deleteIssue", () => {
 // ── listIssues ───────────────────────────────────────────────────────────────
 
 describe("listIssues", () => {
-  it("returns issues from a single projection-table SELECT", async () => {
-    const { calls } = setupFetch([
-      {
-        body: makeSqlQueryResponse(
-          [
-            makeIssueRow(),
-            makeIssueRow(
-              { ...SAMPLE_ISSUE, id: "REEF-002" },
-              {
-                reef_id: "REEF-002",
-              },
-            ),
-          ],
-          ISSUE_ROW_COLUMNS,
-        ),
-      },
-    ]);
-    const adapter = makeAdapter();
-    const result = await listIssues({ adapter, vault: "reef-sample" });
-    expect(result.issues).toHaveLength(2);
-    expect(result.issues.map((i) => i.id)).toEqual(["REEF-001", "REEF-002"]);
-    // No per-document body fetch — exactly one SQL round-trip.
-    expect(calls).toHaveLength(1);
-    const sql = JSON.parse(calls[0]?.init?.body as string).sql;
-    expect(sql).toContain("SELECT * FROM reef_issues");
-  });
-
   it("returns an empty list when the table does not exist yet", async () => {
     setupFetch([makeSqlRuntimeErrorResponse(REEF_ISSUES_TABLE)]);
     const adapter = makeAdapter();
@@ -554,121 +512,5 @@ describe("listIssues", () => {
     const result = await listIssues({ adapter, vault: "reef-sample" });
     expect(result.issues).toHaveLength(1);
     expect(result.issues[0]?.id).toBe("REEF-001");
-  });
-});
-
-// ── writeMultipleIssues ──────────────────────────────────────────────────────
-
-describe("writeMultipleIssues", () => {
-  it("returns success entries for each write that succeeded", async () => {
-    setupFetch([
-      { status: 201, body: makePutResponse({ path: "issues/reef-001.md" }) },
-      { body: makeSqlMutationResponse("INSERT 0 1") },
-      {
-        body: makeSqlQueryResponse(
-          [subscriptionRow("REEF-001", "alice", "assignee")],
-          ["id"],
-        ),
-      },
-      { status: 201, body: makePutResponse({ path: "issues/reef-002.md" }) },
-      { body: makeSqlMutationResponse("INSERT 0 1") },
-      {
-        body: makeSqlQueryResponse(
-          [subscriptionRow("REEF-002", "alice", "assignee")],
-          ["id"],
-        ),
-      },
-    ]);
-    const adapter = makeAdapter();
-    const result = await writeMultipleIssues({
-      adapter,
-      vault: "reef-sample",
-      issues: [
-        {
-          issue: {
-            ...SAMPLE_ISSUE,
-            depends_on: [],
-            blocks: [],
-            related_to: [],
-          },
-          content: SAMPLE_BODY,
-        },
-        {
-          issue: {
-            ...SAMPLE_ISSUE,
-            id: "REEF-002",
-            title: "Another",
-            depends_on: [],
-            blocks: [],
-            related_to: [],
-          },
-          content: "second body",
-        },
-      ],
-    });
-    expect(result.results).toHaveLength(2);
-    expect(result.results.every((r) => r.success)).toBe(true);
-    expect(result.results[0]?.path).toBe("issues/reef-001.md");
-    expect(result.results[1]?.path).toBe("issues/reef-002.md");
-  });
-
-  it("captures per-item failures without aborting", async () => {
-    setupFetch([
-      { status: 201, body: makePutResponse({ path: "issues/reef-101.md" }) },
-      { body: makeSqlMutationResponse("INSERT 0 1") },
-      {
-        body: makeSqlQueryResponse(
-          [subscriptionRow("REEF-101", "alice", "assignee")],
-          ["id"],
-        ),
-      },
-      { status: 422, body: { detail: "validation failed" } }, // item 2 doc POST
-      { status: 201, body: makePutResponse({ path: "issues/reef-103.md" }) },
-      { body: makeSqlMutationResponse("INSERT 0 1") },
-      {
-        body: makeSqlQueryResponse(
-          [subscriptionRow("REEF-103", "alice", "assignee")],
-          ["id"],
-        ),
-      },
-    ]);
-    const adapter = makeAdapter();
-    const result = await writeMultipleIssues({
-      adapter,
-      vault: "reef-sample",
-      issues: [
-        {
-          issue: {
-            ...SAMPLE_ISSUE,
-            id: "REEF-101",
-            depends_on: [],
-            blocks: [],
-            related_to: [],
-          },
-        },
-        {
-          issue: {
-            ...SAMPLE_ISSUE,
-            id: "REEF-102",
-            title: "Another",
-            depends_on: [],
-            blocks: [],
-            related_to: [],
-          },
-        },
-        {
-          issue: {
-            ...SAMPLE_ISSUE,
-            id: "REEF-103",
-            title: "Third",
-            depends_on: [],
-            blocks: [],
-            related_to: [],
-          },
-        },
-      ],
-    });
-    expect(result.results.map((r) => r.success)).toEqual([true, false, true]);
-    expect(result.results[1]?.error).toBeDefined();
   });
 });

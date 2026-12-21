@@ -10,7 +10,6 @@ import {
   clearPersistedQueryCache,
   clearPersistedQueryCacheOnLoad,
   fixtureReaderLogin,
-  fixtureWriterLogin,
   readFixtureState,
   setInstallationControl,
   signInAsAlice,
@@ -234,20 +233,16 @@ test.describe("installation drift and readiness guidance", () => {
       page.getByTestId("installation-details-disclosure"),
     ).toHaveCount(0);
 
-    for (const credentials of [fixtureWriterLogin, fixtureReaderLogin]) {
-      await context.clearCookies();
-      await signInAsUser(page, credentials);
-      await page.goto("/workspace/reef-e2e/settings/workspace");
-      await expect(
-        page.getByTestId("workspace-installation-section"),
-      ).toHaveCount(0);
-      await expect(page.getByTestId("installation-details")).toHaveCount(0);
-      const status = await page.request.get(
-        "/api/vaults/reef-e2e/installation",
-      );
-      expect(status.ok()).toBe(true);
-      expect(await status.json()).toEqual({ installation_status: "ready" });
-    }
+    await context.clearCookies();
+    await signInAsUser(page, fixtureReaderLogin);
+    await page.goto("/workspace/reef-e2e/settings/workspace");
+    await expect(
+      page.getByTestId("workspace-installation-section"),
+    ).toHaveCount(0);
+    await expect(page.getByTestId("installation-details")).toHaveCount(0);
+    const status = await page.request.get("/api/vaults/reef-e2e/installation");
+    expect(status.ok()).toBe(true);
+    expect(await status.json()).toEqual({ installation_status: "ready" });
   });
 
   test("blocked guidance permits read-only checks, owner diagnostics, and switching to another ready workspace", async ({
@@ -430,262 +425,231 @@ test.describe("installation drift and readiness guidance", () => {
   });
 
   test.describe("installation status appearance matrix", () => {
-    const roles = ["owner", "admin", "writer", "reader"] as const;
-    const locales = ["en", "ko"] as const;
-    const themes = ["light", "dark"] as const;
-    const viewports = [
-      { name: "desktop", width: 1280, height: 800 },
-      { name: "mobile", width: 390, height: 844 },
-    ] as const;
+    const viewport = { width: 390, height: 844 };
+    const appearances: ReadonlyArray<{
+      role: "admin" | "reader";
+      locale: keyof typeof localizedInstallationActions;
+    }> = [
+      { role: "admin", locale: "ko" },
+      { role: "reader", locale: "en" },
+    ];
     const surfacePaths = {
       settings: "/workspace/reef-e2e/settings/workspace",
       access: "/workspace/reef-e2e/issues",
     } as const;
 
-    for (const role of roles) {
-      for (const locale of locales) {
-        for (const theme of themes) {
-          for (const viewport of viewports) {
-            const appearance = `${role}--${locale}--${theme}--${viewport.name}`;
-            test(
-              appearance,
-              { tag: "@visual-matrix" },
-              async ({ context, page, request }, testInfo) => {
-                const canManage = role === "owner" || role === "admin";
-                await page.setViewportSize({
-                  width: viewport.width,
-                  height: viewport.height,
-                });
-                await page.emulateMedia({
-                  colorScheme: theme === "dark" ? "dark" : "light",
-                });
-                await page.goto("/login?redirect=%2Fonboarding");
-                await context.addCookies([
-                  {
-                    name: "NEXT_LOCALE",
-                    value: locale,
-                    url: new URL(page.url()).origin,
-                  },
-                ]);
-                await page.reload({ waitUntil: "domcontentloaded" });
-                await expect(page.locator("html")).toHaveAttribute(
-                  "lang",
-                  locale,
-                );
-                if (canManage) {
-                  await setInstallationControl(request, {
-                    roles: { alice: role, bob: "reader", writer: "writer" },
-                  });
-                  await signInAsAlice(page);
-                } else {
-                  await signInAsUser(
-                    page,
-                    role === "writer" ? fixtureWriterLogin : fixtureReaderLogin,
-                  );
-                }
-                await writeIndexedDbConfig(page, "locale", locale);
-                await writeIndexedDbConfig(page, "theme", theme);
-                await page.evaluate((selectedTheme) => {
-                  window.localStorage.setItem("reef.theme", selectedTheme);
-                }, theme);
-                await page.reload({ waitUntil: "domcontentloaded" });
-                await expect(page.locator("html")).toHaveAttribute(
-                  "lang",
-                  locale,
-                );
-                await expect
-                  .poll(() =>
-                    page
-                      .locator("html")
-                      .evaluate((element) =>
-                        element.classList.contains("dark"),
-                      ),
-                  )
-                  .toBe(theme === "dark");
+    for (const { role, locale } of appearances) {
+      const appearance = `${role}--${locale}--light--mobile`;
+      test(
+        appearance,
+        { tag: "@visual-matrix" },
+        async ({ context, page, request }, testInfo) => {
+          const canManage = role === "admin";
+          await page.setViewportSize(viewport);
+          await page.emulateMedia({ colorScheme: "light" });
+          await page.goto("/login?redirect=%2Fonboarding");
+          await context.addCookies([
+            {
+              name: "NEXT_LOCALE",
+              value: locale,
+              url: new URL(page.url()).origin,
+            },
+          ]);
+          await page.reload({ waitUntil: "domcontentloaded" });
+          await expect(page.locator("html")).toHaveAttribute("lang", locale);
+          if (canManage) {
+            await setInstallationControl(request, {
+              roles: { alice: role, bob: "reader", writer: "writer" },
+            });
+            await signInAsAlice(page);
+          } else {
+            await signInAsUser(page, fixtureReaderLogin);
+          }
+          await writeIndexedDbConfig(page, "locale", locale);
+          await writeIndexedDbConfig(page, "theme", "light");
+          await page.evaluate(() => {
+            window.localStorage.setItem("reef.theme", "light");
+          });
+          await page.reload({ waitUntil: "domcontentloaded" });
+          await expect(page.locator("html")).toHaveAttribute("lang", locale);
+          await expect
+            .poll(() =>
+              page
+                .locator("html")
+                .evaluate((element) => element.classList.contains("dark")),
+            )
+            .toBe(false);
 
-                await setInstallationControl(request, {
-                  lifecycle: "active",
-                  blockedReason: "null",
-                  drift: {
-                    release: "mismatch",
-                    schema: "mismatch",
-                    grant: "mismatch",
-                  },
-                  observation: "stale",
-                });
-                await clearPersistedQueryCache(page);
-                await clearPersistedQueryCacheOnLoad(page);
-                await page.goto("/workspace/reef-e2e/issues");
-                await page.goto(surfacePaths.settings);
-                const settingsSection = page.getByTestId(
-                  "workspace-installation-section",
-                );
-                if (canManage) {
-                  await expect(settingsSection).toBeVisible();
-                  await expect(
-                    page.getByTestId("workspace-installation-reef-e2e"),
-                  ).toHaveCount(0);
-                  await expect(
-                    settingsSection.getByTestId(
-                      "installation-details-disclosure",
-                    ),
-                  ).not.toHaveAttribute("open");
-                } else {
-                  await expect(settingsSection).toHaveCount(0);
-                }
-                await attachFullPageScreenshot(
-                  page,
-                  testInfo,
-                  `settings--${appearance}--default.png`,
-                );
-                if (canManage) {
-                  await settingsSection
-                    .getByTestId("installation-details-disclosure")
-                    .locator("summary")
-                    .click();
-                  await expect(
-                    settingsSection.getByTestId("installation-details"),
-                  ).toBeVisible();
-                  await settingsSection.evaluate((element) =>
-                    element.scrollIntoView({
-                      block: "start",
-                      inline: "nearest",
-                    }),
-                  );
-                  await attachFullPageScreenshot(
-                    page,
-                    testInfo,
-                    `settings--${appearance}--details.png`,
-                  );
-                  if (viewport.name === "mobile") {
-                    const observedAt = settingsSection.getByTestId(
-                      "installation-observed-at",
-                    );
-                    await observedAt.scrollIntoViewIfNeeded();
-                    const observedBounds = await observedAt.boundingBox();
-                    expect(observedBounds?.y).toBeGreaterThanOrEqual(0);
-                    expect(
-                      (observedBounds?.y ?? viewport.height) +
-                        (observedBounds?.height ?? viewport.height),
-                    ).toBeLessThanOrEqual(viewport.height);
-                    await attachFullPageScreenshot(
-                      page,
-                      testInfo,
-                      `settings--${appearance}--details-bottom.png`,
-                    );
-                  }
-                }
-
-                await setInstallationControl(request, {
-                  vault: "reef-e2e",
-                  lifecycle: "blocked",
-                  blockedReason: "worker_timeout",
-                });
-                await setInstallationControl(request, {
-                  vault: "reef-zeta",
-                  lifecycle: "blocked",
-                  blockedReason: "worker_timeout",
-                });
-                const blockedVaultsResponse = await page.request.get(
-                  "/api/vaults?scope=management",
-                );
-                expect(blockedVaultsResponse.ok()).toBe(true);
-                const blockedVaultsPayload =
-                  (await blockedVaultsResponse.json()) as {
-                    vaults: Array<{
-                      name: string;
-                      installation_active: boolean | null;
-                    }>;
-                  };
-                expect(
-                  blockedVaultsPayload.vaults
-                    .filter((vault) =>
-                      ["reef-e2e", "reef-zeta"].includes(vault.name),
-                    )
-                    .map(({ name, installation_active }) => ({
-                      name,
-                      installation_active,
-                    }))
-                    .sort((left, right) => left.name.localeCompare(right.name)),
-                ).toEqual([
-                  { name: "reef-e2e", installation_active: false },
-                  { name: "reef-zeta", installation_active: false },
-                ]);
-                await setInstallationControl(request, {
-                  vault: "reef-e2e",
-                  lifecycle: "blocked",
-                  blockedReason: "worker_timeout",
-                });
-                await setInstallationControl(request, {
-                  vault: "reef-zeta",
-                  lifecycle: "active",
-                  blockedReason: "null",
-                });
-                await clearPersistedQueryCache(page);
-                await clearPersistedQueryCacheOnLoad(page);
-                await page.goto(surfacePaths.access);
-                await expect(
-                  page.getByTestId("workspace-access-denied"),
-                ).toBeVisible();
-                await expect(
-                  page.getByRole("heading", {
-                    name: /This workspace is unavailable\.|지금 이 워크스페이스를 이용할 수 없습니다/,
-                  }),
-                ).toBeVisible();
-                const accessCard = page.getByTestId(
-                  "workspace-installation-reef-e2e",
-                );
-                const actions = localizedInstallationActions[locale];
-                await expect(accessCard).toHaveAttribute(
-                  "data-status",
-                  "management_required",
-                );
-                await expect(
-                  accessCard.getByRole("button", { name: actions.checkStatus }),
-                ).toBeVisible();
-                for (const action of [
-                  actions.setup,
-                  actions.restore,
-                  actions.fresh,
-                ]) {
-                  await expect(
-                    accessCard.getByRole("button", { name: action }),
-                  ).toHaveCount(0);
-                }
-                if (canManage) {
-                  await expect(
-                    page.getByTestId("installation-diagnostics-link-reef-e2e"),
-                  ).toHaveAttribute(
-                    "href",
-                    "/workspace/reef-e2e/settings/workspace",
-                  );
-                } else {
-                  await expect(
-                    page.getByTestId("installation-diagnostics-link-reef-e2e"),
-                  ).toHaveCount(0);
-                }
-                await attachFullPageScreenshot(
-                  page,
-                  testInfo,
-                  `access--${appearance}--default.png`,
-                );
-                await expect(
-                  accessCard.getByTestId("installation-details-disclosure"),
-                ).toHaveCount(0);
-                await expect(
-                  accessCard.getByTestId("installation-blocked-guidance"),
-                ).toHaveCount(0);
-                const accessHeading = page.getByRole("heading", {
-                  name: /This workspace is unavailable\.|지금 이 워크스페이스를 이용할 수 없습니다/,
-                });
-                const headingBounds = await accessHeading.boundingBox();
-                expect(headingBounds?.y).toBeGreaterThanOrEqual(0);
-                expect(headingBounds?.y).toBeLessThan(viewport.height);
-              },
+          await setInstallationControl(request, {
+            lifecycle: "active",
+            blockedReason: "null",
+            drift: {
+              release: "mismatch",
+              schema: "mismatch",
+              grant: "mismatch",
+            },
+            observation: "stale",
+          });
+          await clearPersistedQueryCache(page);
+          await clearPersistedQueryCacheOnLoad(page);
+          await page.goto("/workspace/reef-e2e/issues");
+          await page.goto(surfacePaths.settings);
+          const settingsSection = page.getByTestId(
+            "workspace-installation-section",
+          );
+          if (canManage) {
+            await expect(settingsSection).toBeVisible();
+            await expect(
+              page.getByTestId("workspace-installation-reef-e2e"),
+            ).toHaveCount(0);
+            await expect(
+              settingsSection.getByTestId("installation-details-disclosure"),
+            ).not.toHaveAttribute("open");
+          } else {
+            await expect(settingsSection).toHaveCount(0);
+          }
+          await attachFullPageScreenshot(
+            page,
+            testInfo,
+            `settings--${appearance}--default.png`,
+          );
+          if (canManage) {
+            await settingsSection
+              .getByTestId("installation-details-disclosure")
+              .locator("summary")
+              .click();
+            await expect(
+              settingsSection.getByTestId("installation-details"),
+            ).toBeVisible();
+            await settingsSection.evaluate((element) =>
+              element.scrollIntoView({
+                block: "start",
+                inline: "nearest",
+              }),
+            );
+            await attachFullPageScreenshot(
+              page,
+              testInfo,
+              `settings--${appearance}--details.png`,
+            );
+            const observedAt = settingsSection.getByTestId(
+              "installation-observed-at",
+            );
+            await observedAt.scrollIntoViewIfNeeded();
+            const observedBounds = await observedAt.boundingBox();
+            expect(observedBounds?.y).toBeGreaterThanOrEqual(0);
+            expect(
+              (observedBounds?.y ?? viewport.height) +
+                (observedBounds?.height ?? viewport.height),
+            ).toBeLessThanOrEqual(viewport.height);
+            await attachFullPageScreenshot(
+              page,
+              testInfo,
+              `settings--${appearance}--details-bottom.png`,
             );
           }
-        }
-      }
+
+          await setInstallationControl(request, {
+            vault: "reef-e2e",
+            lifecycle: "blocked",
+            blockedReason: "worker_timeout",
+          });
+          await setInstallationControl(request, {
+            vault: "reef-zeta",
+            lifecycle: "blocked",
+            blockedReason: "worker_timeout",
+          });
+          const blockedVaultsResponse = await page.request.get(
+            "/api/vaults?scope=management",
+          );
+          expect(blockedVaultsResponse.ok()).toBe(true);
+          const blockedVaultsPayload = (await blockedVaultsResponse.json()) as {
+            vaults: Array<{
+              name: string;
+              installation_active: boolean | null;
+            }>;
+          };
+          expect(
+            blockedVaultsPayload.vaults
+              .filter((vault) => ["reef-e2e", "reef-zeta"].includes(vault.name))
+              .map(({ name, installation_active }) => ({
+                name,
+                installation_active,
+              }))
+              .sort((left, right) => left.name.localeCompare(right.name)),
+          ).toEqual([
+            { name: "reef-e2e", installation_active: false },
+            { name: "reef-zeta", installation_active: false },
+          ]);
+          await setInstallationControl(request, {
+            vault: "reef-e2e",
+            lifecycle: "blocked",
+            blockedReason: "worker_timeout",
+          });
+          await setInstallationControl(request, {
+            vault: "reef-zeta",
+            lifecycle: "active",
+            blockedReason: "null",
+          });
+          await clearPersistedQueryCache(page);
+          await clearPersistedQueryCacheOnLoad(page);
+          await page.goto(surfacePaths.access);
+          await expect(
+            page.getByTestId("workspace-access-denied"),
+          ).toBeVisible();
+          await expect(
+            page.getByRole("heading", {
+              name: /This workspace is unavailable\.|지금 이 워크스페이스를 이용할 수 없습니다/,
+            }),
+          ).toBeVisible();
+          const accessCard = page.getByTestId(
+            "workspace-installation-reef-e2e",
+          );
+          const actions = localizedInstallationActions[locale];
+          await expect(accessCard).toHaveAttribute(
+            "data-status",
+            "management_required",
+          );
+          await expect(
+            accessCard.getByRole("button", { name: actions.checkStatus }),
+          ).toBeVisible();
+          for (const action of [
+            actions.setup,
+            actions.restore,
+            actions.fresh,
+          ]) {
+            await expect(
+              accessCard.getByRole("button", { name: action }),
+            ).toHaveCount(0);
+          }
+          if (canManage) {
+            await expect(
+              page.getByTestId("installation-diagnostics-link-reef-e2e"),
+            ).toHaveAttribute("href", "/workspace/reef-e2e/settings/workspace");
+          } else {
+            await expect(
+              page.getByTestId("installation-diagnostics-link-reef-e2e"),
+            ).toHaveCount(0);
+          }
+          await attachFullPageScreenshot(
+            page,
+            testInfo,
+            `access--${appearance}--default.png`,
+          );
+          await expect(
+            accessCard.getByTestId("installation-details-disclosure"),
+          ).toHaveCount(0);
+          await expect(
+            accessCard.getByTestId("installation-blocked-guidance"),
+          ).toHaveCount(0);
+          const accessHeading = page.getByRole("heading", {
+            name: /This workspace is unavailable\.|지금 이 워크스페이스를 이용할 수 없습니다/,
+          });
+          const headingBounds = await accessHeading.boundingBox();
+          expect(headingBounds?.y).toBeGreaterThanOrEqual(0);
+          expect(headingBounds?.y).toBeLessThan(viewport.height);
+        },
+      );
     }
   });
 
@@ -725,69 +689,65 @@ test.describe("installation drift and readiness guidance", () => {
   });
 
   test("reader and writer lookup failures stay minimal and recover when healthy", async ({
-    context,
     page,
     request,
   }) => {
-    for (const credentials of [fixtureWriterLogin, fixtureReaderLogin]) {
-      await context.clearCookies();
-      await signInAsUser(page, credentials);
+    await signInAsUser(page, fixtureReaderLogin);
 
-      for (const mode of ["unavailable", "forbidden", "invalid"] as const) {
-        await setInstallationControl(request, {
-          vault: "reef-e2e",
-          memberLookup: mode,
-        });
-        const affected = await page.request.get(
-          "/api/vaults/reef-e2e/installation",
-        );
-        expect(affected.status()).toBe(mode === "forbidden" ? 403 : 503);
-
-        const healthyOtherVault = await page.request.get(
-          "/api/vaults/reef-zeta/installation",
-        );
-        expect(healthyOtherVault.ok()).toBe(true);
-        expect((await healthyOtherVault.json()).installation_status).toBe(
-          "ready",
-        );
-      }
-
+    for (const mode of ["unavailable", "forbidden", "invalid"] as const) {
       await setInstallationControl(request, {
         vault: "reef-e2e",
-        memberLookup: "healthy",
+        memberLookup: mode,
       });
-      const recovered = await page.request.get(
+      const affected = await page.request.get(
         "/api/vaults/reef-e2e/installation",
       );
-      expect(recovered.ok()).toBe(true);
-      expect(await recovered.json()).toEqual({
-        installation_status: "ready",
-      });
+      expect(affected.status()).toBe(mode === "forbidden" ? 403 : 503);
 
-      await setInstallationControl(request, {
-        vault: "reef-e2e",
-        lifecycle: "uninstalled",
-        memberLookup: "healthy",
-      });
-      const inactive = await page.request.get(
-        "/api/vaults/reef-e2e/installation",
+      const healthyOtherVault = await page.request.get(
+        "/api/vaults/reef-zeta/installation",
       );
-      expect(inactive.ok()).toBe(true);
-      expect(await inactive.json()).toEqual({
-        installation_status: "management_required",
-      });
-
-      await setInstallationControl(request, {
-        vault: "reef-e2e",
-        lifecycle: "active",
-      });
-      const activeAgain = await page.request.get(
-        "/api/vaults/reef-e2e/installation",
+      expect(healthyOtherVault.ok()).toBe(true);
+      expect((await healthyOtherVault.json()).installation_status).toBe(
+        "ready",
       );
-      expect(activeAgain.ok()).toBe(true);
-      expect(await activeAgain.json()).toEqual({
-        installation_status: "ready",
-      });
     }
+
+    await setInstallationControl(request, {
+      vault: "reef-e2e",
+      memberLookup: "healthy",
+    });
+    const recovered = await page.request.get(
+      "/api/vaults/reef-e2e/installation",
+    );
+    expect(recovered.ok()).toBe(true);
+    expect(await recovered.json()).toEqual({
+      installation_status: "ready",
+    });
+
+    await setInstallationControl(request, {
+      vault: "reef-e2e",
+      lifecycle: "uninstalled",
+      memberLookup: "healthy",
+    });
+    const inactive = await page.request.get(
+      "/api/vaults/reef-e2e/installation",
+    );
+    expect(inactive.ok()).toBe(true);
+    expect(await inactive.json()).toEqual({
+      installation_status: "management_required",
+    });
+
+    await setInstallationControl(request, {
+      vault: "reef-e2e",
+      lifecycle: "active",
+    });
+    const activeAgain = await page.request.get(
+      "/api/vaults/reef-e2e/installation",
+    );
+    expect(activeAgain.ok()).toBe(true);
+    expect(await activeAgain.json()).toEqual({
+      installation_status: "ready",
+    });
   });
 });

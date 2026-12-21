@@ -3,7 +3,7 @@ import {
   createTestQueryClient,
 } from "@/test-support/query";
 
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/apiClient", async () => {
@@ -87,32 +87,5 @@ describe("useDeleteComment", () => {
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: ["notifications", "personal"],
     });
-  });
-
-  it("keeps the cached thread when the request fails", async () => {
-    mockApiFetch.mockResolvedValue(
-      new Response(JSON.stringify({ error: "nope" }), { status: 500 }),
-    );
-    const queryClient = createTestQueryClient();
-    queryClient.setQueryData(commentsKey("reef-acme", "REEF-001"), COMMENTS);
-
-    const { result } = renderHook(() => useDeleteComment(), {
-      wrapper: createQueryWrapper(queryClient),
-    });
-
-    await act(async () => {
-      await result.current
-        .mutateAsync({
-          issueId: "REEF-001",
-          vault: "reef-acme",
-          commentId: ROOT_ID,
-        })
-        .catch(() => {});
-    });
-
-    await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(
-      queryClient.getQueryData(commentsKey("reef-acme", "REEF-001")),
-    ).toEqual(COMMENTS);
   });
 });

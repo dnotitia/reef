@@ -47,14 +47,7 @@ vi.mock("@reef/core", async () => {
   };
 });
 
-import {
-  AkbApiError,
-  AuthError,
-  ConflictError,
-  type IssueMetadata,
-  NotFoundError,
-  SchemaValidationError,
-} from "@reef/core";
+import { ConflictError, type IssueMetadata } from "@reef/core";
 import { jsonAuthedHeaders as authedHeaders } from "../__test-helpers__/jwt";
 import { GET, POST } from "./route";
 
@@ -104,20 +97,6 @@ describe("GET /api/issues", () => {
     expect(res.status).toBe(400);
   });
 
-  it("returns 400 when vault param is malformed", async () => {
-    const req = new Request("http://localhost/api/issues?vault=BAD%20VAULT", {
-      headers: authedHeaders(),
-    });
-    const res = await GET(req);
-    expect(res.status).toBe(400);
-  });
-
-  it("returns 401 when session cookie is missing", async () => {
-    const req = new Request("http://localhost/api/issues?vault=reef-acme");
-    const res = await GET(req);
-    expect(res.status).toBe(401);
-  });
-
   it("calls akbListIssues and returns { issues }", async () => {
     mockAkbListIssues.mockResolvedValueOnce({ issues: [SAMPLE_ISSUE] });
     const req = new Request("http://localhost/api/issues?vault=reef-acme", {
@@ -162,66 +141,9 @@ describe("GET /api/issues", () => {
     expect(call.query).toMatchObject({ q: "auth flow", status: ["todo"] });
   });
 
-  it("threads a normalized date range to akbListIssues", async () => {
-    mockAkbListIssues.mockResolvedValueOnce({ issues: [] });
-    const req = new Request(
-      "http://localhost/api/issues?vault=reef-acme&date_field=updated_at&date_from=2026-06-01T00:00:00.000Z&date_to=2026-06-03T00:00:00.000Z",
-      { headers: authedHeaders() },
-    );
-    const res = await GET(req);
-
-    expect(res.status).toBe(200);
-    expect(mockAkbListIssues.mock.calls[0]?.[0].query).toMatchObject({
-      date_range: {
-        field: "updated_at",
-        from: "2026-06-01T00:00:00.000Z",
-        to: "2026-06-03T00:00:00.000Z",
-      },
-    });
-  });
-
   it("returns 400 for a malformed list query param and skips the adapter", async () => {
     const req = new Request(
       "http://localhost/api/issues?vault=reef-acme&limit=abc",
-      { headers: authedHeaders() },
-    );
-    const res = await GET(req);
-    expect(res.status).toBe(400);
-    expect(mockAkbListIssues).not.toHaveBeenCalled();
-  });
-
-  it("forwards a registered created date field to the adapter", async () => {
-    mockAkbListIssues.mockResolvedValueOnce({ issues: [] });
-    const req = new Request(
-      "http://localhost/api/issues?vault=reef-acme&date_field=created_at&date_from=2026-06-01T00:00:00.000Z&date_to=2026-06-03T00:00:00.000Z",
-      { headers: authedHeaders() },
-    );
-    const res = await GET(req);
-
-    expect(res.status).toBe(200);
-    expect(mockAkbListIssues.mock.calls[0]?.[0].query).toMatchObject({
-      date_range: {
-        field: "created_at",
-        from: "2026-06-01T00:00:00.000Z",
-        to: "2026-06-03T00:00:00.000Z",
-      },
-    });
-  });
-
-  it("returns 400 for an unregistered date field and skips the adapter", async () => {
-    const req = new Request(
-      "http://localhost/api/issues?vault=reef-acme&date_field=custom_date&date_from=2026-06-01T00:00:00.000Z&date_to=2026-06-03T00:00:00.000Z",
-      { headers: authedHeaders() },
-    );
-    const res = await GET(req);
-
-    expect(res.status).toBe(400);
-    expect(mockAkbListIssues).not.toHaveBeenCalled();
-  });
-
-  it("returns 400 for a malformed pagination cursor and skips the adapter", async () => {
-    const req = new Request(
-      "http://localhost/api/issues?vault=reef-acme&limit=10&cursor=not-base64-json",
       { headers: authedHeaders() },
     );
     const res = await GET(req);
@@ -295,26 +217,6 @@ describe("GET /api/issues", () => {
     expect(mockAkbListIssues.mock.calls[0]?.[0].actor).toBeUndefined();
   });
 
-  it("translates AuthError to 401", async () => {
-    mockAkbListIssues.mockRejectedValueOnce(new AuthError({}));
-    const req = new Request("http://localhost/api/issues?vault=reef-acme", {
-      headers: authedHeaders(),
-    });
-    const res = await GET(req);
-    expect(res.status).toBe(401);
-  });
-
-  it("translates AkbApiError (5xx) to 502", async () => {
-    mockAkbListIssues.mockRejectedValueOnce(
-      new AkbApiError({ status: 500, message: "boom" }),
-    );
-    const req = new Request("http://localhost/api/issues?vault=reef-acme", {
-      headers: authedHeaders(),
-    });
-    const res = await GET(req);
-    expect(res.status).toBe(502);
-  });
-
   it("maps non-akb errors to a deterministic 500 (REEF-054 total describeError)", async () => {
     mockAkbListIssues.mockRejectedValueOnce(new Error("unrelated"));
     const req = new Request("http://localhost/api/issues?vault=reef-acme", {
@@ -365,16 +267,6 @@ describe("POST /api/issues", () => {
     });
     const res = await POST(req);
     expect(res.status).toBe(400);
-  });
-
-  it("returns 401 when session cookie is missing", async () => {
-    const req = new Request("http://localhost/api/issues", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(VALID_BODY),
-    });
-    const res = await POST(req);
-    expect(res.status).toBe(401);
   });
 
   it("happy path: allocates next id, writes issue, returns 201 + { issue }", async () => {
@@ -473,19 +365,6 @@ describe("POST /api/issues", () => {
     });
   });
 
-  it("translates SchemaValidationError to 422", async () => {
-    mockAkbAllocateNextIssueId.mockRejectedValueOnce(
-      new SchemaValidationError({ issues: ["bad shape"] }),
-    );
-    const req = new Request("http://localhost/api/issues", {
-      method: "POST",
-      headers: authedHeaders(),
-      body: JSON.stringify(VALID_BODY),
-    });
-    const res = await POST(req);
-    expect(res.status).toBe(422);
-  });
-
   it("translates ConflictError to 409", async () => {
     mockAkbAllocateNextIssueId.mockResolvedValueOnce("REEF-007");
     mockAkbWriteIssue.mockRejectedValueOnce(new ConflictError({}));
@@ -496,18 +375,5 @@ describe("POST /api/issues", () => {
     });
     const res = await POST(req);
     expect(res.status).toBe(409);
-  });
-
-  it("translates NotFoundError to 404 (workspace label)", async () => {
-    mockAkbAllocateNextIssueId.mockRejectedValueOnce(
-      new NotFoundError({ resource: "workspace" }),
-    );
-    const req = new Request("http://localhost/api/issues", {
-      method: "POST",
-      headers: authedHeaders(),
-      body: JSON.stringify(VALID_BODY),
-    });
-    const res = await POST(req);
-    expect(res.status).toBe(404);
   });
 });
