@@ -5,7 +5,9 @@
   It may import `@reef/core` public schemas, models,
   errors, observability, and AKB adapter functions, but browser modules and
   Route Handlers must not import its implementation files directly except via
-  the application barrel.
+  the application barrel. `pnpm run architecture:check` fails an import of any
+  file here other than `index.ts` from outside this tree through
+  dependency-cruiser `web-agents-barrel`.
 - Tool definitions use `tool({ inputSchema, ... })` with Zod I/O; reuse the same
   core schema for the LLM descriptor, runtime validation, and TypeScript types.
 - Tool input schemas must be strict-JSON-Schema compatible: every property is
