@@ -246,7 +246,7 @@ describe("AKB Jira related target", () => {
       reefId: "PROJ-241",
       eventType: "attachment_added" as const,
       eventKey: "jira-changelog:cloud:22044:102002:0:attachment_added",
-      actor: "sehyeon@dnotitia.com",
+      actor: "reporter@example.com",
       at: "2026-01-15T14:26:19.132+0900",
       source: "jira-changelog:changelog_history:cloud:22044:102002:0",
       payload: {
