@@ -4,7 +4,7 @@ import { createWriteStream } from "node:fs";
 import { access, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { discoverWorkspacePackages } from "./workspaces.mjs";
 
@@ -122,7 +122,7 @@ const SLOW_TEST_SUPPRESSIONS = new Set([
 
 const LARGE_FILE_EXTRA_ROOTS = ["scripts"];
 
-const LARGE_FILE_SUPPRESSIONS = new Map([
+export const LARGE_FILE_SUPPRESSIONS = new Map([
   [
     "packages/web/src/features/search/components/GlobalSearchDialog.test.tsx",
     "Single global palette suite sharing corpus, command registry, query mocks, and anchor interactions across search, command, and content cases; split command/content fixtures when another palette suite reuses them.",
@@ -154,10 +154,6 @@ const LARGE_FILE_SUPPRESSIONS = new Map([
   [
     "packages/web/src/features/search/components/GlobalSearchDialog.tsx",
     "Single global palette surface combining server search, command handoff, focus policy, and result rendering; extract a hook or leaf when another palette surface shares the state.",
-  ],
-  [
-    "packages/web/src/features/issues/components/filters/NamedIssueFilterControl.tsx",
-    "Main named-filter control owns CRUD state and composes already-separated menu and trigger pieces; extract a storage state hook when another surface reuses it.",
   ],
   [
     "packages/web/src/features/issues/hooks/view/useIssueUrlSync.test.tsx",
@@ -208,10 +204,6 @@ const LARGE_FILE_SUPPRESSIONS = new Map([
     "Single recursive ADF-to-Markdown renderer whose node helpers share escaping and reporting state; split node families when another renderer consumes them.",
   ],
   [
-    "packages/core/src/adapters/akb/core/tables.ts",
-    "Single AKB table lifecycle adapter keeping mutation schemas, verification, and provisioning together; split planning helpers when another adapter consumes them.",
-  ],
-  [
     "packages/jira-migrator/src/planning/entities.ts",
     "Single Version/Sprint planning projection with shared conflict and target-resolution rules; split entity helpers when their policies diverge or gain another consumer.",
   ],
@@ -242,9 +234,6 @@ const LARGE_FILE_SUPPRESSIONS = new Map([
   [
     "scripts/maintenance/scan.mjs",
     "Single CLI scanner coordinator; split when a category grows its own configuration surface.",
-  ],
-  [
-    "Approval policy matrix; extract fixtures when another approval suite reuses them.",
   ],
   [
     "packages/core/src/adapters/akb/issues/activity.ts",
@@ -433,10 +422,6 @@ const LARGE_FILE_SUPPRESSIONS = new Map([
   [
     "packages/web/src/features/board/components/KanbanBoard.tsx",
     "Single board composition boundary keeping query projection, grouping, drag sensors, focus, and card rendering aligned; extract a board sub-surface when another board consumes it.",
-  ],
-  [
-    "packages/web/src/features/reports/lib/aggregate.test.ts",
-    "Single report aggregation contract suite covering shared rollups, filters, and edge-case fixtures; split a report dimension when another aggregation suite shares the data builders.",
   ],
   [
     "packages/web/src/features/issues/components/create/NewIssueDialog.test.tsx",
@@ -1728,4 +1713,9 @@ async function main() {
   }
 }
 
-await main();
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href
+) {
+  await main();
+}
