@@ -3,8 +3,7 @@
 - Feature code lives under `packages/web/src/features/{domain}/components|hooks|stores`.
 - Shared UI only goes in `packages/web/src/components/`; do not hide
   cross-feature components inside one feature directory.
-- Client mutation helpers are camelCase `.actions.ts` modules that call Route
-  Handlers through `apiFetch`.
+- Client mutation helpers are camelCase `.actions.ts` modules.
 - Zustand is UI state only.
 - TanStack Query is server/data state only; use hierarchical query keys and its
   built-in loading/error state instead of global loading state.

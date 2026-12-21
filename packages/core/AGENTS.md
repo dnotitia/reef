@@ -37,5 +37,4 @@
 - Integration tests cover AKB adapter behavior with external APIs mocked via
   MSW. Co-locate tests beside their targets.
 - Zod schemas use PascalCase plus `Schema`; error classes use PascalCase plus
-  `Error`, and those that leave core extend `ReefError`; AI tool names are
-  `snake_case`.
+  `Error`, and those that leave core extend `ReefError`.

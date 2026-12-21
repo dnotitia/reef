@@ -4,8 +4,7 @@
   resolve the active mode-specific httpOnly auth carrier, resolve request-scoped server adapters or
   application use cases, call `@reef/core` for AKB/domain behavior, translate
   errors to PM-facing language, and return the response.
-- No business logic in Route Handlers. All user-initiated mutations go through
-  Route Handlers via `apiFetch`.
+- No business logic in Route Handlers.
 - Credentials stay in request headers or the httpOnly cookie, never URL query
   strings.
 - The Ask AI chat runs on `POST /api/agents/runs` with `task_id:
