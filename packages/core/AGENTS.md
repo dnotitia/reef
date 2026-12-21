@@ -36,5 +36,6 @@
 - Unit tests cover business logic, schemas, parsing, and ID generation.
 - Integration tests cover AKB adapter behavior with external APIs mocked via
   MSW. Co-locate tests beside their targets.
-- Zod schemas use PascalCase plus `Schema`; error classes use PascalCase plus
-  `Error`, and those that leave core extend `ReefError`.
+- Zod schemas use PascalCase plus `Schema`, and an exported `z.enum` may use
+  `Enum` instead (`StatusEnum`); error classes use PascalCase plus `Error`, and
+  those that leave core extend `ReefError`.
