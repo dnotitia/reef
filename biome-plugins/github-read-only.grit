@@ -1,0 +1,18 @@
+language js
+
+or {
+  `$client.$ns.$method($args)` where {
+    $client <: or {
+      `rest`,
+      `$_.rest`
+    },
+    not $ns <: `search`,
+    not $method <: r"^(?:get|list|compare)\w*$"
+  },
+  `$_.request($args)`,
+  `request($args)`,
+  `$_.graphql($args)`,
+  `graphql($args)`
+} as $call where {
+  register_diagnostic(span=$call, message="The GitHub adapter is read-only. Call only Octokit read methods (get*, list*, compare*, or search.*) and never request() or graphql(). Remove the write; if the method only reads, add it to biome-plugins/github-read-only.grit.")
+}

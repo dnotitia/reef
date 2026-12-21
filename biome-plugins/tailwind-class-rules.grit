@@ -1,0 +1,42 @@
+language js
+
+or {
+  JsxString(),
+  JsStringLiteralExpression(),
+  JsTemplateChunkElement()
+} as $classes where {
+  // Literal prefilter: without it the five checks below roughly triple this
+  // plugin's cost on `biome check .`.
+  $classes <: r"(?s).*(?:purple|violet|fuchsia|pointer-events-none|transition-|text-[3-9]xl|:ring-).*",
+  or {
+    and {
+      $classes <: r"(?s).*(?:^|[\s\x22\x27\x60:-])[a-z]+(?:-[a-z]+)*-(?:purple|violet|fuchsia)-\d.*",
+      register_diagnostic(span=$classes, message="Purple is reserved for AI. Do not use raw purple, violet, or fuchsia palette classes: use the ai token utilities (bg-ai, text-ai-foreground, bg-ai-subtle, border-ai-border) on AI surfaces and teal brand or neutral tokens elsewhere.")
+    },
+    and {
+      $classes <: r"(?s).*(?:^|[\s\x22\x27\x60:-])(?:disabled|aria-disabled|data-disabled|data-\[disabled[^\]]*\]|aria-\[disabled[^\]]*\])(?::\S*)?:pointer-events-none.*",
+      register_diagnostic(span=$classes, message="Disabled controls keep pointer events so the not-allowed cursor and the hit target agree. Remove pointer-events-none from the disabled variant and rely on the native disabled attribute or the aria-disabled guard.")
+    },
+    and {
+      or {
+        $classes <: r"(?s).*(?:^|[\s\x22\x27\x60:])transition-all(?:$|[\s\x22\x27\x60]).*",
+        $classes <: r"(?s).*(?:^|[\s\x22\x27\x60:])transition-\[(?:[^\]\s]*,)?(?:(?:min-|max-)?(?:width|height)|top|left|right|bottom|margin[a-z-]*|padding[a-z-]*)[,\]].*"
+      },
+      register_diagnostic(span=$classes, message="Animate color, opacity, and transform only. Replace transition-all or a layout-property transition with transition-colors, transition-opacity, transition-transform, or a transition-[...] list of those properties.")
+    },
+    and {
+      $classes <: r"(?s).*(?:^|[\s\x22\x27\x60:])text-[3-9]xl(?:$|[\s\x22\x27\x60]).*",
+      not $filename <: r".*/src/app/(?:login|onboarding)/.*",
+      register_diagnostic(span=$classes, message="Hero-scale type (text-3xl and larger) belongs only to the login and onboarding brand titles. Use a type-* role, or text-2xl at most, on product surfaces.")
+    },
+    and {
+      $classes <: r"(?s).*focus(?:-visible|-within)?:ring-.*",
+      $tokens = split($classes, " "),
+      $tokens <: some $token where {
+        $token <: r"(?s)(?:.*[\s\x22\x27\x60])?(?:\S*[:-])?focus(?:-visible|-within)?:ring-(?:[a-z]|\[\D).*",
+        not $token <: r"(?s)(?:.*[\s\x22\x27\x60])?(?:\S*[:-])?focus(?:-visible|-within)?:ring-(?:brand-focus|destructive-focus|inset|offset-\S+)(?:[\s\x22\x27\x60].*)?"
+      },
+      register_diagnostic(span=$classes, message="Focus rings are a solid brand-focus ring, or destructive-focus on destructive controls. Replace this focus ring color with ring-brand-focus or ring-destructive-focus, without an opacity modifier.")
+    }
+  }
+}

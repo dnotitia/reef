@@ -82,18 +82,19 @@ logic to Next.js and scatter external I/O across the app.
   mode-specific auth carrier and server application dependencies, calls core for AKB/domain
   behavior, and translates errors into PM-facing language and HTTP status. It
   owns no inline provider fetch, business logic, or inline AKB wire schema.
-- **All user mutations flow through `apiFetch`** in client `.actions.ts` files,
-  which call the Route Handlers. **Server Actions are not used**, so reads,
-  mutations, and chat streaming all travel the same `apiFetch` → Route Handler →
-  server application → `core` path.
+- **All user mutations flow through `apiFetch`** to a Route Handler, usually
+  from a TanStack Query `useMutation` hook. **Server Actions are not used**, so
+  reads, mutations, and chat streaming all travel the same `apiFetch` → Route
+  Handler → server application → `core` path.
 - When AKB rejects an established account/session, the BFF clears its httpOnly
   cookies and emits `X-Reef-Auth-Invalidated: 1`. `apiFetch` then wipes all
   persisted and in-memory AKB-account-scoped browser state. A normal permission
   `403` carries no such signal and keeps the session intact.
 
-The trade-off is boilerplate: every mutation needs both a Route Handler and a
-client action. In exchange, domain logic is testable without Next.js, external
-I/O has a single home, and the web tier stays a thin, replaceable BFF.
+The trade-off is boilerplate: every mutation needs both a Route Handler and
+client code that calls it. In exchange, domain logic is testable without
+Next.js, external I/O has a single home, and the web tier stays a thin,
+replaceable BFF.
 
 ## AKB as the managed backend and the issue data model
 
@@ -255,8 +256,9 @@ shapes; `web` never restates a `core` shape. The schema layer is also the single
 translation seam between conventions: **wire fields stay `snake_case`** (AKB
 documents and rows, GitHub payloads) while **TypeScript variables, functions,
 and React props stay `camelCase`**. Inputs are validated against the relevant
-schema at the Route Handler boundary, and schema names use PascalCase plus the
-`Schema` suffix.
+schema at the Route Handler boundary. Schema names use PascalCase plus the
+`Schema` suffix, and an exported `z.enum` may use the `Enum` suffix instead
+(`StatusEnum`).
 
 ## Field-display ownership: core metadata, web leaves
 
@@ -289,14 +291,18 @@ Failures arrive from the AKB, GitHub, and LLM boundaries with provider-specific
 shapes and HTTP codes. Users should see consistent, actionable language, not raw
 provider errors.
 
-- **Error classes extend `ReefError`** in `packages/core/src/errors/`. `core` is
-  the canonical place that classifies boundary failures (especially AKB) into
-  typed reef errors carrying fields such as `resourceKind`. Subclasses include
+- **Error classes that leave `core` extend `ReefError`** in
+  `packages/core/src/errors/`. `core` is the canonical place that classifies
+  boundary failures (especially AKB) into typed reef errors carrying fields
+  such as `resourceKind`. Subclasses include
   `SchemaValidationError`, `AkbApiError`, `GitHubApiError`, `LlmError`,
   `AuthError`, `NotFoundError`, and `ConflictError`.
 - **Route Handlers translate `ReefError`** into PM-facing language and an
-  appropriate HTTP status (via a shared `translateError` helper); they do not
-  invent their own ad-hoc error mappings.
+  appropriate HTTP status through `respondWithError` in
+  `packages/web/src/lib/api/requestHelpers.ts`, which localizes the error with
+  `localizeError`. A web-owned boundary error, such as an invalid request body,
+  uses `localizedErrorResponse`. Handlers do not invent their own ad-hoc error
+  mappings.
 - A `ConflictError` (HTTP 409) surfaces as a retryable save conflict; an
   authentication failure surfaces as a prompt to re-authenticate.
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/apiClient";
 import { holdQueryUntilHydrated } from "@/lib/queryHydration";
 import { useHydrated } from "@/lib/useHydrated";
 import { useQuery } from "@tanstack/react-query";
@@ -32,9 +33,7 @@ export function useGithubAppAvailable(): GithubAppAvailableState {
     useQuery({
       queryKey: ["github", "status"],
       queryFn: async () => {
-        const res = await fetch("/api/github/status", {
-          credentials: "same-origin",
-        });
+        const res = await apiFetch("/api/github/status");
         if (!res.ok) {
           throw new Error(`GitHub App status failed (${res.status})`);
         }

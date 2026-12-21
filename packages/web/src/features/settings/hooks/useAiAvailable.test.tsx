@@ -1,19 +1,18 @@
 import { createQueryWrapper } from "@/test-support/query";
 
 import { renderHook, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/apiClient", () => ({ apiFetch: vi.fn() }));
+
+import { apiFetch } from "@/lib/apiClient";
 import { useAiAvailable } from "./useAiAvailable";
 
-const mockFetch = vi.fn<typeof fetch>();
+const mockFetch = vi.mocked(apiFetch);
 
 describe("useAiAvailable", () => {
   beforeEach(() => {
-    vi.stubGlobal("fetch", mockFetch);
     mockFetch.mockReset();
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
   });
 
   it("returns deployment AI availability from /api/ai/status", async () => {
@@ -34,9 +33,7 @@ describe("useAiAvailable", () => {
       isLoading: false,
       model: "deepseek/deepseek-v4-flash",
     });
-    expect(mockFetch).toHaveBeenCalledWith("/api/ai/status", {
-      credentials: "same-origin",
-    });
+    expect(mockFetch).toHaveBeenCalledWith("/api/ai/status");
   });
 
   it("treats failed status requests as unavailable", async () => {

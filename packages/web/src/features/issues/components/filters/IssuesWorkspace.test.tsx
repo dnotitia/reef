@@ -517,7 +517,7 @@ describe("IssuesWorkspace", () => {
       "Open current sprint details: Sprint 13",
     );
     expect(link).toHaveAttribute("aria-describedby");
-    expect(link).toHaveClass("type-control", "focus-visible:ring-focus-ring");
+    expect(link).toHaveClass("type-control", "focus-visible:ring-brand-focus");
     expect(link).not.toHaveClass("focus-visible:ring-brand-focus/40");
   });
 

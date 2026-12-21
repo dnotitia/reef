@@ -88,6 +88,16 @@ module.exports = {
         pathNot: "^packages/web/src/server/application/agents/index\\.ts$",
       },
     },
+    {
+      name: "core-no-framework-deps",
+      comment:
+        "core stays framework-agnostic: do not import React, Next.js, the AI SDK, Octokit, LLM clients, Dexie, Zustand, or TanStack. Put that code in packages/web and pass core plain data.",
+      severity: "error",
+      from: { path: "^packages/core/src/" },
+      to: {
+        path: "(?:^|/node_modules/)(?:react|react-dom|next|ai|openai|dexie|zustand|@ai-sdk/[^/]+|@octokit/[^/]+|@tanstack/[^/]+)(?:/|$)",
+      },
+    },
     forbiddenWorkspaceDirection("core", []),
     forbiddenWorkspaceDirection("web", ["core"]),
     forbiddenWorkspaceDirection("jira", ["core"]),

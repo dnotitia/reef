@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/apiClient";
 import { holdQueryUntilHydrated } from "@/lib/queryHydration";
 import { useHydrated } from "@/lib/useHydrated";
 import { useQuery } from "@tanstack/react-query";
@@ -25,9 +26,7 @@ export function useAiAvailable(): AiAvailableState {
     useQuery({
       queryKey: ["ai", "status"],
       queryFn: async () => {
-        const res = await fetch("/api/ai/status", {
-          credentials: "same-origin",
-        });
+        const res = await apiFetch("/api/ai/status");
         if (!res.ok) {
           throw new Error(`AI status failed (${res.status})`);
         }

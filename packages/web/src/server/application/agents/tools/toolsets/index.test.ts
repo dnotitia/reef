@@ -169,7 +169,7 @@ describe("agent toolsets", () => {
     ]);
   });
 
-  it("keeps every tool input schema strict-JSON-Schema compatible", async () => {
+  it("keeps every tool name snake_case and its input schema strict-JSON-Schema compatible", async () => {
     const adapter = makeTestAkbAdapter();
     const githubAdapter = createGitHubAdapter({ token: "test-token" });
     const repo = { owner: "acme", repo: "platform" };
@@ -198,9 +198,13 @@ describe("agent toolsets", () => {
       ],
     };
 
+    const nonSnakeCaseNames = new Set<string>();
     const violations = new Set<string>();
     for (const toolset of Object.values(toolsetsByExport).flat()) {
       for (const [name, tool] of Object.entries(toolset)) {
+        if (!/^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/.test(name)) {
+          nonSnakeCaseNames.add(name);
+        }
         const schema = await asSchema(tool.inputSchema).jsonSchema;
         const required = new Set(schema.required ?? []);
         for (const [property, definition] of Object.entries(
@@ -214,6 +218,10 @@ describe("agent toolsets", () => {
         }
       }
     }
+    expect(
+      [...nonSnakeCaseNames],
+      "AI tool names are snake_case: rename each listed toolset key to lowercase words joined by underscores, such as search_issues.",
+    ).toEqual([]);
     expect(
       [...violations],
       "Tool input schemas must be strict-JSON-Schema compatible: make every listed property required or give it .default(value), and use .nullable() instead of .optional() for nullable values.",

@@ -247,7 +247,7 @@ function CurrentSprintShortcut({ vault }: { vault: string }) {
             <a
               href={sprintDetailHref(vault, currentSprint.id)}
               aria-label={detailLabel}
-              className="block min-w-0 max-w-full truncate type-control font-medium text-brand-text underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="block min-w-0 max-w-full truncate type-control font-medium text-brand-text underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-focus"
             >
               {currentSprint.name}
             </a>
