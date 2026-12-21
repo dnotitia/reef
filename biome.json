@@ -125,6 +125,27 @@
     },
     {
       "includes": [
+        "packages/web/src/features/**",
+        "packages/web/src/components/**",
+        "packages/web/src/providers/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "fetch": "Client code must not call fetch directly. Call apiFetch from @/lib/apiClient so a session-invalidation response clears the account's browser state."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
         "packages/web/src/features/issues/stores/issueEntityStore.ts"
       ],
       "linter": {
