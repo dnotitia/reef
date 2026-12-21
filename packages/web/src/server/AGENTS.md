@@ -1,9 +1,7 @@
 # `web/src/server` — Server Boundary Rules
 
 - Everything under this tree is server-only. Never import it from a client
-  component, browser hook, or client-side utility. `pnpm run architecture:check`
-  fails a `features/`, `components/`, or `providers/` module that reaches this
-  tree, even transitively, through dependency-cruiser `web-server-only`.
+  component, browser hook, or client-side utility.
 - This tree owns deployment-managed GitHub and LLM I/O, credential resolution,
   agent application code, and provider-specific error normalization. Use the
   public `@reef/core` surface for AKB access, domain schemas, models, errors,

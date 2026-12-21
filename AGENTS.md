@@ -78,9 +78,7 @@ metadata.
   and agent execution; it consumes core's public schemas, errors, models, and
   AKB adapter. Route Handlers remain thin: they
   own session/cookie lifecycle (set/clear the mode-specific auth cookie, decode
-  only local JWT claims read-only, translate `ReefError` to PM-facing language), never an inline `fetch` or
-  an inline AKB wire schema. `pnpm run lint` fails a `fetch` call in a
-  `route.ts` through Biome `noRestrictedGlobals`.
+  only local JWT claims read-only, translate `ReefError` to PM-facing language), never an inline AKB wire schema.
 
 ## TypeScript And Boundaries
 
@@ -101,8 +99,7 @@ metadata.
   request access lines, while `core` owns framework-agnostic spans and reusable
   backend measurements.
 - In `web` server code, log through the shared `logger` from
-  `@/lib/logging/logger`; do not use `console.*` for request, API, or Route
-  Handler diagnostics.
+  `@/lib/logging/logger`.
 - `/api/*` request logging happens once in `proxy.ts`. Route Handlers may log
   failures or domain events, but must not duplicate inbound request lines.
 - Server-side GitHub, akb, and LLM calls should be wrapped in OpenTelemetry
