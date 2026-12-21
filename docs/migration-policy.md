@@ -93,7 +93,7 @@ per-vault `schema_version` value to imply that a schema transition ran.
 ## Vault Skill Documents
 
 Reef installs agent-facing vault skill and runbook documents from
-`packages/core/src/adapters/akb/vaultSkill.ts` into each Reef workspace. These documents
+`packages/core/src/adapters/akb/vaultSkill/` into each Reef workspace. These documents
 tell generic AKB agents how to operate the Reef PM data model.
 
 Treat changes to these documents as a migration-affecting change when they alter:
@@ -107,7 +107,7 @@ Treat changes to these documents as a migration-affecting change when they alter
 
 New vaults receive the current documents during workspace creation through
 `installReefVaultSkill`. Existing vaults are not automatically updated just
-because reef-web is deployed with newer `vaultSkill.ts` content, unless a route
+because reef-web is deployed with newer vault skill content, unless a route
 or operator action explicitly reruns installation.
 
 Every vault skill change must document one of these release outcomes:

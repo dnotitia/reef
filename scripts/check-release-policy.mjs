@@ -187,13 +187,19 @@ function checkMigrationChangelogCoverage(files) {
   }
 
   const changed = (file) => files.has(file);
+  const vaultSkillChanges = [...files].filter(
+    (file) =>
+      file.startsWith("packages/core/src/adapters/akb/vaultSkill/") &&
+      file.endsWith(".ts") &&
+      !file.endsWith(".test.ts"),
+  );
 
   if (
-    changed("packages/core/src/adapters/akb/vaultSkill.ts") &&
+    vaultSkillChanges.length > 0 &&
     !mentions(section, [/vault skill/i, /runbook/i])
   ) {
     errors.push(
-      "vaultSkill.ts changed; CHANGELOG.md Unreleased must mention vault skill/runbook migration impact.",
+      `Vault skill documents changed (${vaultSkillChanges.join(", ")}); CHANGELOG.md Unreleased must mention vault skill/runbook migration impact.`,
     );
   }
 
