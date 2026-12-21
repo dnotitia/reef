@@ -176,6 +176,13 @@
     },
     {
       "includes": [
+        "packages/web/src/server/adapters/github/**",
+        "packages/web/src/server/adapters/githubAdapter.ts"
+      ],
+      "plugins": ["./biome-plugins/github-read-only.grit"]
+    },
+    {
+      "includes": [
         "packages/core/src/**",
         "!packages/core/src/errors/index.ts",
         "!packages/core/src/adapters/akb/core/responseBody.ts",
