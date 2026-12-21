@@ -171,6 +171,10 @@
       ]
     },
     {
+      "includes": ["packages/web/src/**", "!**/*.test.ts", "!**/*.test.tsx"],
+      "plugins": ["./biome-plugins/tailwind-class-rules.grit"]
+    },
+    {
       "includes": ["packages/web/tests/e2e/**"],
       "plugins": [
         "./biome-plugins/no-hardcoded-e2e-port.grit",
