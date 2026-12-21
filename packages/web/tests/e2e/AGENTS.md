@@ -9,6 +9,9 @@
   console text, so collect it with `collectPageErrors` from
   `harness/browser-observations.ts`. Do not match development-only messages or
   dev-overlay DOM.
+- Await every Playwright action and assertion. `pnpm run lint` fails an
+  unawaited promise in this tree through typescript-eslint
+  `no-floating-promises`.
 - Playwright's global setup starts one server pair for each worker slot, so
   tests run in parallel without sharing fixture state. Reach the servers only
   through `baseURL` and `E2E_MOCK_URL`; never hardcode an E2E port.
