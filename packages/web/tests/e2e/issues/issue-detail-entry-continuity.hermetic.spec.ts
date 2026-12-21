@@ -1,5 +1,6 @@
 import {
   advanceQueryRetries,
+  collectPageErrors,
   framesAtFirstContentfulPaint,
   installClock,
   waitForPaint,
@@ -331,20 +332,6 @@ async function captureAndAssertContinuity(
   return routeFrames;
 }
 
-function collectHydrationWarnings(page: Page) {
-  const warnings: string[] = [];
-  const hydrationWarning = /hydration|did not match|server rendered html/i;
-  page.on("console", (message) => {
-    if (message.type() === "error" && hydrationWarning.test(message.text())) {
-      warnings.push(message.text());
-    }
-  });
-  page.on("pageerror", (error) => {
-    if (hydrationWarning.test(error.message)) warnings.push(error.message);
-  });
-  return warnings;
-}
-
 test.describe("Hermetic issue detail hard-entry continuity", () => {
   test("keeps the same panel through three cold and three warm hard entries", async ({
     browser,
@@ -357,7 +344,7 @@ test.describe("Hermetic issue detail hard-entry continuity", () => {
       await resetFixture(request, "demo_board");
       const context = await newVideoContext(browser, testInfo);
       const page = await context.newPage();
-      const hydrationWarnings = collectHydrationWarnings(page);
+      const pageErrors = collectPageErrors(page);
       try {
         // Every cold entry gets a genuinely fresh context and an authenticated
         // session created through the fixture-backed login UI.
@@ -382,7 +369,7 @@ test.describe("Hermetic issue detail hard-entry continuity", () => {
         await expect(page.getByTestId("issue-close")).toBeVisible();
         await waitForPaint(page);
         await captureAndAssertContinuity(page, testInfo, `cold-${iteration}`);
-        expect(hydrationWarnings).toEqual([]);
+        expect(pageErrors).toEqual([]);
       } finally {
         await closeAndAttachVideo(context, page, testInfo, `cold-${iteration}`);
       }
@@ -391,7 +378,7 @@ test.describe("Hermetic issue detail hard-entry continuity", () => {
     await resetFixture(request, "demo_board");
     const context = await newVideoContext(browser, testInfo);
     const page = await context.newPage();
-    const hydrationWarnings = collectHydrationWarnings(page);
+    const pageErrors = collectPageErrors(page);
     try {
       await signInAsAlice(page);
       await clearPersistedQueryCache(page);
@@ -452,7 +439,7 @@ test.describe("Hermetic issue detail hard-entry continuity", () => {
           await gate.remove();
         }
       }
-      expect(hydrationWarnings).toEqual([]);
+      expect(pageErrors).toEqual([]);
     } finally {
       await closeAndAttachVideo(context, page, testInfo, "warm-reloads");
     }
@@ -464,7 +451,7 @@ test.describe("Hermetic issue detail hard-entry continuity", () => {
   }, testInfo) => {
     testInfo.setTimeout(120_000);
     await page.setViewportSize({ width: 1440, height: 900 });
-    const hydrationWarnings = collectHydrationWarnings(page);
+    const pageErrors = collectPageErrors(page);
     await resetFixture(request, "demo_board");
     await openExistingWorkspace(page);
     await installFrameRecorder(page);
@@ -545,7 +532,7 @@ test.describe("Hermetic issue detail hard-entry continuity", () => {
     await expect(page.locator(".reef-markdown-editor")).toBeVisible();
     await waitForPaint(page);
     await captureAndAssertContinuity(page, testInfo, "editor-ready");
-    expect(hydrationWarnings).toEqual([]);
+    expect(pageErrors).toEqual([]);
   });
 
   test("keeps the issue panel available for a real detail failure and retry", async ({

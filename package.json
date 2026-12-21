@@ -37,7 +37,7 @@
     "check:turbo-contract": "turbo run '//#check:turbo-contract:root'",
     "check:turbo-contract:root": "node scripts/check-turbo-contract.mjs",
     "lint": "turbo run '//#lint:root'",
-    "lint:root": "biome check .",
+    "lint:root": "biome check . && eslint packages/web/tests/e2e",
     "check": "turbo run '//#check:root'",
     "check:root": "pnpm run check:turbo-contract && pnpm run toolchain:check && pnpm run toolchain:check:test && pnpm run check:package-contract && pnpm run lint && pnpm run typecheck && pnpm run maintenance:test && pnpm run test && pnpm run test:release-deploy && pnpm run check:release",
     "check:release": "turbo run '//#check:release:root'",

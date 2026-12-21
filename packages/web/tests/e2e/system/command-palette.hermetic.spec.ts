@@ -428,16 +428,20 @@ test.describe("Hermetic command palette", () => {
 
     await changeLocaleFromFocusedEditor(page, "en");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    expect.soft(page).toHaveURL(/\/workspace\/reef-e2e\/issues\/REEF-001$/u);
+    await expect
+      .soft(page)
+      .toHaveURL(/\/workspace\/reef-e2e\/issues\/REEF-001$/u);
     await expect(page.getByTestId("issue-detail")).toBeVisible();
-    expect.soft(editor).toBeFocused();
+    await expect.soft(editor).toBeFocused();
     expect
       .soft(await page.evaluate(() => window.getSelection()?.toString() ?? ""))
       .toBe(selectedText);
 
     await changeLocaleFromFocusedEditor(page, "ko");
     await expect(page.locator("html")).toHaveAttribute("lang", "ko");
-    expect.soft(page).toHaveURL(/\/workspace\/reef-e2e\/issues\/REEF-001$/u);
+    await expect
+      .soft(page)
+      .toHaveURL(/\/workspace\/reef-e2e\/issues\/REEF-001$/u);
     await expect(page.getByTestId("issue-detail")).toBeVisible();
   });
 
@@ -521,7 +525,7 @@ test.describe("Hermetic command palette", () => {
     await expect(page.getByTestId("issue-detail")).toBeVisible();
 
     const patches: Array<Record<string, unknown>> = [];
-    page.on("request", async (request) => {
+    page.on("request", (request) => {
       const url = new URL(request.url());
       if (
         request.method() === "PATCH" &&
