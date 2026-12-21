@@ -214,6 +214,9 @@ describe("agent toolsets", () => {
         }
       }
     }
-    expect([...violations]).toEqual([]);
+    expect(
+      [...violations],
+      "Tool input schemas must be strict-JSON-Schema compatible: make every listed property required or give it .default(value), and use .nullable() instead of .optional() for nullable values.",
+    ).toEqual([]);
   });
 });
