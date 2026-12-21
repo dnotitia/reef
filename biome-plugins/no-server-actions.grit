@@ -1,0 +1,6 @@
+language js
+
+`"use server"` as $directive where {
+  $directive <: within JsDirective() ,
+  register_diagnostic(span=$directive, message="reef does not use Next.js Server Actions: remove \"use server\" and send the mutation through a Route Handler via apiFetch.")
+}

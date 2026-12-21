@@ -5,7 +5,9 @@
   cross-feature components inside one feature directory.
 - Client mutation helpers are camelCase `.actions.ts` modules that call Route
   Handlers through `apiFetch`.
-- Zustand is UI state only and must use granular selectors.
+- Zustand is UI state only and must use granular selectors. `pnpm run lint`
+  fails a `use*Store()` call with no selector or an identity selector through
+  the Biome plugin `biome-plugins/use-granular-store-selector.grit`.
 - TanStack Query is server/data state only; use hierarchical query keys and its
   built-in loading/error state instead of global loading state.
 - One narrow exception (REEF-098): the issue feature keeps a normalized,

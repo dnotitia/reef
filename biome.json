@@ -141,6 +141,17 @@
           }
         }
       }
+    },
+    {
+      "includes": ["packages/web/src/**"],
+      "plugins": [
+        "./biome-plugins/no-server-actions.grit",
+        "./biome-plugins/use-granular-store-selector.grit"
+      ]
+    },
+    {
+      "includes": ["packages/web/tests/e2e/**"],
+      "plugins": ["./biome-plugins/no-hardcoded-e2e-port.grit"]
     }
   ]
 }

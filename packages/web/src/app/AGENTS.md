@@ -6,6 +6,8 @@
   errors to PM-facing language, and return the response.
 - No business logic in Route Handlers. All user-initiated mutations go through
   Route Handlers via `apiFetch`; Next.js Server Actions are not used.
+  `pnpm run lint` fails a `"use server"` directive in `packages/web/src`
+  through the Biome plugin `biome-plugins/no-server-actions.grit`.
 - Credentials stay in request headers or the httpOnly cookie, never URL query
   strings.
 - The Ask AI chat runs on `POST /api/agents/runs` with `task_id:

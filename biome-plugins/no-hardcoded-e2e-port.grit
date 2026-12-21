@@ -1,0 +1,9 @@
+language js
+
+or {
+  JsStringLiteralExpression(),
+  JsTemplateChunkElement()
+} as $text where {
+  $text <: r"(?s).*(?:localhost|127\.0\.0\.1|0\.0\.0\.0):\d.*",
+  register_diagnostic(span=$text, message="E2E must not hardcode a server port: reach reef-web through baseURL and the fixture server through E2E_MOCK_URL.")
+}
