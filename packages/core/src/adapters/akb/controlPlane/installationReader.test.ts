@@ -125,7 +125,7 @@ function makeReader(
 ) {
   const calls: Array<{ url: string; init: RequestInit }> = [];
   const fetch = vi.fn(
-    async (input: RequestInfo | URL, init: RequestInit = {}) => {
+    async (input: string | URL | Request, init: RequestInit = {}) => {
       calls.push({ url: String(input), init });
       return typeof response === "function" ? response() : response;
     },
@@ -394,7 +394,7 @@ describe("createAkbAppInstallationReader", () => {
     let capturedSignal: AbortSignal | null | undefined;
     const fetch = vi.fn(
       (
-        _input: RequestInfo | URL,
+        _input: string | URL | Request,
         init: RequestInit = {},
       ): Promise<Response> => {
         const signal = init.signal;

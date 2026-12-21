@@ -99,10 +99,12 @@ describe("createAkbAppRegistry", () => {
     const registry = createAkbAppRegistry({
       baseUrl: "https://akb.example.test/api/v1///",
       adminToken: "admin-secret",
-      fetch: vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
-        calls.push({ url: String(input), init });
-        return jsonResponse(appFixture());
-      }),
+      fetch: vi.fn(
+        async (input: string | URL | Request, init: RequestInit = {}) => {
+          calls.push({ url: String(input), init });
+          return jsonResponse(appFixture());
+        },
+      ),
     });
 
     const result = await registry.createApp();
@@ -156,12 +158,14 @@ describe("createAkbAppRegistry", () => {
     const registry = createAkbAppRegistry({
       baseUrl: "https://akb.example.test",
       adminToken: "admin-secret",
-      fetch: vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
-        calls.push({ url: String(input), init });
-        return jsonResponse(
-          normalizedReleaseFixture(finalized, { replayed: true }),
-        );
-      }),
+      fetch: vi.fn(
+        async (input: string | URL | Request, init: RequestInit = {}) => {
+          calls.push({ url: String(input), init });
+          return jsonResponse(
+            normalizedReleaseFixture(finalized, { replayed: true }),
+          );
+        },
+      ),
     });
 
     const result = await registry.createRelease({
