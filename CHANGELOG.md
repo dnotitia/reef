@@ -11,6 +11,12 @@ issues, not public GitHub issues.
 
 ## Unreleased
 
+### Security
+
+- Update Vite to 6.4.6 through the existing dependency override to resolve
+  CVE-2026-140097 in the Vite development server. Reef uses Vite only through
+  its Vitest toolchain, so the published images are not affected.
+
 ### Changed
 
 - **Breaking:** `@reef/core` no longer exports `ReleaseManifestStepSchema` or
